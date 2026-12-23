@@ -1,0 +1,131 @@
+# ============================================================
+#  ESP32-S3-CAM 发射端 —— 实时画面推流（原生 240x240 RGB565）
+#  流程：开热点 → 摄像头直接出 240x240 RGB565（零缩放零压缩零解码）
+#        → TCP 推送固定长度原始像素帧（115200 字节/帧）
+#
+#  配套接收端：esp32c6_cam_viewer.py
+#  摄像头引脚已实测确认（ESP32-S3-CAM 标准接法，见 s3cam_probe.py）
+# ============================================================
+
+import network, socket, time
+
+try:
+    from camera import Camera, PixelFormat, FrameSize
+except ImportError:
+    print("FATAL: 这个固件没有 camera 模块，请烧 mpy_cam 固件")
+    raise
+
+# ------------------ 配置区 ------------------
+AP_SSID  = "BaconESP32-CAM"
+AP_PASS  = "12345678"          # WPA2 要求 >= 8 位
+TCP_PORT = 8888
+FPS      = 5                   # 目标帧率（实测 capture 80ms，可跑 12fps）
+
+W, H = 240, 240
+FRAME_BYTES = W * H * 2        # 115200 字节/帧
+
+CAM_PINS = dict(
+    data_pins=[11, 9, 8, 10, 12, 18, 17, 16],   # D0..D7
+    vsync_pin=6,
+    href_pin=7,
+    pclk_pin=13,
+    sda_pin=4,
+    scl_pin=5,
+    xclk_pin=15,
+    powerdown_pin=-1,
+    reset_pin=-1,
+)
+XCLK_FREQ = 20_000_000
+# --------------------------------------------
+
+
+def start_ap():
+    ap = network.WLAN(network.AP_IF)
+    ap.active(True)
+    time.sleep_ms(300)
+    # 必须显式指定 authmode，否则部分固件下 password 不生效、热点会变成开放网络，
+    # 接收端就会报 STAT_NO_AP_FOUND_W_COMPATIBLE_SECURITY(210)
+    try:
+        ap.config(ssid=AP_SSID, password=AP_PASS,
+                  authmode=network.AUTH_WPA2_PSK)
+    except Exception as e:
+        print("authmode 设置不支持，退回仅设 ssid/password:", e)
+        ap.config(ssid=AP_SSID, password=AP_PASS)
+    time.sleep_ms(500)
+    try:
+        print("AP ssid=%r authmode=%s" % (ap.config("ssid"), ap.config("authmode")))
+    except Exception as e:
+        print("读取 AP 配置失败:", e)
+    try:
+        cfg = ap.ifconfig()
+    except Exception:
+        cfg = ("?",)
+    print("AP ready:", AP_SSID, "->", cfg)
+    return ap
+
+
+def init_camera():
+    kw = dict(CAM_PINS)
+    kw["pixel_format"] = PixelFormat.RGB565
+    kw["frame_size"] = FrameSize.R240X240
+    kw["xclk_freq"] = XCLK_FREQ
+    kw["fb_count"] = 2
+    cam = Camera(**kw)
+    print("camera ready: 240x240 RGB565")
+    return cam
+
+
+def serve(cam):
+    srv = socket.socket()
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("0.0.0.0", TCP_PORT))
+    srv.listen(1)
+    print("TCP listening on", TCP_PORT)
+
+    while True:
+        conn, addr = srv.accept()
+        print("client connected:", addr)
+        try:
+            conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        except Exception:
+            pass
+
+        n = 0
+        try:
+            while True:
+                t0 = time.ticks_ms()
+                img = cam.capture()
+                if len(img) != FRAME_BYTES:
+                    print("!! 帧长度异常:", len(img))
+                conn.sendall(img)
+                del img
+                n += 1
+                dt = time.ticks_diff(time.ticks_ms(), t0)
+                if n % 10 == 0:
+                    print("frame", n, "total", dt, "ms")
+                gap = (1000 // FPS) - dt
+                if gap > 0:
+                    time.sleep_ms(gap)
+        except Exception as e:
+            print("client lost:", type(e).__name__, e)
+            try:
+                conn.close()
+            except Exception:
+                pass
+            time.sleep_ms(300)
+
+
+def main():
+    start_ap()
+    cam = init_camera()
+
+    # 预热：丢掉前几帧（曝光/白平衡未稳）
+    for _ in range(3):
+        img = cam.capture()
+        del img
+    print("warmup done")
+
+    serve(cam)
+
+
+main()

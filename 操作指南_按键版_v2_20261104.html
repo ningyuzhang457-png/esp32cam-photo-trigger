@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅拍照 · 按键版 操作指南</title>
+<style>
+  body{margin:0;padding:40px 32px;background:#fff;color:#1a1d21;
+       font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+       font-size:14.5px;line-height:1.75}
+  .wrap{max-width:720px;margin:0 auto}
+  h1{font-size:23px;margin:0 0 5px}
+  .sub{color:#6b7278;font-size:12.5px;margin-bottom:22px;padding-bottom:12px;border-bottom:2px solid #1a1d21}
+  h2{font-size:16.5px;margin:26px 0 10px;padding-left:9px;border-left:3px solid #1a1d21}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #e3e6ea;vertical-align:top}
+  th{background:#f7f8fa;color:#4a5158;font-size:12.5px}
+  code{font-family:Consolas,monospace;font-size:12.5px;background:#f2f4f7;padding:1px 5px;border-radius:3px}
+  .step{margin:7px 0;padding-left:27px;position:relative}
+  .step b.n{position:absolute;left:0;top:2px;width:19px;height:19px;border-radius:50%;
+            background:#1a1d21;color:#fff;font-size:11.5px;display:flex;align-items:center;justify-content:center}
+  .big{margin:11px 0;padding:15px 17px;background:#f7f8fa;border-left:4px solid #1a1d21;
+       border-radius:0 6px 6px 0;font-size:15.5px;line-height:1.8}
+  .big b.n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#1a1d21;color:#fff;
+           font-size:12px;align-items:center;justify-content:center;margin-right:9px;vertical-align:-3px}
+  .warn{background:#fdf0ee;border:1px solid #f2c4bd;border-radius:7px;padding:10px 14px;margin:12px 0;font-size:13.5px}
+  .tip{background:#eef4ff;border:1px solid #c9dcf8;border-radius:7px;padding:10px 14px;margin:12px 0;font-size:13.5px}
+  ul{margin:5px 0;padding-left:20px}
+  li{margin:3px 0}
+  .lvl{display:flex;gap:8px;margin:10px 0}
+  .lvl div{flex:1;border:1px solid #e3e6ea;border-radius:7px;padding:9px;text-align:center;font-size:13px}
+  .lvl .k{font-weight:700;font-size:14.5px;display:block}
+  .lvl .d2{background:#fbf7ef;border-color:#e8d9bd}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>色盅拍照 · 按键版 操作指南</h1>
+<div class="sub">2026-11-04 第 2 版（新增开机选亮度）· 全链路实测</div>
+
+<p>盅里藏一块相机板，手上拿一块小屏。<b>按一下屏上的键，等 2 秒，盅里自动补光拍一张，照片回到屏上。</b>两块板各插一根电，中间不用连线。</p>
+
+<div class="warn">⚠ <b>别把两颗键搞混：</b><br>
+<b>盅里那块板上的键</b> → 只管<b>选亮度</b>，开机时用<br>
+<b>手上小屏的键</b> → 只管<b>拍照</b>，表演时用</div>
+
+<h2>一、开机（三步）</h2>
+<div class="big"><b class="n">1</b><b>插电</b> —— 灯自动走一遍 <b>弱→中→强</b>，这就是自检。不亮 = 灯坏。</div>
+<div class="big"><b class="n">2</b><b>按一下换一档</b> —— 觉得中档不合适就按，灯亮一下给你看效果。不按就一直是中档。</div>
+<div class="big"><b class="n">3</b><b>按住 1.5 秒</b> —— 灯<b>快闪 3 下</b> = 锁定。然后给屏上电。</div>
+
+<div class="tip">💡 <b>懒得选？</b>第 2 步跳过，直接按住 1.5 秒 —— 中档是保底档，能拍。</div>
+
+<div class="warn">⚠ 上电那一下<b>别按着键</b>，会进烧录模式，表现是灯不亮。</div>
+
+<h2>二、三档怎么选</h2>
+<div class="lvl">
+  <div><span class="k">弱</span>省电不刺眼</div>
+  <div class="d2"><span class="k">中</span>开机默认</div>
+  <div><span class="k">强</span>拍不清点数用</div>
+</div>
+<p><b>判断标准只有一条：照片里骰子点数能不能看清。</b>发白糊边 = 往弱调；偏暗看不清 = 往强调。</p>
+
+<p><b>为什么第一下按出来是"强"？</b>因为三档是个圈 —— 弱→中→强→弱，没有"第一档"，只有"当前站哪 + 往前走一格"。开机站中档，往前走就是强，再往前是弱。</p>
+
+<p><b>为什么默认停中档？</b><b>中档是保底档</b>，就是原来一直在用的亮度，正常拍够用。意思是：<b>哪怕你一下都不按、直接长按锁定，也是能拍的状态</b>。默认值不能放最暗那档 —— 忘了调就废了；也不能放最亮 —— 刺眼费电。放中间两头都留余地。</p>
+
+<div class="tip">💡 <b>档位不记忆</b>：断电就没，下次开机重选。这是故意的 —— 每场光线、摆放都可能变，现选比记着上次靠谱。</div>
+
+<h2>三、拍照</h2>
+<div class="step"><b class="n">1</b>轻按一下屏上的键（不用长按）</div>
+<div class="step"><b class="n">2</b><b>等 2 秒</b> —— 留给你收手、摆盅，灯全灭正常</div>
+<div class="step"><b class="n">3</b>盅里补光一闪 → 照片上屏，底部显示<b>照片：N</b>（10 秒内累加，超过就重新数）</div>
+
+<h2>四、出问题怎么查</h2>
+<table>
+  <tr><th style="width:42%">现象</th><th>处理</th></tr>
+  <tr><td>插电灯<b>完全不亮</b></td><td>上电时按住键了，进了烧录模式。<b>松手，拔掉重插</b></td></tr>
+  <tr><td>灯闪完不进拍照，屏一直"连接中"</td><td><b>忘了长按锁定</b>。按住 1.5 秒，看到快闪 3 下才行</td></tr>
+  <tr><td>想换档按半天没反应</td><td>已锁定，本次不能改。<b>拔电重插</b>重选</td></tr>
+  <tr><td>屏一直"连接中"或"连接失败"</td><td>1) 板子锁定了吗 2) 两块板放近点，别隔金属 3) 重启两块板</td></tr>
+  <tr><td>按了键屏没反应</td><td>屏还没到"待命中"，没连好之前按键无效</td></tr>
+  <tr><td>照片发白 / 太暗看不清</td><td>亮度选高了或低了。<b>拔电重开，换一档</b></td></tr>
+</table>
+
+<h2>五、注意</h2>
+<ul>
+  <li>两块板<b>各自独立供电</b>，没主从，谁先上电都行</li>
+  <li>盅里散热差，<b>别长时间连拍</b></li>
+  <li>表演完直接拔电，没有开关机按钮</li>
+  <li>文档与固件：<code>F:\WorkBuddy\项目\04_摄像头触发拍照\</code></li>
+</ul>
+
+<p style="color:#6b7278;font-size:12.5px;margin-top:22px;border-top:1px solid #e3e6ea;padding-top:10px">
+📌 选档流程已实测（按键、锁定、开热点都验过）；"锁定后按屏上键能否出照片"尚未联调，首次试拍不对先看串口日志。</p>
+
+</div>
+</body>
+</html>

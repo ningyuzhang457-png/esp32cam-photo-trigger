@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅拍照 · 按键版 操作指南</title>
+<style>
+  body{margin:0;padding:48px 36px;background:#fff;color:#1a1d21;
+       font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+       font-size:15px;line-height:1.8}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:#6b7278;font-size:13.5px;margin-bottom:28px;padding-bottom:16px;border-bottom:2px solid #1a1d21}
+  h2{font-size:18px;margin:30px 0 12px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e3e6ea;vertical-align:top}
+  th{background:#f7f8fa;color:#4a5158;font-size:13px}
+  code{font-family:Consolas,monospace;font-size:13px;background:#f2f4f7;padding:1px 6px;border-radius:4px;color:#20303f}
+  .step{margin:8px 0 8px 0;padding-left:26px;position:relative}
+  .step b.n{position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;
+            background:#1a1d21;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+  .warn{background:#fdf0ee;border:1px solid #f2c4bd;border-radius:8px;padding:12px 16px;margin:14px 0;font-size:14px}
+  .tip{background:#eef4ff;border:1px solid #c9dcf8;border-radius:8px;padding:12px 16px;margin:14px 0;font-size:14px}
+  ul{margin:6px 0;padding-left:22px}
+  li{margin:3px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>色盅拍照 · 按键版 操作指南</h1>
+<div class="sub">2026-10-29 · 固件：拍摄端 v17 + 接收端 v9 中文版 · 全链路已实测通过</div>
+
+<h2>一、这套东西是什么</h2>
+<p>盅里藏一个相机（ESP32-CAM），手上拿一块小屏（ESP32-C6）。<b>按一下小屏上的按键，等 2 秒，盅内自动补光拍一张，照片回到小屏上</b>。两块板各插一根电就能用，不用接线。</p>
+
+<h2>二、开机</h2>
+<div class="step"><b class="n">1</b>拍摄端（CAM）插上 USB 电 —— 上电后<b>闪光灯自动闪 3 下</b>（自检），开始发热点</div>
+<div class="step"><b class="n">2</b>接收端（C6 小屏）插上 USB 电 —— 屏上依次显示：<b>开机 → 连接中 → 连接成功 → 待命中</b></div>
+<div class="step"><b class="n">3</b>看到"待命中"就能用了。全程约 10~20 秒</div>
+
+<div class="warn">⚠ <b>开机时不要按住任何键</b>。CAM 上电瞬间若 BOOT 键被按住，会进烧录模式，表现为"灯不闪、屏连不上"。正常使用：先上电，再按键。</div>
+
+<h2>三、拍照</h2>
+<div class="step"><b class="n">1</b>按一下 C6 小屏上的 <b>BOOT 键</b>（轻按即松，不用长按）</div>
+<div class="step"><b class="n">2</b><b>等 2 秒</b>（这 2 秒是留给你把手收回、把盅摆正的，灯全灭是正常的）</div>
+<div class="step"><b class="n">3</b>闪光灯闪一下 → 拍照 → 照片自动上屏</div>
+<div class="step"><b class="n">4</b>屏上左上角出现"照片"角标，底部显示 <b>照片：1</b>，画面定格 5 秒</div>
+
+<div class="tip">💡 <b>照片计数</b>：10 秒以内再按，显示"照片：2""照片：3"……累加；超过 10 秒再拍，重新从"照片：1"数。</div>
+
+<h2>四、屏显速查</h2>
+<table>
+  <tr><th style="width:32%">屏上显示</th><th>意思</th></tr>
+  <tr><td>开机</td><td>刚上电，正在初始化</td></tr>
+  <tr><td>连接中 n/5</td><td>正在找拍摄端的热点（会自动试 5 次）</td></tr>
+  <tr><td>连接成功</td><td>找到热点了</td></tr>
+  <tr><td>待命中</td><td>就绪，随时可以按拍照键</td></tr>
+  <tr><td>照片：N</td><td>拍到了！N 是 10 秒内累计的第几张</td></tr>
+  <tr><td>断线 / 重连中</td><td>和拍摄端失联，会自动重连，不用管</td></tr>
+  <tr><td>连接失败 / 检查拍摄端</td><td>5 次都没连上 → 看下面"排障"</td></tr>
+</table>
+
+<h2>五、拍不到照片怎么办（按顺序查）</h2>
+<table>
+  <tr><th style="width:38%">现象</th><th>处理</th></tr>
+  <tr><td>屏上一直是"连接中"</td><td>拍摄端没上电或没跑起来：看 CAM 的闪光灯有没有在上电时闪 3 下。没闪 → 拔插重上电</td></tr>
+  <tr><td>"连接失败 / 检查拍摄端"</td><td>两块板离太远或隔了金属。放近一点（同一张桌子没问题），重启两块板</td></tr>
+  <tr><td>按了键、屏没反应</td><td>是否在"待命中"状态就按的？连接没好之前按键无效。等屏显示"待命中"再按</td></tr>
+  <tr><td>闪光灯闪了但屏上没照片</td><td>照片传输被打断，屏会显示"断线/重连中"，等它自动重连后再拍</td></tr>
+  <tr><td>怎么按都拍不了、屏全黑</td><td>C6 没上电：换线换口重插（线要能传数据的）</td></tr>
+</table>
+
+<h2>六、日常注意</h2>
+<ul>
+  <li>两块板<b>各自独立供电</b>（USB 5V），没有主从关系，谁先上电都行</li>
+  <li>盅内温度高、闪光灯频繁点亮会热，<b>别让 CAM 长时间连拍</b></li>
+  <li>表演完直接拔电即可，<b>没有开关机按钮，也不需要安全弹出</b></li>
+  <li>固件和全部文档在 <code>F:\WorkBuddy\项目\04_摄像头触发拍照\</code>，两块板的固件备份在 <code>板载备份\</code> 子目录</li>
+</ul>
+
+</div>
+</body>
+</html>

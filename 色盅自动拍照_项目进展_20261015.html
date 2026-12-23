@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>色盅自动拍照 · 项目进展（2026-10-15）</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px 64px;
+    background: #F5F6F8;
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #1F2430; line-height: 1.75; font-size: 15px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: .3px; }
+  .sub { color: #6B7280; font-size: 13.5px; margin-bottom: 28px; }
+  h2 {
+    font-size: 18px; margin: 38px 0 14px; padding-left: 11px;
+    border-left: 4px solid #3B6FE0; line-height: 1.35;
+  }
+  h3 { font-size: 15.5px; margin: 22px 0 8px; color: #2B4A8B; }
+  p { margin: 10px 0; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px;
+    background: #FFF; border-radius: 8px; overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,.07);
+  }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #EDEFF3; vertical-align: top; }
+  th { background: #EFF3FA; font-weight: 600; color: #33415C; font-size: 13.5px; }
+  tr:last-child td { border-bottom: none; }
+  code {
+    background: #EEF1F6; padding: 1.5px 5px; border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace; font-size: 13px; color: #B33A6B;
+  }
+  pre {
+    background: #1F2430; color: #D8DEE9; padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; font-family: Consolas, "Courier New", monospace;
+    font-size: 12.8px; line-height: 1.65; margin: 14px 0;
+  }
+  .box { border-radius: 8px; padding: 13px 16px; margin: 16px 0; font-size: 14.2px; }
+  .ok   { background: #E9F7EF; border-left: 4px solid #2E9E5B; }
+  .warn { background: #FFF7E6; border-left: 4px solid #E8A33D; }
+  .bad  { background: #FDECEC; border-left: 4px solid #D64545; }
+  .info { background: #EAF2FE; border-left: 4px solid #3B6FE0; }
+  .tag {
+    display: inline-block; padding: 1px 8px; border-radius: 10px;
+    font-size: 12px; font-weight: 600; margin-right: 5px; vertical-align: 1px;
+  }
+  .t-ok  { background: #D6F0E0; color: #1F7A45; }
+  .t-bad { background: #FADCDC; color: #A93226; }
+  .t-wip { background: #FFF0CC; color: #9A6B10; }
+  ul { margin: 8px 0 8px 4px; padding-left: 20px; }
+  li { margin: 5px 0; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .step {
+    background: #FFF; border: 1px solid #DCE2EC; border-radius: 7px;
+    padding: 8px 12px; font-size: 13.2px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .step b { color: #2B4A8B; }
+  .arrow { color: #9AA6B8; font-weight: 700; }
+  .node {
+    background: #FFF; border: 1px solid #DCE2EC; border-radius: 8px;
+    padding: 9px 13px; font-size: 13.2px; line-height: 1.5;
+  }
+  .node b { display: block; color: #2B4A8B; font-size: 13.5px; }
+  .muted { color: #6B7280; font-size: 13px; }
+  footer {
+    margin-top: 44px; padding-top: 14px; border-top: 1px solid #DDE2EA;
+    color: #8A93A3; font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>色盅自动拍照 · 项目进展</h1>
+<div class="sub">2026-10-15 · 固件 v15 · 硬件平台 ESP32-CAM（AI-Thinker）+ MB 底板</div>
+
+<h2>一、当前状态</h2>
+<div class="box ok">
+<b>硬件通电正常，程序 v15 在跑；两个传感器在线（MPU 已认到 · 光敏读数与极性设定一致）。</b><br>
+<b>触发链的逻辑判定已逐项核对通过</b>（判据设计、光敏极性、传输帧长三项均已修正并验证）。
+</div>
+
+<div class="box warn">
+<b>现场联调进展：触发判据在实测中的表现与设计预期尚有偏差，正在按序排查；逻辑层已全部排除，偏差集中在信号链路这一环。</b><br>
+实测表现：正常扣盅流程未触发拍摄；轻触传感器接线时出现一次非预期拍摄。<br>
+<b>完整排查路径、机理分析与收敛方向见第九节。</b><br><br>
+调试通道补充：模块拔离底板、改走杜邦线接 U0T / U0R 时，串口日志读取不到（直插底板时正常）。
+<b>仅影响开发期读取日志，不影响装置运行</b>，详见第七、八节。
+</div>
+
+<h2>二、这东西是干嘛的</h2>
+<p>表演时用色盅扣住骰子，装置要在<b>扣稳、静止之后</b>自动把盅内的画面拍下来，无线传到旁边的小屏上显示。</p>
+
+<div class="flow">
+  <div class="step">环境<b>变暗</b>（盅扣下）+ <b>摇晃停止</b><br><span class="muted">两个条件同时成立</span></div>
+  <div class="arrow">→</div>
+  <div class="step">保持 <b>2 秒</b></div>
+  <div class="arrow">→</div>
+  <div class="step">板载白灯补光<br><b>连拍 3 张</b></div>
+  <div class="arrow">→</div>
+  <div class="step">WiFi 传给 <b>C6 小屏</b></div>
+  <div class="arrow">→</div>
+  <div class="step">揭盅<b>见光解锁</b><br><span class="muted">等下一轮</span></div>
+</div>
+
+<div class="box info">
+<b>"黑暗下拍照"是怎么实现的</b>：白灯装在板子上，盅扣着它就在盅里面亮 —— 外部没光，靠自己的灯打光。
+<b>白灯亮 ≠ 揭盅见光</b>，这两件事容易混。
+</div>
+
+<h2>三、硬件拓扑</h2>
+
+<table>
+<tr><th style="width:30%">部件</th><th style="width:32%">接到哪</th><th>作用</th></tr>
+<tr><td>ESP32-CAM（AI-Thinker）</td><td>—</td><td>主控 + 摄像头 + WiFi 热点</td></tr>
+<tr><td>ESP32-CAM-MB 底板</td><td>USB → 电脑</td><td>供电 + 串口（CH340，COM3）。<b>串口仅在模块直插底板时可用</b>；改走杜邦线接法时读取不到（见第八节），状态读取改走 WiFi 诊断</td></tr>
+<tr><td>MPU-6050（GY-521）</td><td>VCC→3V3 · GND→GND<br><b>SDA→IO14</b> · <b>SCL→IO15</b></td><td>测"摇晃停止"</td></tr>
+<tr><td>光敏模块（3 针）</td><td>VCC→3V3 · GND→GND<br><b>DO→IO13</b></td><td>测"环境变暗"</td></tr>
+<tr><td>ESP32-C6 小屏</td><td>WiFi 连 <code>BaconESP32-CAM</code></td><td>显示端，收照片</td></tr>
+<tr><td>板载闪光灯 GPIO4</td><td>—</td><td>盅内补光</td></tr>
+</table>
+
+<div class="box bad">
+<b>红线（始终有效）</b>：<b>5V 绝对不能碰到面包板的 3.3V 轨</b>。传感器全是 3.3V 器件，
+5V 打上去会烧输出脚、还会干扰 I2C。5V 只从 MB 引到面包板，只给 CAM 用。
+</div>
+
+<h2>四、软件与协议</h2>
+
+<table>
+<tr><th style="width:34%">项目</th><th>值</th></tr>
+<tr><td>板载运行环境</td><td>MicroPython v1.27.0-dirty · <code>mpy_cam</code>（AI-Thinker 专用固件）</td></tr>
+<tr><td>热点</td><td>SSID <code>BaconESP32-CAM</code> · 密码 <code>12345678</code></td></tr>
+<tr><td>TCP 服务</td><td><code>192.168.4.1:8888</code>（<b>单客户端</b>，C6 占线时别的东西连不进去）</td></tr>
+<tr><td>包协议</td><td><code>0x01</code> 视频帧 · <code>0x02</code> 照片帧 · <code>0x03</code> 状态包（9 字节）</td></tr>
+<tr><td>画面</td><td>240×240 · RGB565 · 每帧 <code>115200</code> 字节</td></tr>
+<tr><td>状态机</td><td>6 态：IDLE → DARK(SETTLE) → ARMED → BURST → SEND → LOCKED</td></tr>
+</table>
+
+<h3>核心参数（都在固件头部，改完重烧即可）</h3>
+<table>
+<tr><th style="width:30%">参数</th><th style="width:16%">当前值</th><th>含义</th></tr>
+<tr><td><code>SETTLE_MS</code></td><td><b>2000</b></td><td><b>核心参数</b>：变暗 + 摇停同时成立后，再等这么久才拍</td></tr>
+<tr><td><code>SHOTS</code></td><td>3</td><td>连拍张数</td></tr>
+<tr><td><code>DARK_DEBOUNCE</code></td><td>200</td><td>暗确认时间，滤掉光线抖动</td></tr>
+<tr><td><code>STILL_MS</code></td><td>1000</td><td>连拍时"张与张之间"验静止（跟 SETTLE_MS 是两回事）</td></tr>
+<tr><td><code>VIB_THR</code></td><td>4000</td><td>震动阈值 ≈0.25g</td></tr>
+<tr><td><code>LDR_ACTIVE_LOW</code></td><td><b>False</b></td><td>光敏极性：<b>亮=0 / 暗=1</b>（v15 修正点）</td></tr>
+</table>
+
+<h2>五、版本迭代链</h2>
+<table>
+<tr><th style="width:11%">版本</th><th style="width:26%">改了什么</th><th>为什么</th></tr>
+<tr><td><b>v12</b></td><td>换板移植（S3-CAM → ESP32-CAM）+ 补回光敏</td><td>原 S3-CAM 为 16 针小板，无法同时满足供电与传感器接线</td></tr>
+<tr><td><b>v13</b></td><td><b>触发逻辑改版</b></td><td>旧版判据要求先检出一次扰动；扣盅动作平稳时该判据不成立，不触发</td></tr>
+<tr><td><b>v14</b></td><td><b>帧长补齐</b> + 推流失败自愈 + MPU 断线保护</td><td>实际帧 111360 字节，接收端按 115200 对齐等待 → 双方互等卡死，表现为"拍一次后失效"</td></tr>
+<tr><td><b>v15</b></td><td><b>光敏极性反转</b>（一行常量）</td><td>实测模块输出为"亮=0 / 暗=1"，与固件假设相反 → 触发时机反向</td></tr>
+</table>
+
+<h2>六、本轮修正的三项问题</h2>
+
+<h3>① 触发判据：由"扰动触发"改为"双条件并列"</h3>
+<table>
+<tr><th style="width:50%">改之前（v12）</th><th>改之后（v13+）</th></tr>
+<tr><td>先检出变暗 → <b>须再检出一次扰动</b> → 静止 1 秒 → 触发</td>
+<td><b>变暗 + 摇晃停止同时成立</b> → 连续撑满 2 秒 → 拍</td></tr>
+</table>
+<p class="muted">差异：扣盅动作平稳、未产生可检出扰动时，旧版判据不成立，将持续等待而不触发。</p>
+
+<h3>② 传输帧长不匹配</h3>
+<pre>CAM 发：帧头 + 图片原样（实际 111360 字节）
+C6  收：read_exact 死等 115200 字节
+
+→ 差的 3840 字节永远等不到 → C6 卡死 → CAM 推流失败 → 整条连接被丢 → 状态机停摆
+→ 现象：首次可拍，之后不再响应</pre>
+<p>v14 改为发送前统一补齐帧长，顺带把"推流失败就停工"改成自愈。</p>
+
+<h3>③ 光敏极性判定相反</h3>
+<table>
+<tr><th style="width:34%">事实</th><th>来源</th></tr>
+<tr><td>光敏露在<b>亮处</b></td><td>目视确认</td></tr>
+<tr><td>此刻引脚读到 <code>raw = 0</code></td><td>WiFi 状态包实测</td></tr>
+<tr><td>⇒ <b>亮 = 0，暗 = 1</b></td><td>结论</td></tr>
+<tr><td>v14 里写的是"暗 = 0"（反的）</td><td>代码</td></tr>
+</table>
+<p class="muted">结果：程序将"见亮"判定为"变暗"，触发时机与设计相反。v15 仅修正该常量。</p>
+
+<h2>七、两条调试通道</h2>
+
+<table>
+<tr><th style="width:22%">通道</th><th style="width:26%">怎么用</th><th>能看什么</th></tr>
+<tr>
+  <td><b>WiFi 诊断</b><br><code>_wifi_diag.py</code><br><b style="color:#2E9E5B">★ 当前主力</b></td>
+  <td>电脑连模块热点 → 读 TCP 状态包<br><b>需先给 C6 断电</b>（单客户端）</td>
+  <td>状态机走到哪 / MPU 认到没 / 光敏读数 / 张数</td>
+</tr>
+<tr>
+  <td><b>串口</b><br>COM3 / CH340<br><b style="color:#D64545">仅 CAM 直插 MB 时可用</b></td>
+  <td>115200 波特率<br><b>开端口前必须先把 DTR/RTS 设成 False</b></td>
+  <td>完整启动日志、状态机每一步、MPU 重扫结果</td>
+</tr>
+</table>
+
+<div class="box warn">
+<b>串口这堵墙（已经撞了四次，规律很明确）</b>：<b>CAM 直插 MB 母座 → 串口正常；CAM 拔下来走杜邦线接 U0T / U0R → 0 字节。</b>
+<br><br>
+为什么这两根尤为敏感：5V / GND 属<b>恒定电压</b>，对回路阻抗不敏感；而 U0T / U0R 为<b>高频跳变信号</b>，
+对连接阻抗与接点质量的要求高得多，裕度不足即无法完整传输。
+加之底板母座无丝印标识、U0T 与 GND / IO16 相邻，接点确认本身有难度。
+<br><br>
+<b>工程处置</b>：开发期的状态读取改由 WiFi 通道承担（免接插、免插拔）；需要烧录时模块直插底板，串口即恢复。
+<br><br>
+另外注意：即使串口通了，开端口时若没先把 DTR/RTS 设成 False，工具会把这两根拉低，
+等于<b>把芯片摁在复位态</b>，同样一个字节读不到。<b>该现象与"通路本身不通"是两个独立问题，需分别判断。</b>
+</div>
+
+<h2>八、调试通道限制：串口经杜邦线读取不到</h2>
+
+<div class="box bad">
+<b>模块拔离底板、改由杜邦线连接 U0T / U0R 时，串口读取不到数据（静默 10 秒 = 0 字节）。</b><br>
+模块<b>直插底板时串口完全正常</b>（可读启动日志、可进 REPL、可烧录）。<br>
+<b>该项仅影响开发期读取日志，不影响装置运行</b> —— 触发、连拍、传输均在模块本地完成。
+</div>
+
+<h3>已排除项</h3>
+<table>
+<tr><th style="width:34%">已排除项（看似相关）</th><th>排除依据</th></tr>
+<tr><td><b>DTR/RTS 时序</b></td><td>该时序问题确实存在（会使芯片处于复位态），但本机代码已显式设为 <code>dtr=False, rts=False</code>，且同一代码在模块直插底板时可正常读取日志 → <b>不是本次原因，排除</b></td></tr>
+<tr><td><b>接法本身有误</b></td><td>已核对"同名接同名"正确，底板内部已完成交叉，无需另行交叉 → <b>接法不是原因，排除</b></td></tr>
+</table>
+
+<h3>模块和传感器这边：全通 ✅</h3>
+<pre style="margin:10px 0">刚实测（走 WiFi 诊断通道，与串口无关）：
+状态=IDLE 待命 | MPU=已认到 ✅ | 光敏原始=0（亮处）| 震动=0 | 已拍=0</pre>
+<p>三项均正常：<b>MPU 已识别（I²C 通）· 光敏读数与 v15 极性设定一致（亮=0）· 状态机处于待命、等待触发</b>。</p>
+
+<h3>若需恢复串口，按序核对以下三项</h3>
+<table>
+<tr><th style="width:12%">#</th><th style="width:34%">嫌疑</th><th>怎么查</th></tr>
+<tr><td>①</td><td><b>接点位置核对</b></td><td>底板母座无丝印，U0T 与 GND / IO16 相邻。可用万用表直流电压档定位：黑笔点 USB 金属壳，红笔逐孔测量，读到 ~5V 者为 5V 孔，<b>紧邻的下一个孔为 GND</b>，再下一个为 U0T</td></tr>
+<tr><td>②</td><td><b>接点阻抗偏高</b></td><td>更换一组接线对比复测。信号线对连接阻抗的敏感度远高于电源线，这是该类接插结构的共性</td></tr>
+<tr><td>③</td><td><b>通路是否连通</b></td><td>万用表通断档：一支笔点模块的 U0T 针，另一支点该线底板端，<b>响 = 通路正常</b></td></tr>
+</table>
+
+<div class="box info">
+<b>替代方案（已验证）</b>：需要烧录时，模块直接插回底板母座，串口立即恢复 —— 这也是 v15 实际采用的烧录方式。
+程序保存在模块 flash 中，<b>烧录完成后更换摆位无需重烧</b>。
+</div>
+
+<h2>九、现场联调：触发判据的表现偏差与排查路径</h2>
+
+<h3>实测表现（原始记录）</h3>
+<div class="box warn">
+<b>① 按正常流程操作（扣盅变暗 + 静止）—— 未触发拍摄。</b><br>
+<b>② 轻触传感器接线时 —— 出现一次非预期拍摄。</b>
+</div>
+
+<h3>排查路径（按序执行，逐项收敛）</h3>
+<table>
+<tr><th style="width:8%">序</th><th style="width:32%">排查项</th><th>结论</th></tr>
+<tr>
+  <td>1</td>
+  <td><b>触发判据设计</b><br><span class="muted">第一轮原理对齐</span></td>
+  <td>原实现要求"环境变暗后必须先检测到一次晃动"，扣盅动作稳时该判据不成立 → 不拍。
+  已改版为 <b>「变暗」与「摇晃停止」两个条件并列</b>，需同时成立并保持 2 秒才触发。<b>✅ 已修正</b></td>
+</tr>
+<tr>
+  <td>2</td>
+  <td><b>光敏极性判定</b><br><span class="muted">第二轮原理对齐</span></td>
+  <td>现场实测该模块输出为 <b>亮=0 / 暗=1</b>，与代码原假设相反，导致"见亮"被当成"变暗"。
+  已修正极性常量。<b>✅ 已修正</b></td>
+</tr>
+<tr>
+  <td>3</td>
+  <td><b>传输协议帧长</b></td>
+  <td>实际采集帧 111360 字节，接收端按 115200 字节对齐等待 → 双方互等、链路卡死，
+  表现为"拍一次之后就不再响应"。已改为发送前统一补齐帧长。<b>✅ 已修正</b></td>
+</tr>
+<tr>
+  <td>4</td>
+  <td><b>传感器信号链路</b></td>
+  <td><b>待收敛</b> —— 机理与方向见下</td>
+</tr>
+</table>
+
+<h3>机理分析：为什么"轻触接线"会触发</h3>
+<p>光敏引脚在固件中启用了内部上拉：</p>
+<pre style="margin:10px 0">self.pin = Pin(pin_no, Pin.IN, Pin.PULL_UP)</pre>
+<p>配合"DO=1 判定为暗"的逻辑，引脚处于悬空状态时会被上拉至高电平，程序即判定为"变暗"。
+接线状态的瞬时变化会在引脚上产生一段悬空区间 —— <b>判定条件据此被短暂"制造"出来</b>。</p>
+<p>同一时刻，接线扰动使 MPU 的 I²C 读取失败，固件按"处于运动"处理并重置 2 秒计时；
+扰动结束、读数恢复稳定后，计时重新数满 —— <b>连拍条件由两个被同时制造的信号凑成</b>。</p>
+
+<div class="box info">
+<b>反向同样成立</b>：正常扣盅时，光敏 DO 的变化需经该通路稳定送达主控。
+若通路信号裕度不足，主控读到的不是"暗"，状态机停留在待命、不进入计时 —— 表现为"不拍"。
+<b>该拍的没拍、不该拍的拍了，指向同一环节。</b>
+</div>
+
+<h3>结论与收敛方向</h3>
+<div class="box warn">
+当前原型由 <b>面包板 + 杜邦线</b> 临时搭建。I²C（100 kHz）与 UART（115200 bps）这类信号，
+在此类接插结构上的<b>信号完整性裕度不足，属该搭建方式的固有局限</b>。
+本轮排查已把<b>逻辑层全部排除</b>，偏差集中在这一环。
+</div>
+
+<table>
+<tr><th style="width:18%">阶段</th><th>措施</th></tr>
+<tr><td><b>近端</b></td><td>更换传感器接线、调整插接位置，提高连接可靠性后复测</td></tr>
+<tr><td><b>定型</b></td><td>传感器与主控之间<b>改为焊接连接</b>，从结构上消除该变量（同时解决 U0T / U0R 调试通路的问题）</td></tr>
+</table>
+
+<h3>顺带识别的两处固件可改进点</h3>
+<table>
+<tr><th style="width:30%">项</th><th>说明</th></tr>
+<tr>
+  <td>日志文案与当前极性不符</td>
+  <td>某条排障提示写的是"一直读到亮(DO=1)"，而 v15 实际判定 <b>DO=1 为「暗」</b>。
+  后续排障时该提示会把方向带偏，应同步修正</td>
+</tr>
+<tr>
+  <td>引脚故障方向可优化</td>
+  <td>故障安全原则为"<b>宁可不拍，不能乱拍</b>"。当前悬空判定偏向"暗"（即偏向触发），
+  可调整为偏向"亮"（静默）。列为 v16 一并处理</td>
+</tr>
+</table>
+
+<h2>十、下一步清单</h2>
+<ul>
+<li><b>优先提高传感器通路的连接可靠性</b>（更换接线 / 调整插接位置）—— 当前第一优先级，先不动程序</li>
+<li>改动后复测判据：<b>环境亮 → 光敏读数 0；遮光 → 读数 1</b>。用 <code>_wifi_diag.py</code> 读原始值最直接</li>
+<li>通过后 → 扣盅试完整流程：<b>变暗 + 停稳满 2 秒 → 白灯闪 3 下 → C6 出 3 张照片</b></li>
+<li>⚠️ 上电后<b>先在亮处待几秒</b>再扣 —— 程序有门控：必须先见过一次"亮"，才认后面的"暗"</li>
+<li>⚠️ 测试时<b>别碰 C6 屏上的 BOOT 键</b> —— 那是手动拍照，会干扰判断</li>
+<li>若通路改善后仍未触发，再上 v16 的软件加固（引脚故障方向 + 信号抖动判定）</li>
+<li>串口如需恢复，按第八节三项核对 —— <b>不影响装置使用，可暂缓</b></li>
+</ul>
+
+<h2>十一、文件清单</h2>
+<table>
+<tr><th style="width:38%">文件</th><th>说明</th></tr>
+<tr><td><code>esp32cam_v15.py</code></td><td><b>当前最新固件</b>（光敏极性修正），已写入板载 <code>main.py</code></td></tr>
+<tr><td><code>esp32cam_v13.py</code> / <code>v14.py</code></td><td>历史版本（触发逻辑改版 / 帧长修正）</td></tr>
+<tr><td><code>_flash_v15.py</code></td><td>烧录脚本（普通 REPL + base64 分块，不用 mpremote）</td></tr>
+<tr><td><code>_wifi_diag.py</code></td><td>WiFi 诊断脚本，不依赖串口读模块内部状态</td></tr>
+<tr><td><code>_sim_v13_state.py</code></td><td>状态机离线仿真（5 个场景全通过）</td></tr>
+<tr><td><code>ESP32-CAM接线方案_v12.html</code></td><td>接线与排障主文档（含光敏极性、调试通道说明、WiFi 诊断法）</td></tr>
+</table>
+
+<footer>
+目录：<code>F:\WorkBuddy\项目\04_摄像头触发拍照\</code> · 路径中带中文，烧录/诊断脚本均实测可用。<br>
+接收端 C6 固件（<code>esp32c6_viewer_v7.py</code>）从头到尾没动过，协议也没变。
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,49 @@
+色盅拍照 · 显示端（ESP32-C3 SuperMini）整机备份
+备份时间：2026-12-09 13:36
+设备：COM19，VID:PID 303a:1001（原生 USB）
+原因：D 键（GPIO21）损坏，需送修
+
+=== 文件清单（13 个，与设备 ls 大小逐一核对一致）===
+    4139  backlight.py     背光控制
+     198  boot.log         上次启动时间线
+     139  boot.py          开机钩子
+   65736  camapp.py        主程序（与本地源码 diff 完全一致）
+      36  cfg.json         现场设置 {"bright":1,"level":1,"mode":0}
+    9609  font_idx.bin     字体索引（1035 字）
+    2981  fontpack.py      字体打包模块
+   77168  fonts.bin        字库点阵（与本地 gen 输出一致）
+    2055  link.log         连接日志（复位前最后一份）
+       5  link.prev.log    上一轮日志
+    8169  main.py         入口
+    1698  pins.py         引脚定义
+    7101  st7789.py       SPI 屏驱动
+
+=== 修复回来后怎么刷回去 ===
+mpremote 位置：F:\WorkBuddy\venvs\mp\Scripts\mpremote.exe
+
+在本目录执行（把 COM19 换成实际串口）：
+
+  mpremote connect COM19 fs cp backlight.py boot.py camapp.py cfg.json ^
+      font_idx.bin fontpack.py fonts.bin main.py pins.py st7789.py :
+
+语法说明：左边是本地文件，最后的冒号代表设备根目录。
+注意 mpremote 的连字符换行只适用于 PowerShell/cmd，Git Bash 直接写成一行。
+
+刷完必须复位一次：
+  mpremote connect COM19 reset
+
+=== 设备固件信息（换板时用）===
+  MicroPython  v1.29.0 (2026-08-24)
+  芯片         ESP32-C3
+  文件系统     2097152 B（2MB），已用约 213KB，空闲 1884160 B
+  主频         160MHz
+
+如果师傅换了整块新板，必须先刷同版本 MicroPython 再拷文件，
+版本不一致时 SPI 屏驱动（st7789.py）可能报错。
+
+=== 送修叮嘱（重要）===
+1. 只换轻触开关，不要动 Flash 内容，不要让师傅重新烧录固件。
+   这套程序（camapp.py 65KB + 字库 77KB）是核心资产，清空就没了。
+2. 不要动 GPIO21（D 键）附近的走线，那是按键直连，没有外部电阻。
+3. 若只是 6x6 轻触开关失效，换一颗同规格即可，不需要换整块板。
+4. 修回来先测四键（A/B/C/D）、屏幕、背光，再测联网。

@@ -1,0 +1,52 @@
+f=open('_min_ap.py','w')
+>>> f.write('import network, socket, time\n')
+29
+>>> f.write('ap = network.WLAN(network.AP_IF)\n')
+33
+>>> f.write('ap.active(True)\n')
+16
+>>> f.write('time.sleep_ms(300)\n')
+19
+>>> f.write('try:\n')
+5
+>>> f.write("    ap.config(essid='BaconESP32-CAM', password='12345678', authmode=3, channel=1)\n")
+82
+>>> f.write('except Exception as e:\n')
+23
+>>> f.write("    print('CFG_RETRY', repr(e))\n")
+32
+>>> f.write("    ap.config(essid='BaconESP32-CAM', password='12345678', authmode=3)\n")
+71
+>>> f.write('time.sleep_ms(300)\n')
+19
+>>> f.write("print('AP', ap.ifconfig(), ap.config('ssid'), ap.config('authmode'))\n")
+69
+>>> f.write('s = socket.socket()\n')
+20
+>>> f.write('s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n')
+56
+>>> f.write("s.bind(('0.0.0.0', 8888))\n")
+26
+>>> f.write('s.listen(2)\n')
+12
+>>> f.write("print('listening 8888')\n")
+24
+>>> f.write('while True:\n')
+12
+>>> f.write('    c, addr = s.accept()\n')
+25
+>>> f.write("    print('accept', addr)\n")
+26
+>>> f.write("    c.send(b'OK\\n')\n")
+20
+>>> f.write('    c.close()\n')
+14
+>>> f.close()
+>>> --- RUN ---
+exec(open('_min_ap.py').read())
+AP ('192.168.4.1', '255.255.255.0', '192.168.4.1', '0.0.0.0') BaconESP32-CAM 3
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "<string>", line 15, in <module>
+OSError: [Errno 112] EADDRINUSE
+>>> 

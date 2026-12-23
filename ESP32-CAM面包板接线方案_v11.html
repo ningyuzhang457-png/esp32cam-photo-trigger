@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>ESP32-CAM（AI-Thinker）面包板接线方案 · 色盅自动拍照 v11</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; max-width: 1100px; margin: 0 auto; padding: 24px; color: #222; background: #FAFAFA; }
+  h1 { font-size: 22px; border-bottom: 3px solid #2266CC; padding-bottom: 8px; }
+  h2 { font-size: 17px; margin-top: 28px; color: #2255AA; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; background: #fff; }
+  th, td { border: 1px solid #BBB; padding: 6px 10px; font-size: 13.5px; text-align: left; }
+  th { background: #E8F0FE; }
+  .warn { background: #FFF3E0; border-left: 4px solid #E67E22; padding: 10px 14px; margin: 12px 0; }
+  .ok { background: #E8F5E9; border-left: 4px solid #2E7D32; padding: 10px 14px; margin: 12px 0; }
+  .step { background: #fff; border: 1px solid #DDD; padding: 12px 16px; margin: 10px 0; border-radius: 6px; }
+  .step b { color: #2255AA; }
+  code { background: #EEE; padding: 1px 5px; border-radius: 3px; }
+  .pin { display: inline-block; background: #2266CC; color: #fff; padding: 1px 8px; border-radius: 3px; font-size: 12px; margin: 1px; }
+  .gnd { background: #444; } .pwr { background: #CC2200; } .sig { background: #1188AA; }
+  li { margin: 5px 0; }
+</style>
+</head>
+<body>
+<h1>ESP32-CAM（AI-Thinker）面包板接线方案 · 色盅自动拍照 v11</h1>
+<p>2026-10-13 · 固件 v11 已烧好（<code>esp32cam_v11.py</code>）· 协议与 C6 端完全兼容</p>
+
+<div class="ok"><b>当前状态：</b>固件已烧进板子并验证——摄像头 240×240 实拍 OK、闪光灯 GPIO4 可控、WiFi 热点正常。本方案只差<b> MPU 接线</b>这一步。</div>
+
+<h2>一、这套系统怎么摆</h2>
+<table>
+<tr><th>块</th><th>东西</th><th>放哪</th></tr>
+<tr><td>发射端</td><td>ESP32-CAM 叠在 MB 底板上</td><td><b>MB 的排针插进面包板</b>（这是换板的全部意义：USB 和面包板同时可用）</td></tr>
+<tr><td>传感器</td><td>MPU-6050（GY-521）</td><td>面包板另一侧，4 根线连到 MB 排针</td></tr>
+<tr><td>接收端</td><td>ESP32-C6-LCD（不用动）</td><td>USB 供电，自动连 S3/CAM 热点</td></tr>
+</table>
+
+<h2>二、MB 底板排针速查（插面包板后露出来的那一排）</h2>
+<p>MB 底板左右各 8 针，把 ESP32-CAM 的引脚引出来。你实际接线只用到这几个：</p>
+<table>
+<tr><th>针脚丝印</th><th>是 ESP32-CAM 的</th><th>本项目用途</th><th>接什么</th></tr>
+<tr><td><span class="pin pwr">3V3</span></td><td>3.3V 输出</td><td>MPU 供电</td><td>→ MPU VCC</td></tr>
+<tr><td><span class="pin gnd">GND</span></td><td>地</td><td>共地</td><td>→ MPU GND</td></tr>
+<tr><td><span class="pin sig">GPIO14</span></td><td>空余脚</td><td>MPU I2C 数据</td><td>→ MPU SDA</td></tr>
+<tr><td><span class="pin sig">GPIO15</span></td><td>空余脚</td><td>MPU I2C 时钟</td><td>→ MPU SCL</td></tr>
+<tr><td><span class="pin">5V</span></td><td>电源输入/输出</td><td><b>不接</b>（USB 已供电）</td><td>空着</td></tr>
+</table>
+<p><b>别碰的针：</b><code>GPIO0</code>（烧录用，接东西会进不了正常启动）、<code>GPIO4</code>（板载闪光灯，已占用）、<code>GPIO2</code>（板载蓝灯，拍照时自己会亮）、<code>GPIO16/SD</code>（SD 卡区，不用）。</p>
+
+<h2>三、MPU-6050 接线（共 4 根线）</h2>
+<table>
+<tr><th>#</th><th>从 MPU-6050</th><th>到 MB 排针</th><th>线色建议</th></tr>
+<tr><td>1</td><td>VCC</td><td><span class="pin pwr">3V3</span></td><td>红</td></tr>
+<tr><td>2</td><td>GND</td><td><span class="pin gnd">GND</span></td><td>黑</td></tr>
+<tr><td>3</td><td>SDA</td><td><span class="pin sig">GPIO14</span></td><td>蓝</td></tr>
+<tr><td>4</td><td>SCL</td><td><span class="pin sig">GPIO15</span></td><td>绿</td></tr>
+</table>
+<p>MPU 的 XDA / XCL / AD0 / INT 四针<b>全部悬空</b>（AD0 悬空 = 地址 0x68，固件自动扫）。</p>
+
+<div class="warn"><b>⚠ 供电红线（这条最关键）：</b>MB 底板由 Micro-USB 供电时，<b>整板电流预算只有 USB 口给的 500mA</b>。WiFi 发射峰值 + 摄像头 + 闪光灯同时工作会冲到 400mA 以上——所以：
+<ul>
+<li><b>闪光灯只能短脉冲亮</b>（固件已按 500ms 短亮设计，不要改成长亮）；</li>
+<li><b>不要从 MB 的 5V/3V3 针再外接别的大电流东西</b>（LED 灯条、加热片统统不行）；</li>
+<li>如果 USB 线插的是充电头而非电脑，确保充电头是 <b>1A 以上</b>的（老 0.5A 头会带崩）。</li>
+</ul></div>
+
+<h2>四、接线步骤（按顺序做）</h2>
+<div class="step"><b>步骤 1 · 断电</b><br>拔掉 MB 的 Micro-USB 线。带电插线容易碰针短路。</div>
+<div class="step"><b>步骤 2 · MB 插面包板</b><br>MB 底板排针朝下，对准面包板中缝两侧插入（和插 IC 一样，两排针分列中缝两边，左右不连通）。插之前确认排针没歪。</div>
+<div class="step"><b>步骤 3 · MPU 插面包板</b><br>GY-521 插在 MB 左侧或右侧的空区，别和 MB 同一行。</div>
+<div class="step"><b>步骤 4 · 连 4 根线</b><br>照上面第三节接线表连 VCC/GND/SDA/SCL。连完核对一遍针脚丝印（v11 固件写死 SDA=14 / SCL=15，插反了固件会自动对调再试一次，但最好一次插对）。</div>
+<div class="step"><b>步骤 5 · 上电</b><br>插回 Micro-USB。看板上：红色电源灯常亮 → 闪光灯自动闪 3 下（自检）→ 摄像头启动（大约 2 秒）。</div>
+<div class="step"><b>步骤 6 · C6 上电</b><br>C6-LCD 插 USB，它会自动连上热点 <code>BaconESP32-CAM</code>，屏上出状态行。</div>
+
+<h2>五、验收动作（接完线必做）</h2>
+<ol>
+<li>C6 屏上状态行出现后（无论显示什么文案），<b>手指弹一下 MPU</b></li>
+<li><b>静住 1 秒</b>别碰</li>
+<li>看 <b>ESP32-CAM 的白色闪光灯连闪 3 下</b> = 连拍触发</li>
+<li><b>C6 屏出照片</b>（带 PHOTO 角标）= 全链路验收通过 🎉</li>
+<li>传完进入锁定，再弹一下 MPU 开始下一轮</li>
+</ol>
+
+<h2>六、与 S3-CAM 时代的差异对照</h2>
+<table>
+<tr><th>项</th><th>以前（S3-CAM）</th><th>现在（ESP32-CAM）</th></tr>
+<tr><td>烧程序</td><td>必须拔下来插写入底板</td><td><b>不用拔</b>，USB 和面包板同时连</td></tr>
+<tr><td>看日志</td><td>插电脑才行</td><td>随时插 COM3 就看（不影响运行）</td></tr>
+<tr><td>补光灯</td><td>WS2812（GPIO48）</td><td>板载闪光灯（GPIO4，更亮）</td></tr>
+<tr><td>MPU 接线</td><td>SDA=47 / SCL=48</td><td><b>SDA=14 / SCL=15</b></td></tr>
+<tr><td>C6 端</td><td colspan="2">完全不用动（协议相同）</td></tr>
+<tr><td>调试窗口</td><td>COM8（CH343）</td><td><b>COM3</b>（CH340）</td></tr>
+</table>
+
+<h2>七、常见问题</h2>
+<table>
+<tr><th>现象</th><th>原因 / 处理</th></tr>
+<tr><td>C6 屏全黑不动</td><td>C6 没连上热点——确认 ESP32-CAM 红灯亮着（供电 OK），等 10 秒它自动重试</td></tr>
+<tr><td>弹 MPU 没反应</td><td>SDA/SCL 插反或没共地。固件每 3 秒自动重扫，接对后几秒内自动认</td></tr>
+<tr><td>照片全白/过曝</td><td>闪光灯太猛——以后可把固件里 FLASH_LEAD_MS 调小（如 300）</td></tr>
+<tr><td>闪光灯亮了但没照片</td><td>摄像头排线松了——断电后按紧 FPC 排线再上电</td></tr>
+<tr><td>电脑看不到串口</td><td>CH340 驱动（以前装过，换 USB 线或换口试试）</td></tr>
+</table>
+
+</body>
+</html>

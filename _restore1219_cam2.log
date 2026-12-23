@@ -1,0 +1,23 @@
+!! stat send fail: OSError [Errno 104] ECONNRESET
+[LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+client lost: OSError peer closed
+client connected: ('192.168.4.2', 65397)
+[ST] -> IDLE  模式=KEY 亮度=弱
+[LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+!! stat send fail: OSError [Errno 104] ECONNRESET
+[LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+client lost: OSError peer closed
+client connected: ('192.168.4.2', 65400)
+[ST] -> IDLE  模式=KEY 亮度=弱
+[CMD] 模式 → KEY
+[ST] -> IDLE  模式=KEY 亮度=弱
+[LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+!! stat send fail: OSError [Errno 104] ECONNRESET
+[LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+client lost: OSError peer closed
+client connected: ('192.168.4.2', 65401)
+[ST] -> IDLE  模式=KEY 亮度=弱
+[LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+[CMD] 模式 → KEY
+[ST] -> IDLE  模式=KEY 亮度=弱
+[CMD] 亮度 → 弱档 (duty=128)

@@ -1,0 +1,269 @@
+# ============================================================
+#  ESP32-S3-CAM 发射端 v2 —— 推流 + 收 C6 按钮指令 + 补光/光敏
+#  基于 s3cam_streamer.py 改造，新增三件事：
+#    1) 主循环里用 select.poll 非阻塞收 C6 回传的按钮指令
+#       （原版 accept() 之后只有 sendall，一行 recv 都没有 → 必须补）
+#    2) 包头协议：0x01 视频帧 / 0x02 拍照帧 / 0x03 状态包
+#    3) 补光灯驱动（GPIO14）+ 光敏 ADC（GPIO1）+ 亮/暗基准记录
+#
+#  指令（C6 → 本机）：
+#    'P' 直接拍照（不点灯）    'F' 亮光+拍照（点灯 → 120ms → 拍 → 立刻熄灯）
+#    'L' 记当前 ADC 为「亮」基准   'D' 记当前 ADC 为「暗」基准
+#
+#  配套接收端：esp32c6_viewer_v2.py
+#  摄像头引脚已实测确认（ESP32-S3-CAM 标准接法，见 s3cam_probe.py）
+# ============================================================
+
+import network, socket, time, select
+from machine import Pin, ADC
+
+try:
+    from camera import Camera, PixelFormat, FrameSize
+except ImportError:
+    print("FATAL: 这个固件没有 camera 模块，请烧 mpy_cam 固件")
+    raise
+
+# ------------------ 配置区 ------------------
+AP_SSID  = "BaconESP32-CAM"
+AP_PASS  = "12345678"
+TCP_PORT = 8888
+FPS      = 5                   # 目标帧率（实测 capture 80ms，可跑 12fps）
+
+W, H = 240, 240
+FRAME_BYTES = W * H * 2        # 115200 字节/帧
+
+HDR_VIDEO = b"\x01"
+HDR_PHOTO = b"\x02"
+HDR_STAT  = b"\x03"
+
+LED_PIN = 14                   # HW-269 补光灯控制脚
+LDR_PIN = 1                    # 光敏分压节点（ADC1_CH0）
+                               # 接法：LDR 只有 2 脚、不分极性 —— 脚1→3V3；
+                               #      脚2 与 10kΩ 一端接在同一节点，节点引线到本脚；10kΩ 另一端→GND。
+FLASH_LEAD_MS = 120            # 点灯 → 拍照 的等待时间。
+                               # 注意：这不是 LED 需要的（LED 光输出是微秒级），
+                               # 而是摄像头 AE/AWB 从"暗"收敛到"亮"需要的。太短会过曝或欠曝。
+                               # 实测调法：60ms 起步往上加，看画面何时不虚不掉。
+STATUS_EVERY    = 10           # 每 N 帧插一个状态包
+
+CAM_PINS = dict(
+    data_pins=[11, 9, 8, 10, 12, 18, 17, 16],   # D0..D7
+    vsync_pin=6,
+    href_pin=7,
+    pclk_pin=13,
+    sda_pin=4,
+    scl_pin=5,
+    xclk_pin=15,
+    powerdown_pin=-1,
+    reset_pin=-1,
+)
+XCLK_FREQ = 20_000_000
+# --------------------------------------------
+
+REF = {"bright": None, "dark": None, "thr": None}
+
+
+class DummyPin:
+    """引脚初始化失败时的占位，保证主流程不崩"""
+
+    def __init__(self, *a, **kw):
+        pass
+
+    def value(self, v=None):
+        pass
+
+    def on(self):
+        pass
+
+    def off(self):
+        pass
+
+
+def start_ap():
+    ap = network.WLAN(network.AP_IF)
+    ap.active(True)
+    time.sleep_ms(300)
+    # 必须显式指定 authmode，否则部分固件下 password 不生效、热点会变成开放网络，
+    # 接收端就会报 STAT_NO_AP_FOUND_W_COMPATIBLE_SECURITY(210)
+    try:
+        ap.config(ssid=AP_SSID, password=AP_PASS,
+                  authmode=network.AUTH_WPA2_PSK)
+    except Exception as e:
+        print("authmode 设置不支持，退回仅设 ssid/password:", e)
+        ap.config(ssid=AP_SSID, password=AP_PASS)
+    time.sleep_ms(500)
+    try:
+        print("AP ssid=%r authmode=%s" % (ap.config("ssid"), ap.config("authmode")))
+    except Exception as e:
+        print("读取 AP 配置失败:", e)
+    try:
+        cfg = ap.ifconfig()
+    except Exception:
+        cfg = ("?",)
+    print("AP ready:", AP_SSID, "->", cfg)
+    return ap
+
+
+def init_camera():
+    kw = dict(CAM_PINS)
+    kw["pixel_format"] = PixelFormat.RGB565
+    kw["frame_size"] = FrameSize.R240X240
+    kw["xclk_freq"] = XCLK_FREQ
+    kw["fb_count"] = 2
+    cam = Camera(**kw)
+    print("camera ready: 240x240 RGB565")
+    return cam
+
+
+def init_led():
+    try:
+        led = Pin(LED_PIN, Pin.OUT, value=0)
+        print("补光灯就绪: GPIO%d（初始熄灭）" % LED_PIN)
+        return led
+    except Exception as e:
+        print("补光灯 GPIO%d 初始化失败:", LED_PIN, e)
+        return DummyPin()
+
+
+def init_ldr():
+    try:
+        a = ADC(Pin(LDR_PIN))
+        for meth, arg in (("atten", getattr(ADC, "ATTN_11DB", None)),
+                          ("width", getattr(ADC, "WIDTH_12BIT", None))):
+            if arg is None:
+                continue
+            try:
+                getattr(a, meth)(arg)
+            except Exception:
+                pass
+        print("光敏就绪: GPIO%d（ADC1）" % LDR_PIN)
+        return a
+    except Exception as e:
+        print("光敏 GPIO%d 初始化失败（可以先不管，按钮拍照仍可用）: %s" % (LDR_PIN, e))
+        return None
+
+
+def read_ldr(ldr):
+    if ldr is None:
+        return 0
+    try:
+        return ldr.read_u16()
+    except Exception:
+        return 0
+
+
+def send_status(conn, ldr):
+    adc = read_ldr(ldr)
+    t = REF["thr"] or 0
+    conn.sendall(HDR_STAT + bytes([adc >> 8, adc & 0xFF,
+                                   t >> 8, t & 0xFF,
+                                   0, 0]))
+
+
+def serve(cam, led, ldr):
+    srv = socket.socket()
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("0.0.0.0", TCP_PORT))
+    srv.listen(1)
+    print("TCP listening on", TCP_PORT)
+
+    while True:
+        conn, addr = srv.accept()
+        print("client connected:", addr)
+        try:
+            conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        except Exception:
+            pass
+
+        poll = select.poll()
+        poll.register(conn, select.POLLIN)
+
+        n = 0
+        photo_req = None
+        try:
+            while True:
+                t0 = time.ticks_ms()
+
+                # ---------- 1) 非阻塞收按钮指令 ----------
+                if poll.poll(0):
+                    try:
+                        data = conn.recv(32)
+                    except Exception:
+                        data = b""
+                    if not data:
+                        raise OSError("peer closed")
+                    for b in data:
+                        ch = chr(b)
+                        if ch == "P":
+                            photo_req = "P"
+                            print("<< 收到 P：直接拍照")
+                        elif ch == "F":
+                            photo_req = "F"
+                            print("<< 收到 F：亮光+拍照")
+                        elif ch == "L":
+                            REF["bright"] = read_ldr(ldr)
+                            if REF["bright"] and REF["dark"]:
+                                REF["thr"] = (REF["bright"] + REF["dark"]) // 2
+                            print("<< 收到 L：亮基准 =", REF["bright"], "阈值 =", REF["thr"])
+                        elif ch == "D":
+                            REF["dark"] = read_ldr(ldr)
+                            if REF["bright"] and REF["dark"]:
+                                REF["thr"] = (REF["bright"] + REF["dark"]) // 2
+                            print("<< 收到 D：暗基准 =", REF["dark"], "阈值 =", REF["thr"])
+
+                # ---------- 2) 有拍照请求：插一张 0x02 ----------
+                if photo_req:
+                    mode = photo_req
+                    photo_req = None
+                    if mode == "F":
+                        led.value(1)
+                        time.sleep_ms(FLASH_LEAD_MS)
+                    img = cam.capture()
+                    if mode == "F":
+                        led.value(0)          # 拍完立刻熄灯：不烧电、不发热、不烫骰子
+                    conn.sendall(HDR_PHOTO)
+                    conn.sendall(img)
+                    del img
+                    print(">> 已发送拍照帧 (%s)" % mode)
+
+                # ---------- 3) 常规视频帧 ----------
+                img = cam.capture()
+                conn.sendall(HDR_VIDEO)
+                conn.sendall(img)
+                del img
+                n += 1
+
+                # ---------- 4) 每 N 帧插一个状态包 ----------
+                if n % STATUS_EVERY == 0:
+                    send_status(conn, ldr)
+                    print("frame", n, "diff", time.ticks_diff(time.ticks_ms(), t0), "ms",
+                          "| LDR", read_ldr(ldr), "THR", REF["thr"])
+
+                gap = (1000 // FPS) - time.ticks_diff(time.ticks_ms(), t0)
+                if gap > 0:
+                    time.sleep_ms(gap)
+        except Exception as e:
+            print("client lost:", type(e).__name__, e)
+            try:
+                conn.close()
+            except Exception:
+                pass
+            time.sleep_ms(300)
+
+
+def main():
+    start_ap()
+    cam = init_camera()
+    led = init_led()
+    ldr = init_ldr()
+
+    # 预热：丢掉前几帧（曝光/白平衡未稳）
+    for _ in range(3):
+        img = cam.capture()
+        del img
+    print("warmup done")
+
+    serve(cam, led, ldr)
+
+
+main()

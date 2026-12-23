@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅自动拍照 · 元件清单（立创 EDA 用）</title>
+<style>
+  body { font-family: -apple-system, "Microsoft YaHei", sans-serif; background: #F5F6F8;
+         color: #1F2430; margin: 0; padding: 34px 22px 60px; line-height: 1.75; }
+  .wrap { max-width: 940px; margin: 0 auto; background: #FFF; border-radius: 12px;
+          padding: 36px 40px 44px; box-shadow: 0 2px 16px rgba(0,0,0,.07); }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .5px; }
+  .sub { color: #77808F; font-size: 13.5px; margin-bottom: 26px; }
+  h2 { font-size: 18px; margin: 34px 0 12px; padding-left: 11px; border-left: 4px solid #3B6FE0; }
+  h3 { font-size: 15.5px; margin: 22px 0 8px; color: #2B3550; }
+  p { margin: 9px 0; font-size: 14.4px; }
+  table { width: 100%; border-collapse: collapse; margin: 13px 0; font-size: 13.5px; }
+  th, td { border: 1px solid #DFE3EA; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #F0F3F8; font-weight: 600; }
+  tr:nth-child(even) td { background: #FAFBFD; }
+  code { background: #F0F2F6; padding: 1.5px 5px; border-radius: 4px;
+         font-family: Consolas, Monaco, monospace; font-size: 12.8px; color: #B4325A; }
+  pre { background: #F7F8FA; border: 1px solid #E3E7EE; border-radius: 7px;
+        padding: 12px 14px; font-size: 12.9px; font-family: Consolas, Monaco, monospace;
+        overflow-x: auto; line-height: 1.6; }
+  .box { border-radius: 8px; padding: 13px 16px; margin: 16px 0; font-size: 14.2px; }
+  .ok   { background: #E9F7EF; border-left: 4px solid #2E9E5B; }
+  .warn { background: #FFF7E6; border-left: 4px solid #E8A33D; }
+  .bad  { background: #FDECEC; border-left: 4px solid #D64545; }
+  .info { background: #EAF2FE; border-left: 4px solid #3B6FE0; }
+  .muted { color: #6B7280; font-size: 13.2px; }
+  .cno { font-family: Consolas, Monaco, monospace; font-weight: 700; color: #1E7A46;
+         background: #E9F7EF; padding: 1px 6px; border-radius: 4px; font-size: 12.6px; }
+  .new { display: inline-block; background: #FFF7E6; color: #A66A00; border: 1px solid #F0D49B;
+         border-radius: 4px; padding: 0 6px; font-size: 11.6px; font-weight: 700; }
+  .now { display: inline-block; background: #E9F7EF; color: #1E7A46; border: 1px solid #A9DDBF;
+         border-radius: 4px; padding: 0 6px; font-size: 11.6px; font-weight: 700; }
+  footer { margin-top: 34px; padding-top: 14px; border-top: 1px solid #E5E8EE;
+           color: #8A93A2; font-size: 12.6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>色盅自动拍照 · 元件清单（立创 EDA 用）</h1>
+<div class="sub">2026-10-16 · 给嘉立创EDA标准版画图用 · 型号与商品编号均已核对</div>
+
+<div class="box info">
+<b>怎么用</b>：立创 EDA 里放元件有两种方式 ——
+① 直接搜<b>商品编号</b>（<span class="cno">C24112</span> 这种，最准，直接带封装）；
+② 搜<b>型号名</b>。<br>
+下面每行都给了这两样。<span class="now">现用</span> = 现在系统里就在用的；
+<span class="new">新增</span> = 做成品板要加的（电源、电池、开关这些）。
+</div>
+
+<h2>一、主控与显示</h2>
+
+<table>
+<tr><th style="width:20%">用途</th><th style="width:24%">立创搜这个</th><th style="width:14%">商品编号</th><th>封装 / 要点</th></tr>
+
+<tr>
+  <td rowspan="3"><b>主控</b><br><span class="muted">ESP32-S3-CAM</span><br><span class="now">现用</span></td>
+  <td><b>ESP32-S3-CAM</b><br><span class="muted">整块开发板</span></td>
+  <td><span class="muted">第三方板，无标准编号</span></td>
+  <td>你手上这块是 16 针小板 + OV2640 焊死。<b>自研板一般不会照搬它</b>，而是用下面两行自己搭</td>
+</tr>
+<tr>
+  <td><b>ESP32-S3-WROOM-1-N16R8</b><br><span class="muted">乐鑫 核心模组</span></td>
+  <td><span class="cno">C2913202</span></td>
+  <td><b>SMD 25.5×18mm</b> · 16MB Flash + 8MB PSRAM · 3.0~3.6V<br>
+      <b>发送 355mA / 接收 95mA</b>（算续航用这个数）· ¥25~36</td>
+</tr>
+<tr>
+  <td><b>OV2640 Camera Board</b><br><span class="muted">微雪 摄像头模组</span></td>
+  <td><span class="cno">C359962</span></td>
+  <td>200 万像素 · <b>3.3V</b> · <b>24P FPC 排线</b> · 35.7×23.9mm<br>
+      <span class="muted">要自己画板就把镜头、24P 座、去耦电容一起设计进去</span></td>
+</tr>
+
+<tr>
+  <td rowspan="2"><b>显示端</b><br><span class="muted">ESP32-C6-LCD-1.3</span><br><span class="now">现用</span></td>
+  <td><b>微雪 ESP32-C6-LCD-1.3</b><br><span class="muted">整块模块</span></td>
+  <td><span class="muted">模块，搜品牌名</span></td>
+  <td>1.3″ 240×240 ST7789 · 板载 Type-C 供电<br>接线量 = 零，两块板之间只走 WiFi</td>
+</tr>
+<tr>
+  <td><b>ESP32-C6-WROOM-1</b>（自研替换）</td>
+  <td><span class="muted">立创可搜</span></td>
+  <td>若要自己做显示端：<b>C6 模组 + ST7789 1.3″ 240×240 SPI 屏</b>（搜 <code>ST7789 1.3寸</code>）</td>
+</tr>
+</table>
+
+<h2>二、传感器</h2>
+
+<table>
+<tr><th style="width:20%">用途</th><th style="width:24%">立创搜这个</th><th style="width:14%">商品编号</th><th>封装 / 要点</th></tr>
+<tr>
+  <td><b>六轴 IMU</b><br><span class="muted">MPU-6050</span><br><span class="now">现用</span></td>
+  <td><b>MPU-6050</b><br><span class="muted">芯片（不是模块）</span></td>
+  <td><span class="cno">C24112</span></td>
+  <td><b>QFN-24-EP (4×4mm)</b> · 2.375~3.46V · I2C<br>
+      品牌 TDK InvenSense · 待机 5uA</td>
+</tr>
+<tr>
+  <td><b>光敏</b><br><span class="muted">判"扣盅变暗"</span><br><span class="now">现用</span></td>
+  <td><b>GL5506</b>（光敏电阻）<br><b>LM393</b>（比较器）</td>
+  <td><span class="muted">立创可搜</span></td>
+  <td>你现在用的是<b>3 针成品模块</b>（VCC/GND/DO + 小电位器）——
+      本质就是 <b>光敏电阻 + LM393 + 电位器</b>。
+      画进自研板就照这三样复刻，<b>电位器别省</b>（它是能调翻转点的关键）</td>
+</tr>
+<tr>
+  <td><b>补光灯</b><br><span class="now">现用</span></td>
+  <td><b>WS2812B</b></td>
+  <td><span class="muted">立创可搜</span></td>
+  <td>板上焊的那颗可寻址 RGB，接在 <b>GPIO48</b>。SMD 5050 封装</td>
+</tr>
+</table>
+
+<div class="box warn">
+<b>MPU-6050 有个型号坑，买到手要验</b>：原厂 InvenSense 的 MPU-6050 早已停产，
+市面流通的多是国产兼容芯片 —— 你手上那两个模块实测 <code>WHO_AM_I=0x70</code>，那是 <b>MPU-6500 家族</b>的值，
+不是 6050 的 0x68。两者寄存器基本兼容、代码能跑，但<b>下单前看清楚店家发的是哪颗</b>，别买到完全不对的。
+</div>
+
+<h2>三、电源与电池 <span class="new">新增</span></h2>
+
+<p>现在整个系统靠两条 USB 线供电（S3 一条、C6 一条）。要做成能拿上台的成品，这块是<b>必须新增</b>的部分。</p>
+
+<h3>推荐方案：IP5306 一颗全包</h3>
+<p>一颗芯片同时干了四件事 —— <b>充电 + 升压 5V + 电量显示 + 按键开关</b>，外围只要一个电感加几个电容电阻。</p>
+
+<table>
+<tr><th style="width:20%">用途</th><th style="width:24%">立创搜这个</th><th style="width:14%">商品编号</th><th>封装 / 要点</th></tr>
+<tr>
+  <td><b>充电 + 升压</b><br>二合一电源 SoC</td>
+  <td><b>IP5306</b><br><span class="muted">英集芯 INJOINIC</span></td>
+  <td><span class="cno">C181692</span></td>
+  <td><b>ESOP-8</b> · 输入 4.65~5.5V · 输出 <b>5V / 2.4A</b><br>
+      充电 2.1A · 效率 92% · <b>支持边充边放</b> · 静态 100uA<br>
+      <span class="muted">库存 3.8 万+，单价几毛</span></td>
+</tr>
+<tr>
+  <td>配套电感</td><td><b>功率电感 2.2uH</b></td><td><span class="muted">立创可搜</span></td>
+  <td>按 IP5306 手册选，<b>饱和电流要 ≥3A</b>。这颗别买小了</td>
+</tr>
+<tr>
+  <td>电量指示灯</td><td><b>LED 0805</b> 蓝/绿</td><td><span class="muted">立创可搜</span></td>
+  <td>IP5306 支持 1~4 颗电量灯，做 3 颗够用</td>
+</tr>
+<tr>
+  <td><b>电池</b></td>
+  <td><b>3.7V 聚合物锂电池</b><br><span class="muted">带保护板 · PH2.0 接口</span></td>
+  <td><span class="muted">立创搜 "锂电池 3.7V"</span></td>
+  <td>建议 <b>2000mAh</b>（约 60×40×8mm）<br>
+      ⚠ <b>一定选带保护板的</b>（过充/过放/过流/短路）</td>
+</tr>
+<tr>
+  <td>电池保护<br><span class="muted">（电池不带保护板时）</span></td>
+  <td><b>DW01A</b> + <b>FS8205A</b></td>
+  <td><span class="muted">立创可搜</span></td>
+  <td>经典单节锂电保护组合。两块加起来几毛钱</td>
+</tr>
+<tr>
+  <td>充电口</td>
+  <td><b>Type-C 母座 16P</b><br><span class="muted">贴片</span></td>
+  <td><span class="muted">立创可搜</span></td>
+  <td>板上做充电输入用；CC1/CC2 记得各下一个 5.1k 下拉电阻</td>
+</tr>
+</table>
+
+<h3>备选方案：分立做（想省钱或想学就用这个）</h3>
+<table>
+<tr><th style="width:24%">功能</th><th style="width:26%">型号</th><th>说明</th></tr>
+<tr><td>充电管理</td><td><b>TP4056</b></td><td>单节锂电线性充电 1A，外围简单，但要另配升压</td></tr>
+<tr><td>升压 5V</td><td><b>MT3608</b></td><td>升压到 5V / 2A，配 TP4056 使用</td></tr>
+<tr><td>3.3V 稳压</td><td><b>ME6211C33</b> 或 <b>AMS1117-3.3</b></td><td>自己搭 OV2640 供电时用（模组板自带 LDO，就不需要）</td></tr>
+</table>
+
+<div class="box bad">
+<b>用电红线，三条</b><br>
+① <b>锂电池必须有保护板</b>。IP5306 内置了保护，但电池端再带一层不亏 —— 单节锂电短路是能点着东西的。<br>
+② <b>升压输出按峰值留余量</b>。S3 发 WiFi 峰值 355mA + C6 侧约 350mA + 屏，
+峰值可能到 700~800mA@5V。<b>IP5306 能出 2.4A，够用</b>；但别拿小容量移动电源板去带。<br>
+③ <b>电池远离加热/发热件</b>。这个装置将来如果跟温变那套放一起，电池必须隔开。
+</div>
+
+<h3>续航估个大概</h3>
+<pre>电池 3.7V 2000mAh        = 7.4 Wh
+升压效率按 85% 算          → 可用 6.3 Wh
+系统平均功耗约 250mA@5V    = 1.25 W
+
+续航 ≈ 6.3 / 1.25 ≈ 5 小时（连续开机工作的保守值）</pre>
+<p class="muted">实际会更长：拍照是间歇动作，平时 S3 只在监听状态，屏也可以调暗背光。若要更久就上 3000mAh。</p>
+
+<h2>四、开关与按键 <span class="new">新增</span></h2>
+
+<table>
+<tr><th style="width:22%">用途</th><th style="width:26%">立创搜这个</th><th>要点</th></tr>
+<tr>
+  <td><b>电源开关</b></td>
+  <td><b>IP5306 自带按键</b><br><span class="muted">（单击开 / 双击关）</span></td>
+  <td>用 IP5306 的话，<b>电源开关不用另加</b> —— 单击开机、双击关机，顺带长按还能点照明灯</td>
+</tr>
+<tr>
+  <td>硬开关<br><span class="muted">（想物理断电再加）</span></td>
+  <td><b>SS12D00G3</b><br><span class="muted">小型拨动开关</span></td>
+  <td>串在<b>电池正极</b>和 IP5306 之间。用途是彻底断电防漏电；柄长 3mm 有小/中/大几种</td>
+</tr>
+<tr>
+  <td><b>功能按键</b></td>
+  <td><b>TS-1187A</b><br><span class="muted">3×4×2 轻触开关</span></td>
+  <td>贴片小按键，做 BOOT / RST / 手动快门用。
+      要手感大的用 <b>6×6×5</b> 直插</td>
+</tr>
+</table>
+
+<h2>五、连接器</h2>
+
+<table>
+<tr><th style="width:22%">用途</th><th style="width:26%">立创搜这个</th><th>要点</th></tr>
+<tr><td>插 S3-CAM</td><td><b>排母 1×8P 2.54mm</b></td><td>S3 是上 8 + 下 8 两排，共需 4 条（或 2 条 2×8）</td></tr>
+<tr><td>插 C6-LCD</td><td>看模块引脚数选</td><td>微雪这块是成品模块，引出脚数按实物数</td></tr>
+<tr><td>电池接口</td><td><b>PH2.0-2P</b> 卧贴/直插</td><td>配电池自带的插头；也有 XH2.54 的版本，看电池发哪种</td></tr>
+<tr><td>摄像头排线座</td><td><b>FPC 座 24P 0.5mm</b></td><td>只有自己画 OV2640 电路时才需要</td></tr>
+<tr><td>调试/烧录</td><td>排针 <b>1×4P 2.54</b></td><td>引 UART（TX/RX/GND/3V3）出来，方便烧录和看日志</td></tr>
+</table>
+
+<h2>六、被动件</h2>
+
+<table>
+<tr><th style="width:26%">元件</th><th style="width:20%">规格</th><th>用在哪</th></tr>
+<tr><td>电阻</td><td><b>4.7kΩ</b> 0805</td><td>I2C 上拉（SDA/SCL 各一颗）。<b>GY-521 模块上已有，自研板要自己加</b></td></tr>
+<tr><td>电阻</td><td><b>5.1kΩ</b></td><td>Type-C 的 CC1/CC2 下拉（做充电口时必须有，否则充不了电）</td></tr>
+<tr><td>电阻</td><td>10kΩ / 1kΩ</td><td>通用上拉、LED 限流、光敏分压</td></tr>
+<tr><td>电容</td><td><b>10uF / 22uF</b> 0805</td><td>电源去耦；IP5306 输入输出各一颗</td></tr>
+<tr><td>电容</td><td>100nF 0402/0603</td><td>每个芯片电源脚旁一颗</td></tr>
+<tr><td>电感</td><td><b>2.2uH</b> ≥3A</td><td>IP5306 的储能电感</td></tr>
+</table>
+
+<h2>七、快查表：立创搜这个就行</h2>
+
+<table>
+<tr><th style="width:34%">元件</th><th style="width:20%">商品编号</th><th>一句话</th></tr>
+<tr><td><b>ESP32-S3-WROOM-1-N16R8</b></td><td><span class="cno">C2913202</span></td><td>主控模组，16MB+8MB</td></tr>
+<tr><td><b>MPU-6050</b></td><td><span class="cno">C24112</span></td><td>六轴，QFN-24</td></tr>
+<tr><td><b>OV2640 Camera Board</b></td><td><span class="cno">C359962</span></td><td>微雪摄像头模组，24P FPC</td></tr>
+<tr><td><b>IP5306</b></td><td><span class="cno">C181692</span></td><td>充电+升压一体的电源芯片</td></tr>
+<tr><td>WS2812B</td><td><span class="muted">搜型号</span></td><td>板载补光灯，接 GPIO48</td></tr>
+<tr><td>GL5506 / LM393</td><td><span class="muted">搜型号</span></td><td>光敏电阻 + 比较器（复刻 3 针模块）</td></tr>
+<tr><td>DW01A + FS8205A</td><td><span class="muted">搜型号</span></td><td>锂电保护</td></tr>
+<tr><td>TP4056 / MT3608</td><td><span class="muted">搜型号</span></td><td>备选：充电 / 升压（分立方案）</td></tr>
+<tr><td>SS12D00G3</td><td><span class="muted">搜型号</span></td><td>小型拨动开关</td></tr>
+<tr><td>TS-1187A</td><td><span class="muted">搜型号</span></td><td>贴片轻触按键</td></tr>
+<tr><td>PH2.0-2P</td><td><span class="muted">搜型号</span></td><td>电池接口</td></tr>
+</table>
+
+<div class="box ok">
+<b>一句话总结这块板要装什么</b>：<br>
+<b>ESP32-S3-WROOM-1</b>（主控）+ <b>OV2640</b>（镜头）+ <b>MPU-6050</b>（判静止）+
+光敏三件套（GL5506+LM393+电位器，判变暗）+ <b>WS2812B</b>（补光）+ <b>IP5306</b>（电源）
++ 锂电 + 按键 + Type-C 口。显示端那块单独一块板：C6 模组 + ST7789 屏。
+</div>
+
+<h2>八、还有一件事要先定</h2>
+<p>画板之前，<b>先决定要不要把两块板合成一块</b>：</p>
+<table>
+<tr><th style="width:28%">做法</th><th>取舍</th></tr>
+<tr><td><b>两块板分开</b><br><span class="muted">各自带模组</span></td>
+<td>好处：S3 和 C6 各自一块，坏了单独换，风险小<br>
+坏处：两块都要电源，中间还得走 WiFi（本来也是无线的）</td></tr>
+<tr><td><b>合成一块</b><br><span class="muted">S3 + C6 同板</span></td>
+<td>好处：一块板一块电池，最紧凑<br>
+坏处：两个 2.4G 天线距离太近会<b>互相干扰</b>，布局要留够间距和天线净空区；
+而且两块模组的固件得重烧、调试面变大</td></tr>
+</table>
+<p class="muted">按现在的用法（S3 藏在盅里、C6 摆在旁边给人看），<b>分开两块更合理</b>。
+真要合，天线那块必须找有经验的人看一眼布局。</p>
+
+<footer>
+目录：<code>F:\WorkBuddy\项目\04_摄像头触发拍照\</code><br>
+型号与商品编号核实于 2026-10-16 立创商城 · 价格随行情变动，以商城实时为准<br>
+相关文档：<code>S3回归_接线方案_20261015.html</code> · <code>色盅拍照全套_原理图.svg</code>
+</footer>
+
+</div>
+</body>
+</html>

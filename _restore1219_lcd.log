@@ -1,0 +1,13 @@
+[net] ack fail x1 OSError(116,)
+!! 存活应答失败: [Errno 116] ETIMEDOUT
+同步板上设置给相机: 方式=按键 亮度=弱
+>> 发出: 同步拍照方式 按键
+!! 发送失败: 同步闪光灯亮度 弱 [Errno 116] ETIMEDOUT
+[net] send fail 同步闪光灯亮度 弱 OSError(116,)
+[net] wifi ok ip=192.168.4.2
+[net] tcp ok 758ms
+connected to 192.168.4.1 8888
+[net] ack fail x2 OSError(116,)
+!! 存活应答失败: [Errno 116] ETIMEDOUT
+同步板上设置给相机: 方式=按键 亮度=弱
+>> 发出: 同步拍照方式 按键

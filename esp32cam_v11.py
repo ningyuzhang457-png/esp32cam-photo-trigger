@@ -1,0 +1,542 @@
+# ============================================================
+#  ESP32-CAM (AI-Thinker) 色盅自动拍照 v11 —— v10 的换板移植版
+#
+#  2026-10-13 移植。S3-CAM 16 针小板退役，换 AI-Thinker ESP32-CAM
+#  + MB 写入底板。MB 排针插面包板时 Micro-USB 可同时连电脑。
+#
+#  相对 v10 的三处硬件改动（逻辑/协议零改动）：
+#    1) 相机引脚：AI-Thinker 固件已内置标准映射，Camera() 不传 data_pins
+#    2) 补光灯：板载闪光灯 GPIO4 直驱（Pin OUT），替代 WS2812
+#    3) MPU：软 I2C 换 GPIO14(SDA)/GPIO15(SCL) —— 本板仅剩的空余脚
+#
+#  继承 v10 全部能力：
+#    ✓ 排空缓冲修「慢一拍」
+#    ✓ SEND_TIMEOUT 修「照片发一半」
+#    ✓ MPU 判活（能不能干活）+ 3s 热插拔重扫
+#    ✓ 状态机 IDLE/ARMED/BURST/SEND/LOCKED，LOCKED 震动出口
+#    ✓ TEST_MODE="NO_LDR"（光敏第二版再接）
+#    ✓ WiFi 热点 BaconESP32-CAM / TCP 8888 / 状态包格式与 C6 兼容
+#
+#  ★ 面包板接线（MPU-6050 → 本板）：
+#      MPU VCC → MB 3V3   MPU GND → MB GND
+#      MPU SDA → GPIO14   MPU SCL → GPIO15   AD0 悬空
+#  ★ 注意：GPIO4 是闪光灯，GPIO2 是板载蓝灯（拍照时自动亮，别接别的）
+# ============================================================
+
+import network, socket, time, select, math
+from machine import Pin, SoftI2C
+
+try:
+    from camera import Camera, PixelFormat, FrameSize
+except ImportError:
+    print("FATAL: 没有 camera 模块，请烧 mpy_cam 固件")
+    raise
+
+# ------------------ 配置区 ------------------
+AP_SSID  = "BaconESP32-CAM"
+AP_PASS  = "12345678"
+TCP_PORT = 8888
+
+# ============ ★ 测试模式开关 ============
+#  "NO_LDR"（当前）跳过光敏：MPU 一可用就武装。
+#  "NONE"          正式运行：光敏+MPU 都参与（光敏接好、标定完再改）。
+TEST_MODE = "NO_LDR"
+
+# ============ 相机取图 ============
+DISCARD_FRAMES = 1      # 本固件 fb_count=1 时排空 1 张即可
+DISCARD_GAP_MS = 60
+
+# ============ 补光灯：板载闪光灯 @ GPIO4（直驱） ============
+FLASH_PIN     = 4
+FLASH_LEAD_MS = 500     # 点灯后等 AE 收敛
+SELFTEST      = True    # 上电闪 3 下自检
+
+# ============ MPU ============
+MPU_SDA, MPU_SCL = 14, 15
+MPU_TRY_ADDR = (0x68, 0x69, 0x6A, 0x6B)
+MPU_RESCAN_MS = 3000
+VIB_THR    = 4000
+MPU_BURSTN = 15
+MPU_BURSTGAP = 3
+
+# ============ 状态机 ============
+STILL_MS       = 1000
+SHOTS          = 3
+DARK_DEBOUNCE  = 200
+SHIELD_TAIL_MS = 300
+
+# ============ TCP（与 v10 一致） ============
+STAT_HB_MS      = 500
+PEER_TIMEOUT_MS = 8000
+FAST_LOOP_MS    = 20
+SEND_TIMEOUT_S  = 10.0
+RECV_TIMEOUT_S  = 2.0
+STAT_THR_PLACEHOLDER = 1
+
+HDR_VIDEO = b"\x01"
+HDR_PHOTO = b"\x02"
+HDR_STAT  = b"\x03"
+
+W, H = 240, 240
+
+IDLE, DARK, ARMED, BURST, SEND, LOCKED = range(6)
+STATE_NAME = {IDLE:"IDLE", DARK:"DARK", ARMED:"ARMED",
+              BURST:"BURST", SEND:"SEND", LOCKED:"LOCKED"}
+
+REF = {"bright": None, "dark": None, "thr": None}
+CUR = {"conn": None, "mpu": None}
+
+
+# ============================================================
+#  MPU6050（v10 原样）
+# ============================================================
+class DummyMPU:
+    ok = False
+    last_vib = 0
+    def shake(self):
+        return 0
+
+
+class MPU6050:
+    WHO_FAMILY = (0x68, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x98, 0x99)
+
+    def __init__(self, sda_pin, scl_pin, verbose=True):
+        self.ok = False
+        self.i2c = None
+        self.addr = 0
+        self.who = -1
+        self.baseline = 0
+        self.last_vib = 0
+
+        for sda, scl in ((sda_pin, scl_pin), (scl_pin, sda_pin)):
+            try:
+                self.i2c = SoftI2C(scl=Pin(scl), sda=Pin(sda), freq=100000)
+            except Exception as e:
+                if verbose:
+                    print("  I2C 起不来 (SDA=GPIO%d SCL=GPIO%d): %s" % (sda, scl, e))
+                continue
+            if verbose:
+                print("  试 I2C: SDA=GPIO%d SCL=GPIO%d ..." % (sda, scl))
+            for a in MPU_TRY_ADDR:
+                if self._probe(a, verbose):
+                    self.addr = a
+                    break
+            if self.addr:
+                break
+            if verbose:
+                print("    这侧没应答 → 把 SDA/SCL 对调再试")
+        if not self.addr:
+            if verbose:
+                print("MPU6050 没找到（地址 %s 全试过）"
+                      % [hex(a) for a in MPU_TRY_ADDR])
+            return
+        try:
+            self.i2c.writeto_mem(self.addr, 0x6B, b"\x00")
+            time.sleep_ms(50)
+            self.i2c.writeto_mem(self.addr, 0x1C, b"\x00")   # ±2g（必须，否则读数大 4~16 倍）
+            time.sleep_ms(20)
+            self.baseline = self._mag()
+            self.ok = True
+            print("MPU6050 就绪 @0x%02X  WHO_AM_I=0x%02X  基线=%d"
+                  % (self.addr, self.who, self.baseline))
+        except Exception as e:
+            print("MPU 初始化失败:", e)
+
+    def _read6(self, addr):
+        try:
+            raw = self.i2c.readfrom_mem(addr, 0x3B, 6)
+        except Exception:
+            return None
+        out = []
+        for i in (0, 2, 4):
+            v = (raw[i] << 8) | raw[i + 1]
+            if v > 32767:
+                v -= 65536
+            out.append(v)
+        return out
+
+    @staticmethod
+    def _mag_of(r):
+        return int(math.sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]))
+
+    def _probe(self, addr, verbose=True):
+        try:
+            who = self.i2c.readfrom_mem(addr, 0x75, 1)[0]
+        except Exception:
+            return False
+        try:
+            self.i2c.writeto_mem(addr, 0x6B, b"\x00")
+            time.sleep_ms(50)
+        except Exception as e:
+            if verbose:
+                print("    0x%02X 有 ACK 但唤醒失败: %s" % (addr, e))
+            return False
+        r1 = self._read6(addr)
+        if r1 is None:
+            if verbose:
+                print("    0x%02X 有 ACK 但读不出 0x3B" % addr)
+            return False
+        m1 = self._mag_of(r1)
+        time.sleep_ms(20)
+        r2 = self._read6(addr)
+        m2 = self._mag_of(r2) if r2 else m1
+        if verbose:
+            print("    0x%02X ACK  WHO_AM_I=0x%02X  accel=(%d,%d,%d)"
+                  % (addr, who, r1[0], r1[1], r1[2]))
+            print("       合矢量 |a| = %d / %d   （静止应≈16384@±2g）" % (m1, m2))
+        if r1[0] == 0 and r1[1] == 0 and r1[2] == 0:
+            return False
+        if abs(r1[0]) >= 0x7FFF and abs(r1[1]) >= 0x7FFF and abs(r1[2]) >= 0x7FFF:
+            return False
+        if m1 < 500 or m1 > 40000:
+            if verbose:
+                print("       → 合矢量 %d 不在合理范围，跳过" % m1)
+            return False
+        if max(m1, m2) and abs(m1 - m2) > (max(m1, m2) // 2):
+            if verbose:
+                print("       → 两次读数差太多，疑似幻影，跳过")
+            return False
+        self.who = who
+        if verbose:
+            print("       → 数据合理，判定可用")
+        return True
+
+    def _mag(self):
+        r = self._read6(self.addr)
+        if r is None:
+            return self.baseline
+        return self._mag_of(r)
+
+    def shake(self):
+        if not self.ok:
+            return 0
+        mx = 0
+        total = 0
+        for _ in range(MPU_BURSTN):
+            m = self._mag()
+            d = abs(m - self.baseline)
+            if d > mx:
+                mx = d
+            total += m
+            time.sleep_ms(MPU_BURSTGAP)
+        self.baseline = int(0.9 * self.baseline + 0.1 * (total // MPU_BURSTN))
+        self.last_vib = mx
+        return mx
+
+
+# ============================================================
+#  网络 / 相机
+# ============================================================
+def start_ap():
+    ap = network.WLAN(network.AP_IF)
+    ap.active(True)
+    time.sleep_ms(300)
+    try:
+        ap.config(ssid=AP_SSID, password=AP_PASS, authmode=network.AUTH_WPA2_PSK)
+    except Exception as e:
+        print("authmode 不支持，退回默认:", e)
+        ap.config(ssid=AP_SSID, password=AP_PASS)
+    time.sleep_ms(500)
+    print("AP ready:", AP_SSID, "->", ap.ifconfig())
+
+
+def init_camera():
+    # AI-Thinker 固件内置引脚映射，不传 data_pins
+    cam = Camera(pixel_format=PixelFormat.RGB565,
+                 frame_size=FrameSize.R240X240,
+                 fb_count=1)
+    print("camera ready: 240x240 RGB565")
+    return cam
+
+
+def take_photo(cam):
+    """排空缓冲再拍，保证新帧。"""
+    for _ in range(DISCARD_FRAMES):
+        d = cam.capture()
+        del d
+        time.sleep_ms(DISCARD_GAP_MS)
+    return cam.capture()
+
+
+def grab_shot(cam, fl):
+    """点闪光灯 → 等 AE → 排空+拍 → 立即灭。"""
+    fl.value(1)
+    time.sleep_ms(FLASH_LEAD_MS)
+    img = take_photo(cam)
+    fl.value(0)
+    return img
+
+
+def flash_selftest(fl):
+    if not SELFTEST:
+        return
+    print("--- 闪光灯自检 GPIO%d（闪 3 下）---" % FLASH_PIN)
+    for i in range(3):
+        fl.value(1); time.sleep_ms(250)
+        fl.value(0); time.sleep_ms(250)
+    print("  自检结束。")
+
+
+# ============================================================
+#  状态包（格式与 v10 完全一致，C6 无需改动）
+# ============================================================
+def emit_status(state, prog=0):
+    conn = CUR["conn"]
+    if conn is None:
+        return False
+    mpu = CUR["mpu"]
+    if TEST_MODE == "NO_LDR":
+        thr = 0
+    else:
+        thr = REF["thr"] or 1
+    mpu_ok = 1 if (mpu is not None and getattr(mpu, "ok", False)) else 0
+    vib = getattr(mpu, "last_vib", 0)
+    if vib < 0:
+        vib = 0
+    elif vib > 65535:
+        vib = 65535
+    try:
+        conn.sendall(HDR_STAT + bytes([
+            0, 0,                      # adc（无光敏）
+            thr >> 8, thr & 0xFF,
+            state, mpu_ok,
+            vib >> 8, vib & 0xFF,
+            prog & 0xFF,
+        ]))
+        return True
+    except Exception:
+        return False
+
+
+def run_burst(cam, fl, mpu):
+    """连拍 SHOTS 张，张间验 1s 静止。中途震动返回 None。"""
+    shots = []
+    for i in range(SHOTS):
+        shots.append(grab_shot(cam, fl))
+        print("SHOT #%d captured" % (i + 1))
+        emit_status(BURST, i + 1)
+        if i == SHOTS - 1:
+            break
+        t0 = time.ticks_ms()
+        while time.ticks_diff(time.ticks_ms(), t0) < STILL_MS:
+            if mpu.shake() > VIB_THR:
+                print("!! 连拍中验到震动 → 中止（第 %d 张后）" % (i + 1))
+                return None
+        print("still ok between #%d and #%d" % (i + 1, i + 2))
+    return shots
+
+
+# ============================================================
+#  主服务循环
+# ============================================================
+def serve(cam, fl, mpu):
+    srv = socket.socket()
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("0.0.0.0", TCP_PORT))
+    srv.listen(2)
+    print("TCP listening on", TCP_PORT)
+
+    state = IDLE
+    vib_seen = False
+    still_t0 = 0
+    last_rescan = 0
+
+    while True:
+        conn, addr = srv.accept()
+        print("client connected:", addr)
+        try:
+            conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        except Exception:
+            pass
+        try:
+            conn.settimeout(RECV_TIMEOUT_S)
+        except Exception:
+            pass
+
+        poll = select.poll()
+        poll.register(conn, select.POLLIN)
+        state = IDLE
+        last_state = -1
+        last_hb = 0
+        last_rx = time.ticks_ms()
+        photo_req = None
+        pending = None
+        CUR["conn"] = conn
+        CUR["mpu"] = mpu
+
+        if not emit_status(state):
+            print("握手失败（疑似死连接），丢弃并重新等待客户端")
+            try:
+                conn.close()
+            except Exception:
+                pass
+            time.sleep_ms(200)
+            continue
+
+        try:
+            while True:
+                t_loop = time.ticks_ms()
+
+                # ---------- 0) MPU 热插拔自动重扫 ----------
+                if MPU_RESCAN_MS and not getattr(mpu, "ok", False):
+                    if time.ticks_diff(t_loop, last_rescan) >= MPU_RESCAN_MS:
+                        last_rescan = t_loop
+                        m = MPU6050(MPU_SDA, MPU_SCL, verbose=False)
+                        if m.ok:
+                            mpu = m
+                            CUR["mpu"] = m
+                            print("[MPU] ★ 重扫成功 @0x%02X（立即可用）" % m.addr)
+
+                # ---------- 1) 收指令 ----------
+                if poll.poll(0):
+                    try:
+                        data = conn.recv(32)
+                    except Exception:
+                        data = b""
+                    if not data:
+                        raise OSError("peer closed")
+                    last_rx = t_loop
+                    for b in data:
+                        ch = chr(b)
+                        if ch == "F":
+                            photo_req = "F"
+                        elif ch == "P":
+                            photo_req = "P"
+
+                # ---------- 2) 手动拍照 ----------
+                if photo_req:
+                    mode = photo_req
+                    photo_req = None
+                    if mode == "F":
+                        img = grab_shot(cam, fl)
+                    else:
+                        img = take_photo(cam)
+                    n = len(img)
+                    t0 = time.ticks_ms()
+                    try:
+                        conn.settimeout(SEND_TIMEOUT_S)
+                        conn.sendall(HDR_PHOTO)
+                        conn.sendall(img)
+                    except Exception as e:
+                        print("!! 发图失败 (%s) len=%d: %s" % (type(e).__name__, n, e))
+                        raise
+                    finally:
+                        conn.settimeout(RECV_TIMEOUT_S)
+                    dt = time.ticks_diff(time.ticks_ms(), t0)
+                    del img
+                    last_rx = time.ticks_ms()
+                    print(">> 手动拍照已发 (%s) len=%d 耗时=%dms" % (mode, n, dt))
+
+                # ---------- 3) 状态机 ----------
+                if TEST_MODE == "NO_LDR":
+                    if state == IDLE and mpu is not None and getattr(mpu, "ok", False):
+                        state = ARMED
+                        vib_seen = False
+                        print("[SM] [TEST] 跳过光敏 → 直接 ARMED")
+                if state == LOCKED and mpu is not None and getattr(mpu, "ok", False):
+                    s = mpu.shake()
+                    if s > VIB_THR:
+                        state = ARMED
+                        vib_seen = True
+                        still_t0 = t_loop
+                        print("[SM] LOCKED -> ARMED（新震动，重新武装）")
+
+                if state == ARMED and mpu is not None:
+                    s = mpu.shake()
+                    if s > VIB_THR:
+                        if not vib_seen:
+                            print("[SM] 检测到震动 (s=%d)" % s)
+                        vib_seen = True
+                        still_t0 = t_loop
+                    elif vib_seen and time.ticks_diff(t_loop, still_t0) >= STILL_MS:
+                        print("[SM] 静止满 %dms → 连拍 %d 张" % (STILL_MS, SHOTS))
+                        state = BURST
+
+                if state == BURST:
+                    shots = run_burst(cam, fl, mpu)
+                    if shots is None:
+                        state = ARMED
+                        vib_seen = False
+                        print("[SM] 回 ARMED 重新等静止")
+                    else:
+                        state = SEND
+                        pending = shots
+                        print("[SM] %d 张拍完 → SEND" % len(shots))
+
+                if state == SEND:
+                    ok_all = True
+                    for i, img in enumerate(pending):
+                        try:
+                            conn.settimeout(SEND_TIMEOUT_S)
+                            conn.sendall(HDR_PHOTO)
+                            conn.sendall(img)
+                            conn.settimeout(RECV_TIMEOUT_S)
+                            print(">> 照片 %d/%d 已推 C6" % (i + 1, len(pending)))
+                        except Exception as e:
+                            print("推流失败:", e)
+                            ok_all = False
+                            break
+                        time.sleep_ms(150)
+                    pending = None
+                    last_rx = time.ticks_ms()
+                    state = LOCKED
+                    print("[SM] -> LOCKED（锁定：再弹一下 MPU 重新武装）")
+                    if not ok_all:
+                        raise OSError("send failed")
+
+                # ---------- 4) 状态心跳 ----------
+                if state != last_state or time.ticks_diff(t_loop, last_hb) >= STAT_HB_MS:
+                    last_hb = t_loop
+                    if state != last_state:
+                        last_state = state
+                        print("[ST] ->", STATE_NAME[state])
+                    emit_status(state)
+
+                # ---------- 5) 对端存活检查 ----------
+                if time.ticks_diff(t_loop, last_rx) > PEER_TIMEOUT_MS:
+                    raise OSError("peer silent > %dms" % PEER_TIMEOUT_MS)
+
+                # ---------- 6) 节奏 ----------
+                gap = FAST_LOOP_MS - time.ticks_diff(time.ticks_ms(), t_loop)
+                if gap > 0:
+                    time.sleep_ms(gap)
+
+        except Exception as e:
+            print("client lost:", type(e).__name__, e)
+            fl.value(0)
+            try:
+                conn.close()
+            except Exception:
+                pass
+            state = IDLE
+            time.sleep_ms(300)
+
+
+def main():
+    start_ap()
+
+    fl = Pin(FLASH_PIN, Pin.OUT, value=0)
+    flash_selftest(fl)
+
+    cam = init_camera()
+
+    print("--- 探测 MPU6050（SDA=GPIO%d SCL=GPIO%d）---" % (MPU_SDA, MPU_SCL))
+    mpu = MPU6050(MPU_SDA, MPU_SCL)
+    if not mpu.ok:
+        mpu = DummyMPU()
+        if MPU_RESCAN_MS:
+            print("  已开自动重扫（每 %d ms）→ 接好线等几秒自动认。" % MPU_RESCAN_MS)
+
+    for _ in range(3):
+        img = cam.capture()
+        del img
+
+    print("warmup done | v11 自动模式就绪 (ESP32-CAM)")
+    if TEST_MODE == "NO_LDR":
+        print("  [TEST MODE] 光敏未参与：MPU 就绪即武装")
+        print("  流程：弹 MPU 一下 → 静住 1 秒 → 闪光灯闪 3 张 → 传 C6 → 锁定")
+        print("  锁定后再弹一下 MPU 重新武装。C6 BOOT 键手动拍照仍可用。")
+    serve(cam, fl, mpu)
+
+
+main()

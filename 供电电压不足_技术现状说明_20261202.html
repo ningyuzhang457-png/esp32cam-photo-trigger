@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>摄像头端供电电压不足导致射频性能劣化 · 技术现状说明</title>
+<style>
+  :root{
+    --ink:#1c1f23; --sub:#5b6470; --line:#e3e7ec;
+    --blue:#1a56b8; --bluebg:#eef4ff;
+    --green:#127a45; --greenbg:#ecf8f1;
+    --red:#b3261e; --redbg:#fdeeec;
+    --amber:#8a5a00; --amberbg:#fff6e0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:40px 0 80px;
+    font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif;
+    color:var(--ink); background:#f6f7f9; line-height:1.75; font-size:15px;
+  }
+  .page{max-width:940px;margin:0 auto;background:#fff;padding:56px 64px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  h1{font-size:26px;line-height:1.4;margin:0 0 10px;letter-spacing:.3px}
+  .meta{color:var(--sub);font-size:13px;margin-bottom:28px;line-height:1.9}
+  .meta b{color:var(--ink);font-weight:600}
+  hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+  h2{font-size:19px;margin:38px 0 14px;padding-left:11px;border-left:4px solid var(--blue)}
+  h3{font-size:15.5px;margin:24px 0 10px;color:#2b3038}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:5px 0}
+
+  .box{border-radius:8px;padding:16px 18px;margin:18px 0;font-size:14px}
+  .box .ttl{display:block;font-weight:700;margin-bottom:6px;font-size:14px}
+  .box p{margin:6px 0}
+  .b-blue{background:var(--bluebg);border:1px solid #cadcfb;color:#123a72}
+  .b-blue .ttl{color:var(--blue)}
+  .b-amber{background:var(--amberbg);border:1px solid #f0dcae;color:#5c3d00}
+  .b-amber .ttl{color:var(--amber)}
+  .b-red{background:var(--redbg);border:1px solid #f3c9c4;color:#7a1810}
+  .b-red .ttl{color:var(--red)}
+  .b-green{background:var(--greenbg);border:1px solid #bfe6d1;color:#0a4f2c}
+  .b-green .ttl{color:var(--green)}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  th{background:#f0f3f7;text-align:left;padding:9px 11px;font-weight:600;border:1px solid var(--line)}
+  td{padding:9px 11px;border:1px solid var(--line);vertical-align:top}
+  tr:nth-child(even) td{background:#fafbfc}
+
+  .tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap}
+  .t-ok{background:#e2f4ea;color:var(--green)}
+  .t-no{background:#fbe3e0;color:var(--red)}
+  .t-q{background:#fdf1d4;color:var(--amber)}
+  .t-i{background:#e6eefa;color:var(--blue)}
+
+  .qlist{counter-reset:q;list-style:none;padding-left:0;margin:14px 0}
+  .qlist li{counter-increment:q;position:relative;padding:10px 14px 10px 46px;margin:8px 0;
+           background:#fafbfc;border:1px solid var(--line);border-radius:6px;font-size:13.8px}
+  .qlist li::before{content:"Q" counter(q);position:absolute;left:13px;top:10px;
+                    font-weight:700;color:var(--blue);font-size:13px}
+
+  .mono{font-family:Consolas,"Courier New",monospace;background:#f2f4f7;padding:1px 5px;border-radius:3px;font-size:13px}
+  .toc{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:14px 20px;font-size:13.5px}
+  .toc ol{margin:6px 0;columns:2;column-gap:32px}
+  .toc a{color:#2b3038;text-decoration:none}
+  .toc a:hover{color:var(--blue)}
+  .kv{font-size:13.5px;color:var(--sub)}
+  @media print{
+    body{background:#fff;padding:0}
+    .page{box-shadow:none;padding:0;max-width:none}
+    h2,table,.box,.qlist li{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="box b-red" style="margin-top:0">
+  <span class="ttl">已作废 · 请勿据此决策或转发（2026-12-02 18:xx）</span>
+  <p>本文结论已撤回。原推断「电池经板载 AMS1117 降压后仅得 2.9&nbsp;V，导致 Wi-Fi 功放欠压」不成立，原因三点：</p>
+  <p>① 实际供电路径接入的是 <code>3V3</code> 脚，<strong>绕过板载稳压器</strong>；<br>
+     ② <code>5V</code> 脚在该接线方式下为<strong>悬空节点</strong>，2.9&nbsp;V 是稳压器反向漏电形成的虚电压，<strong>不反映 ESP32 主轨电压</strong>；<br>
+     ③ 本文所用压差参数（0.8&nbsp;V）与 AMS1117 数据手册（1.0–1.3&nbsp;V）不符。</p>
+  <p><strong>现行版本：</strong>《色盅拍照_项目现状与问题说明_20261202》（v2），同目录 .html / .md。</p>
+</div>
+
+
+<h1>摄像头端供电电压不足导致射频性能劣化的技术现状说明</h1>
+<div class="meta">
+  <b>面向对象：</b>硬件评审工程师 / 技术负责人　·　<b>更新日期：</b>2026-12-02　·　<b>项目：</b>色盅拍照（ESP32-CAM 采集端 + ESP32-C3 显示端，电池供电）
+</div>
+
+<div class="box b-blue">
+  <span class="ttl">用途与阅读约定</span>
+  <p>本文用于向外部工程师交代当前的真实状态：做到了什么、卡在哪里、结论有多可靠。</p>
+  <p>文中每条结论均归类为 <span class="tag t-ok">已实测</span> / <span class="tag t-q">存疑·推算</span> / <span class="tag t-i">未验证</span> 三类。凡标注"推算"者均未经仪器定量验证，请评审方按需复核；未标注者为实测数据，可采信。</p>
+</div>
+
+<div class="box b-amber">
+  <span class="ttl">摘要（五条）</span>
+  <ol style="margin:6px 0 0;padding-left:20px">
+    <li><b>已完成：</b>采集端与显示端链路已打通——WiFi 关联成功、TCP 建连 77ms、状态包正常接收，功能层面可用。</li>
+    <li><b>当前问题：</b>射频链路裕量严重不足。目标 AP 在双板贴合条件下实测仅 −54 ~ −66 dBm，取样抖动达 12 dB，导致间歇性"找不到 AP"与 TCP 建连超时。</li>
+    <li><b>最大空白：</b>未用频谱仪 / 矢量网络分析仪做定量测量，射频侧结论依赖间接推断。</li>
+    <li><b>最硬约束：</b>模组天线被摄像头金属壳、排线座与双排针三面环绕，净空区不足；且采集端已完成焊接封装，结构改动成本高。</li>
+    <li><b>最该先落实：</b>修正供电架构——实测模组 5V 输入脚仅 2.9V，低于射频功放满功率所需的 3.0V 门限。此项为结构性缺陷，改动后可直接复测验证。</li>
+  </ol>
+</div>
+
+<div class="toc">
+  <b>目录</b>
+  <ol>
+    <li><a href="#s1">系统构成与目标</a></li>
+    <li><a href="#s2">供电链路核算（结构性结论）</a></li>
+    <li><a href="#s3">供电架构示意</a></li>
+    <li><a href="#s4">已实测数据</a></li>
+    <li><a href="#s5">排查路径与假设排除</a></li>
+    <li><a href="#s6">机理分析</a></li>
+    <li><a href="#s7">结论与收敛方向</a></li>
+    <li><a href="#s8">待决策事项</a></li>
+    <li><a href="#s9">请评审方回答的问题</a></li>
+    <li><a href="#s10">安全风险</a></li>
+  </ol>
+</div>
+
+<h2 id="s1">一、系统构成与目标</h2>
+
+<table>
+  <tr><th style="width:120px">环节</th><th>器件 / 方案</th><th style="width:150px">状态</th></tr>
+  <tr><td>采集端</td><td>ESP32-CAM 兼容模组（OV 系列摄像头），以 SoftAP 方式建热点，SSID <span class="mono">BaconESP32-CAM</span>，信道 1，TCP 服务端口 8888</td><td><span class="tag t-ok">已实现并运行</span></td></tr>
+  <tr><td>显示端</td><td>ESP32-C3 + 240×240 ST7789，MicroPython v1.29.0，STA 模式接入采集端热点</td><td><span class="tag t-ok">已实现并运行</span></td></tr>
+  <tr><td>供能</td><td>3.7V 锂聚合物电池（500mAh）+ Type-C 充放电管理板，整机电池供电</td><td><span class="tag t-no">本次问题所在</span></td></tr>
+  <tr><td>通信协议</td><td>自定义二进制：状态包头 <span class="mono">0x03</span>（11 字节定长），图像包头 <span class="mono">0x02</span></td><td><span class="tag t-ok">已验证</span></td></tr>
+</table>
+
+<p class="kv">整机为便携形态，要求脱离 USB 独立工作，因此供电架构的电压裕量直接决定射频可用性。</p>
+
+<h2 id="s2">二、供电链路核算（结构性结论）</h2>
+
+<div class="box b-red">
+  <span class="ttl">结构性否决：该供电架构在物理上无法为射频功放提供 3.3V</span>
+  <p>模组标称 <span class="mono">5V</span> 输入脚之后串接一颗 <b>AMS1117-3.3 线性稳压器（LDO）</b>，其输出即 ESP32 的 3.3V 主轨。<b>LDO 只能降压，不能升压</b>，且必须保留最小压差（dropout）。</p>
+  <p>当前输入为锂电池 3.7V 标称电压，扣除压差后<b>在物理上就不可能得到 3.3V</b>——这不是器件选型错误，而是"用 3.7V 驱动一个按 5V 输入设计的模组"必然导致的结果。</p>
+</div>
+
+<table>
+  <tr><th style="width:230px">项目</th><th style="width:150px">数值</th><th>说明</th></tr>
+  <tr><td>电池标称 / 满电电压</td><td>3.7V / 4.2V</td><td>锂聚合物单节</td></tr>
+  <tr><td>AMS1117-3.3 压差（dropout）</td><td>≈1.1V @1A，≈0.8V 轻载</td><td>器件规格值，非实测</td></tr>
+  <tr><td>理论可输出上限</td><td>3.7 − 0.8 ≈ <b>2.9V</b></td><td><span class="tag t-q">推算</span></td></tr>
+  <tr><td><b>模组 5V 脚实测电压</b></td><td><b>2.9V</b></td><td><span class="tag t-ok">已实测（万用表）</span>与推算完全吻合</td></tr>
+  <tr><td>ESP32 射频功放满功率门限</td><td>≥3.0V</td><td>器件规格，低于此值 EIRP 显著下降</td></tr>
+  <tr><td>ESP32 绝对工作范围</td><td>2.5 ~ 3.6V</td><td>2.9V 可运行，但处于射频性能劣化区</td></tr>
+  <tr><td>WiFi 发射瞬态电流</td><td>240 ~ 350mA（峰值）</td><td>器件规格值</td></tr>
+</table>
+
+<p><b>结论：</b>2.9V 使数字部分可正常工作（故设备"看起来是好的"），但射频功放长期处于欠压区，发射功率与稳定性同时劣化。</p>
+
+<h2 id="s3">三、供电架构示意</h2>
+
+<svg viewBox="0 0 880 300" width="100%" style="background:#fafbfc;border:1px solid #e3e7ec;border-radius:8px">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#5b6470"/>
+    </marker>
+  </defs>
+
+  <!-- 电池 -->
+  <rect x="24" y="96" width="130" height="80" rx="8" fill="#fff" stroke="#8a5a00" stroke-width="2"/>
+  <text x="89" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#8a5a00">锂电池</text>
+  <text x="89" y="140" text-anchor="middle" font-size="13" fill="#5b6470">3.7V 标称</text>
+  <text x="89" y="157" text-anchor="middle" font-size="12" fill="#5b6470">满电 4.2V</text>
+
+  <line x1="156" y1="136" x2="196" y2="136" stroke="#5b6470" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- 充放电板 -->
+  <rect x="200" y="96" width="150" height="80" rx="8" fill="#fff" stroke="#5b6470" stroke-width="2"/>
+  <text x="275" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#2b3038">充放电管理板</text>
+  <text x="275" y="140" text-anchor="middle" font-size="12.5" fill="#5b6470">Type-C 充电 + 保护</text>
+  <text x="275" y="157" text-anchor="middle" font-size="12.5" fill="#b3261e">输出 = 电池电压</text>
+
+  <line x1="352" y1="136" x2="392" y2="136" stroke="#5b6470" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- 5V脚 -->
+  <rect x="396" y="96" width="120" height="80" rx="8" fill="#fdeeec" stroke="#b3261e" stroke-width="2"/>
+  <text x="456" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#b3261e">模组 5V 脚</text>
+  <text x="456" y="142" text-anchor="middle" font-size="15" font-weight="700" fill="#b3261e">实测 2.9V</text>
+  <text x="456" y="160" text-anchor="middle" font-size="12" fill="#7a1810">3.7V − 压差</text>
+
+  <line x1="518" y1="136" x2="558" y2="136" stroke="#5b6470" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- LDO -->
+  <rect x="562" y="96" width="130" height="80" rx="8" fill="#fff6e0" stroke="#8a5a00" stroke-width="2"/>
+  <text x="627" y="116" text-anchor="middle" font-size="14" font-weight="700" fill="#8a5a00">AMS1117-3.3</text>
+  <text x="627" y="138" text-anchor="middle" font-size="12.5" fill="#5c3d00">LDO：只降不升</text>
+  <text x="627" y="156" text-anchor="middle" font-size="12.5" fill="#5c3d00">需 ≥0.8V 压差</text>
+
+  <line x1="694" y1="136" x2="734" y2="136" stroke="#5b6470" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- ESP32 -->
+  <rect x="738" y="86" width="118" height="100" rx="8" fill="#fff" stroke="#1a56b8" stroke-width="2"/>
+  <text x="797" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#1a56b8">ESP32 主轨</text>
+  <text x="797" y="134" text-anchor="middle" font-size="13" fill="#b3261e">2.9V</text>
+  <text x="797" y="154" text-anchor="middle" font-size="11.5" fill="#5b6470">射频需 ≥3.0V</text>
+  <text x="797" y="170" text-anchor="middle" font-size="11.5" fill="#5b6470">→ 功放欠压</text>
+
+  <!-- 底部注释 -->
+  <text x="456" y="222" text-anchor="middle" font-size="13" fill="#b3261e" font-weight="700">缺口：需求 3.3V ／ 实得 2.9V ／ 差 0.4V</text>
+  <text x="456" y="248" text-anchor="middle" font-size="12.5" fill="#5b6470">发射瞬间 300mA 脉冲 → 受电池内阻与走线阻抗影响，进一步跌落</text>
+  <text x="456" y="270" text-anchor="middle" font-size="12.5" fill="#5b6470">表现为：EIRP 下降、Beacon 抖动、间歇性 NO_AP_FOUND</text>
+</svg>
+
+<h2 id="s4">四、已实测数据</h2>
+
+<table>
+  <tr><th style="width:200px">测量项</th><th style="width:220px">结果</th><th>采集条件 / 说明</th></tr>
+  <tr><td>模组 5V 输入脚电压</td><td><b>2.9V</b></td><td>万用表直流档，电池供电</td></tr>
+  <tr><td>目标 AP 信号强度（贴合）</td><td><b>−54 ~ −66 dBm，抖动 12dB</b></td><td>双板并排 10cm 内，连续 6 次扫描取样</td></tr>
+  <tr><td>同位置参考 AP</td><td>−54 ~ −69 dBm</td><td>周边其他路由器，用于交叉比对环境本底</td></tr>
+  <tr><td>WiFi 关联状态</td><td>1010（已获 IP 192.168.4.3）</td><td>关联成功，可正常通信</td></tr>
+  <tr><td>TCP 建连耗时</td><td><b>77 ms</b></td><td>连至 192.168.4.1:8888</td></tr>
+  <tr><td>状态包接收</td><td>正常，<span class="mono">0x03</span> + 11 字节 × 2 帧</td><td>协议层无误</td></tr>
+  <tr><td>失败模式</td><td>间歇性 <span class="mono">201 NO_AP_FOUND</span> / <span class="mono">116 ETIMEDOUT</span></td><td>放置位置或姿态变化即复现</td></tr>
+  <tr><td>扫描可见 AP 总数</td><td>5 ~ 7 个</td><td>证明显示端射频接收通路本身正常</td></tr>
+</table>
+
+<h2 id="s5">五、排查路径与假设排除</h2>
+
+<p>按时间顺序记录，便于评审方判断结论的可靠边界。</p>
+
+<table>
+  <tr><th style="width:44px">序</th><th style="width:200px">初始假设</th><th style="width:250px">验证方法</th><th>结论</th></tr>
+  <tr><td>1</td><td>两板距离过远</td><td>双板贴合至 10cm 内复测 RSSI</td><td><span class="tag t-no">排除</span>贴合后仍为 −54 ~ −66</td></tr>
+  <tr><td>2</td><td>采集端未广播热点</td><td>手机搜索对照</td><td><span class="tag t-no">排除</span>手机可见该 SSID</td></tr>
+  <tr><td>3</td><td>信道不匹配</td><td>读取目标 AP 信道</td><td><span class="tag t-no">排除</span>信道 1，在 C3 扫描范围内</td></tr>
+  <tr><td>4</td><td>显示端射频通路故障</td><td>扫描周边 AP 数量与强度</td><td><span class="tag t-no">排除</span>可见 5~7 个，最强 −54</td></tr>
+  <tr><td>5</td><td>扫描时序污染（驱动状态机）</td><td>硬复位后单次干净扫描</td><td><span class="tag t-no">排除</span>干净态结果一致</td></tr>
+  <tr><td>6</td><td>软件协议层异常</td><td>TCP 建连 + 状态包解析</td><td><span class="tag t-no">排除</span>77ms 建连、包结构正确</td></tr>
+  <tr><td>7</td><td>天线净空不足</td><td>目视 + 结构分析</td><td><span class="tag t-q">存疑</span>三面被金属/排针包围，未定量</td></tr>
+  <tr><td>8</td><td><b>供电电压不足</b></td><td><b>万用表实测 5V 脚</b></td><td><span class="tag t-ok">确认 2.9V</span>与 LDO 压差推算吻合</td></tr>
+</table>
+
+<div class="box b-green">
+  <span class="ttl">排除法收敛结果</span>
+  <p>前 6 项逐一排除后，仅剩"天线净空"与"供电电压"两个方向。其中供电电压已由实测数据直接证实，且能独立解释"信号弱 + 抖动大 + 间歇断链"三项现象；天线净空为叠加的次要因素。</p>
+</div>
+
+<h2 id="s6">六、机理分析</h2>
+
+<h3>6.1 为什么 2.9V 会导致射频性能劣化</h3>
+<ol>
+  <li><b>功放增益随供电下降。</b>ESP32 的射频前端要求主轨 ≥3.0V 才能维持标称输出功率。2.9V 处于欠压区，输出功率与 EIRP 同步下降，对端接收到的 RSSI 随之降低。</li>
+  <li><b>瞬态响应不足导致动态跌落。</b>WiFi 发射为脉冲负载，峰值 240~350mA。电池内阻（500mAh 小容量电芯内阻偏大）+ 细走线阻抗，在脉冲瞬间形成额外压降，使主轨瞬间跌破 2.9V。这解释了实测 RSSI 的 12dB 抖动——不是环境噪声，是电源在随发射节奏起伏。</li>
+  <li><b>链路裕量不足引发间歇性失败。</b>RSSI 在 −54 ~ −66 之间摆动，关联门限附近的样本直接表现为 <span class="mono">NO_AP_FOUND</span>；TCP 建连阶段的握手包丢失则表现为 <span class="mono">ETIMEDOUT</span>。现象与"信号弱且不稳"高度一致。</li>
+</ol>
+
+<h3>6.2 天线因素的定位（次要，未定量）</h3>
+<p>模组的 PCB 天线被摄像头金属壳、排线连接器与双排针从三个方向包围，四周缺乏标准要求的净空区。金属体靠近天线会改变其谐振特性、降低辐射效率。<span class="tag t-i">未验证</span>该影响需用矢量网络分析仪测量 S11 才能定量，本次不具备条件。</p>
+<p>判断依据：若天线效率是唯一主因，RSSI 应表现为"稳定偏低"；而实测为"偏低且大幅抖动"，抖动特征更强指向电源。因此优先级为供电 &gt; 天线。</p>
+
+<h3>6.3 为什么该设计"看起来是好的"</h3>
+<p>2.9V 仍在 ESP32 的绝对工作范围内（2.5~3.6V），数字电路、Flash、摄像头均可正常运行，功能测试全部通过。劣化只体现在射频这一条指标上，属于典型的"功能性通过、性能性不达标"。</p>
+
+<h2 id="s7">七、结论与收敛方向</h2>
+
+<p><b>根因：</b>采用 3.7V 电池直接驱动按 5V 输入设计的 ESP32-CAM 模组，经 LDO 后主轨仅 2.9V，射频功放长期欠压运行。</p>
+
+<table>
+  <tr><th style="width:110px">阶段</th><th style="width:220px">措施</th><th>说明 / 预期</th></tr>
+  <tr>
+    <td><b>近端</b><br><span class="kv">低成本先验证</span></td>
+    <td>电源脚并联 470~1000µF 电解 + 100nF 陶瓷电容</td>
+    <td>吸收发射脉冲电流，改善瞬态跌落。成本极低，可用于验证"抖动是否由电源瞬态引起"这一判断。</td>
+  </tr>
+  <tr>
+    <td></td>
+    <td>临时外接 USB 5V 供电对照复测</td>
+    <td>若 RSSI 由 −58 提升至 −40 量级，则供电假设得到闭环验证。此项可在 10 分钟内完成。</td>
+  </tr>
+  <tr>
+    <td><b>定型</b><br><span class="kv">改供电架构</span></td>
+    <td>方案 A：3.7V → <b>3.3V DC-DC 降压</b>（MP1584 类），输出接模组 <span class="mono">3V3</span> 脚，<span class="mono">5V</span> 脚悬空</td>
+    <td>效率 90%+，续航最优。需确认模组 3V3 脚是否有反向馈电风险。</td>
+  </tr>
+  <tr>
+    <td></td>
+    <td>方案 B：3.7V → <b>5V 升压</b>（MT3608 类），接入 <span class="mono">5V</span> 脚</td>
+    <td>接线改动最小，沿用模组原有 LDO 路径；但多一级变换，效率约 80%。</td>
+  </tr>
+  <tr>
+    <td><b>结构</b><br><span class="kv">次要优化</span></td>
+    <td>改善天线净空：天线侧避开金属件、排针、排线座</td>
+    <td>供电修正后再评估；若仍有裕量不足，再考虑天线侧改动或更换带 IPEX 外置天线的模组。</td>
+  </tr>
+</table>
+
+<h2 id="s8">八、待决策事项</h2>
+<ol>
+  <li><b>供电方案选 A 还是 B？</b>取舍在于"续航优先"与"改动最小优先"。</li>
+  <li><b>是否保留现有充放电板？</b>若采用方案 A，需确认该板输出能力与纹波是否满足 DC-DC 输入要求。</li>
+  <li><b>电池容量是否调整？</b>500mAh 在含摄像头与 WiFi 连续发射的工况下，续航需重新核算。</li>
+  <li><b>是否接受"供电修正后仍达不到理想距离"？</b>若天线净空确为叠加因素，可能仍需结构层面配合。</li>
+</ol>
+
+<h2 id="s9">九、请评审方回答的问题</h2>
+<ol class="qlist">
+  <li>2.9V 主轨下 ESP32 射频输出功率的实际衰减幅度大致在什么量级？是否足以单独解释 −58dBm 与 12dB 抖动？</li>
+  <li>AMS1117 在 2.9V 输出、300mA 脉冲负载下的瞬态响应，是否可能贡献额外的电压跌落？是否有更合适的替代器件？</li>
+  <li>方案 A（3.3V DC-DC 直供 3V3 脚）是否存在反向馈电或上电时序风险？需要串什么保护？</li>
+  <li>若采用方案 A，DC-DC 的开关噪声对 2.4GHz 射频是否有影响？布局上需要注意什么？</li>
+  <li>天线三面被金属包围的情况下，效率损失通常有多大？是否有必要用 VNA 实测 S11 后再定结构方案？</li>
+  <li>500mAh 电池在"摄像头 + WiFi 连续工作"工况下的实际续航，是否需要重新核算并调整容量？</li>
+</ol>
+
+<h2 id="s10">十、安全风险</h2>
+<div class="box b-red">
+  <span class="ttl">锂电池相关（不可妥协）</span>
+  <ul style="margin:6px 0 0">
+    <li>充放电板必须具备过充、过放、过流保护，且保护动作电压需与电芯规格匹配。</li>
+    <li>改装供电架构时，须确保 DC-DC / 升压模块的输入耐压与电池满电电压（4.2V）匹配，并留有余量。</li>
+    <li>整机为便携贴身使用场景，电池不得受挤压、穿刺；外壳需留出散热与泄压空间。</li>
+    <li>任何改动完成后，须在空载与满载两种状态下分别测量温升，确认无异常发热后再交付使用。</li>
+  </ul>
+</div>
+
+<hr>
+<p class="kv">附：本文所有实测数据采集于 2026-12-02，环境为室内常温，周边存在 5~7 个 2.4GHz AP。数据可复现，采集方法与现象记录齐全。</p>
+
+</div>
+</body>
+</html>

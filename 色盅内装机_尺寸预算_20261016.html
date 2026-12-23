@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅内装机 · 尺寸预算与最小尺寸</title>
+<style>
+  body { font-family: -apple-system, "Microsoft YaHei", sans-serif; background: #F5F6F8;
+         color: #1F2430; margin: 0; padding: 34px 22px 60px; line-height: 1.75; }
+  .wrap { max-width: 960px; margin: 0 auto; background: #FFF; border-radius: 12px;
+          padding: 36px 40px 44px; box-shadow: 0 2px 16px rgba(0,0,0,.07); }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .5px; }
+  .sub { color: #77808F; font-size: 13.5px; margin-bottom: 26px; }
+  h2 { font-size: 18px; margin: 34px 0 12px; padding-left: 11px; border-left: 4px solid #3B6FE0; }
+  h3 { font-size: 15.5px; margin: 22px 0 8px; color: #2B3550; }
+  p { margin: 9px 0; font-size: 14.4px; }
+  table { width: 100%; border-collapse: collapse; margin: 13px 0; font-size: 13.4px; }
+  th, td { border: 1px solid #DFE3EA; padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #F0F3F8; font-weight: 600; }
+  tr:nth-child(even) td { background: #FAFBFD; }
+  code { background: #F0F2F6; padding: 1.5px 5px; border-radius: 4px;
+         font-family: Consolas, Monaco, monospace; font-size: 12.8px; color: #B4325A; }
+  pre { background: #F7F8FA; border: 1px solid #E3E7EE; border-radius: 7px;
+        padding: 12px 14px; font-size: 12.9px; font-family: Consolas, Monaco, monospace;
+        overflow-x: auto; line-height: 1.65; }
+  .box { border-radius: 8px; padding: 13px 16px; margin: 16px 0; font-size: 14.2px; }
+  .ok   { background: #E9F7EF; border-left: 4px solid #2E9E5B; }
+  .warn { background: #FFF7E6; border-left: 4px solid #E8A33D; }
+  .bad  { background: #FDECEC; border-left: 4px solid #D64545; }
+  .info { background: #EAF2FE; border-left: 4px solid #3B6FE0; }
+  .muted { color: #6B7280; font-size: 13px; }
+  .big { font-size: 19px; font-weight: 700; color: #1E7A46; font-family: Consolas, Monaco, monospace; }
+  .big2 { font-size: 19px; font-weight: 700; color: #B4325A; font-family: Consolas, Monaco, monospace; }
+  .num { font-family: Consolas, Monaco, monospace; font-weight: 700; color: #1B4FA8; }
+  .rowhead { background: #F0F3F8; font-weight: 600; }
+  footer { margin-top: 34px; padding-top: 14px; border-top: 1px solid #E5E8EE;
+           color: #8A93A2; font-size: 12.6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>色盅内装机 · 尺寸预算与最小尺寸</h1>
+<div class="sub">2026-10-16 · 回答"6cm 能不能装下、最小能到多少" · 尺寸均取元件规格书实测值</div>
+
+<div class="box ok">
+<b>结论：能。6cm 不但能装下，还有 50% 左右余量。</b><br>
+推荐做法 —— <b>φ56mm 圆形板（或 56×40 矩形），总厚约 11mm，背面贴 500mAh 电池。</b><br>
+<b>理论最小</b> —— <b class="big2">42 × 25 × 10mm</b>（约 4.2cm；这是要砍掉一堆东西、上贴片厂的极限值）。<br>
+<b>真正的最小值不是电路决定的</b>，是下面第五节那四个约束决定的 —— 其中天线净空和 WiFi 穿透两条，会先于尺寸卡死你。
+</div>
+
+<h2>一、元件实际尺寸（按规格书）</h2>
+
+<table>
+<tr><th style="width:30%">元件</th><th style="width:26%">长 × 宽 × 高 (mm)</th><th>备注</th></tr>
+<tr><td><b>ESP32-S3-WROOM-1(N16R8)</b></td><td><span class="num">25.5 × 18.0 × 3.1</span></td><td>这是<b>尺寸的地基</b>，宽度 18mm 决定了板子不可能比 24mm 更窄</td></tr>
+<tr><td>└ 天线禁布区（外扩）</td><td><span class="num">25.5 × 15.0</span></td><td><b>这块地方不能铺铜、不能走线、不能放金属件</b>，等于白占面积</td></tr>
+<tr><td>OV2640 摄像头模组（排针版 18 针）</td><td><span class="num">约 27 × 27 × 7</span></td><td>含镜头凸起。比主控模组还大</td></tr>
+<tr><td>OV2640 摄像头模组（24P FPC 版）</td><td><span class="num">35.7 × 23.9 × 5</span></td><td>板子大，但镜头小、能拐弯</td></tr>
+<tr><td>Type-C 16P 母座</td><td><span class="num">9.0 × 7.5 × 3.2</span></td><td>板上最高的几个件之一</td></tr>
+<tr><td>TP4056（ESOP-8）</td><td><span class="num">5.0 × 4.0 × 1.5</span></td><td>充电管理</td></tr>
+<tr><td>DW01A / FS8205A / ME6211（SOT23-6/5）</td><td><span class="num">2.9 × 1.6 × 1.2</span> 各一颗</td><td>保护 + 3.3V 稳压。三颗加起来还没一颗 0805 电阻长</td></tr>
+<tr><td>MPU6050（QFN-24）</td><td><span class="num">4.0 × 4.0 × 0.9</span></td><td>直接画芯片，比 GY-521 模块（21×16）小 20 倍</td></tr>
+<tr><td>WS2812B-4020</td><td><span class="num">4.0 × 2.0 × 1.9</span></td><td>补光灯</td></tr>
+<tr><td>光敏电阻 GL5506</td><td><span class="num">φ5.0 × 3.0</span>（直插）<br><span class="num">3.2 × 1.6 × 0.8</span>（贴片）</td><td><b>建议改贴片光敏</b>，直插的太占高度</td></tr>
+<tr><td>拨动开关 SS12D00G3</td><td><span class="num">8.0 × 4.0 × 3.5</span></td><td>总电源开关</td></tr>
+<tr><td>轻触按键 3×4×2</td><td><span class="num">3.0 × 4.0 × 2.0</span></td><td>RESET / BOOT / 功能键</td></tr>
+<tr class="rowhead"><td colspan="3">电池（厚度的绝对大头）</td></tr>
+<tr><td>200mAh 3.7V 软包</td><td><span class="num">约 25 × 20 × 4</span></td><td>续航只有 1 小时（前面算过）</td></tr>
+<tr><td><b>500mAh 3.7V 软包</b></td><td><span class="num">约 35 × 25 × 6</span></td><td><b>推荐</b>：续航约 3 小时，厚度还能接受</td></tr>
+<tr><td>1000mAh 3.7V 软包</td><td><span class="num">约 40 × 30 × 10</span></td><td>续航 6 小时，但厚度直接翻倍</td></tr>
+</table>
+
+<h2>二、6cm 方案：面积账</h2>
+
+<p>做成 <b>φ56mm 圆形板</b>（盅内径 60mm 时四周各留 2mm 避让）。圆面积 = π × 28² = <span class="num">2463 mm²</span>。</p>
+
+<table>
+<tr><th style="width:34%">功能区</th><th style="width:22%">占位尺寸</th><th style="width:18%">面积</th><th>里面的东西</th></tr>
+<tr><td>主控模组（含天线净空）</td><td>25.5 × 33</td><td>842 mm²</td><td>S3 模组 + 天线禁布区</td></tr>
+<tr><td>电源区</td><td>26 × 20</td><td>520 mm²</td><td>Type-C + TP4056 + DW01/FS8205 + ME6211 + 电容电感</td></tr>
+<tr><td>传感器区</td><td>12 × 12</td><td>144 mm²</td><td>MPU6050 + 光敏 + 分压 + 补光灯</td></tr>
+<tr><td>按键 / 开关区</td><td>14 × 5</td><td>70 mm²</td><td>3 个轻触键 + 1 个拨动开关</td></tr>
+<tr class="rowhead"><td colspan="2">合计占用</td><td><span class="num">1576 mm²</span></td><td>占圆面积的 <b>64%</b>，剩 36% 给走线和留白 ✅</td></tr>
+</table>
+
+<div class="box info">
+<b>两个省面积的技巧：</b><br>
+① <b>天线净空那块让它落到板外</b>。把 S3 模组贴着板边放，天线那端伸出去（板子做个缺口），15mm 的禁布区就落在空气里，直接省下 383mm²。<br>
+② <b>传感器全部贴片</b>，别用模块。MPU6050 从模块（21×16）换成芯片（4×4），一枚就省 320mm²。
+</div>
+
+<h2>三、6cm 方案：厚度账</h2>
+
+<table>
+<tr><th style="width:34%">层</th><th style="width:20%">厚度</th><th>说明</th></tr>
+<tr><td>元器件面（正面最高件）</td><td>3.2 mm</td><td>Type-C 座 3.2；S3 模组 3.1；拨动开关 3.5</td></tr>
+<tr><td>PCB</td><td>1.0 mm</td><td>做薄（默认 1.6，可指定 1.0）</td></tr>
+<tr><td><b>电池（贴背面，双面胶）</b></td><td><b>6.0 mm</b></td><td>500mAh。两根线焊回板上</td></tr>
+<tr><td>背胶 / 装配间隙</td><td>1.0 mm</td><td>防短路、防压</td></tr>
+<tr class="rowhead"><td colspan="2"><b>合计 ≈ 11.2 mm</b></td><td>这是一个 <b>φ56 × 11mm 的圆饼</b></td></tr>
+</table>
+
+<div class="box warn">
+<b>唯一会让厚度爆掉的是摄像头。</b><br>
+排针版摄像头镜头凸 7mm，比 Type-C 还高。如果摄像头也装在这块板上 → 总厚 <b>18mm</b>，一下就翻倍。<br>
+<b>建议：摄像头单独走一根 24P 排线吊出去</b>（或单独做一块小方板），主板就不用为它的厚度买单，还能把镜头摆到最佳视角。<br>
+<b>你这次删掉 FPC1 可能删亏了</b> —— 排线版正好解决这个。
+</div>
+
+<h2>四、理论最小尺寸是怎么来的</h2>
+
+<p>先把所有能砍的砍掉：天线悬出板边、传感器全贴片、不要 Type-C 座（改 4 针排针烧录）、不要拨动开关（用按键软开关）、摄像头外接。</p>
+
+<table>
+<tr><th style="width:26%">方向</th><th style="width:22%">受谁限制</th><th>算法</th></tr>
+<tr><td><b>宽度下限</b></td><td>S3 模组的 18mm</td><td>18 + 两侧各 3mm 焊盘和间隙 = <span class="num">24mm</span></td></tr>
+<tr><td><b>长度下限</b></td><td>S3 的 25.5mm + 电源区</td><td>25.5（模组）+ 12（电源区竖排）+ 4（余量）= <span class="num">42mm</span></td></tr>
+<tr><td><b>厚度下限</b></td><td>电池</td><td>1.0（板）+ 3.2（正面件）+ 6.0（500mAh）= <span class="num">10.2mm</span></td></tr>
+</table>
+
+<p><b>所以：</b></p>
+<pre>理论极限板    42 × 24 mm  （双层板 · 全贴片 · 天线悬出 · 无 Type-C 座）
+整机（带 500mAh 电池）  约 42 × 25 × 10 mm
+整机（带 200mAh 电池）  约 42 × 25 × 7  mm   ← 但续航只有 1 小时
+
+推荐舒适值   φ56 圆板 或 56 × 40 矩形 × 11 mm
+</pre>
+
+<div class="box bad">
+<b>42 × 25mm 是"能算出来"，不是"能焊出来"。</b><br>
+那个尺寸下，0402 电容电阻、0.4mm 间距的 QFN 封装、密集过孔全部挤在一起 —— <b>手工焊接成功率接近零，必须上嘉立创的 SMT 贴片服务</b>。<br>
+而且这个尺寸下天线净空只能靠"伸出板外"，等于板子上挂着一块悬空的模组，机械强度很差。<br>
+<b>别为了 1cm 去啃这个。</b>φ56 的圆板已经能轻松塞进 6cm 的盅，余量还很大。
+</div>
+
+<h2>五、真正卡人的不是尺寸，是这四条</h2>
+
+<h3>1. 天线净空 15mm —— 板上的一块"死地"</h3>
+<p>乐鑫硬件设计指南要求：模组天线那端、天线正下方、以及周围 <b>15mm 内不能有铜箔、走线、电池或金属件</b>。对一块 56mm 的板来说，这是 1/4 的板宽。<br>
+<b>解法</b>：把模组天线端<b>贴着板边、伸出板外</b>。这样禁布区落在空气里，不占板面。<br>
+<b>代价</b>：模组有 1/3 悬空，要靠 PCB 强度和焊点支撑 —— 建议在模组下面加一小条支撑或点胶。</p>
+
+<h3>2. WiFi 要穿出盅 —— 这条比尺寸重要得多</h3>
+<div class="box bad">
+<b>先确认盅是什么材质。</b><br>
+· <b>塑料 / 亚克力</b> → 能穿，衰减几 dB，正常用 ✅<br>
+· <b>皮质（内衬塑料或纸板）</b> → 一般也能穿，要实测<br>
+· <b>金属（不锈钢 / 铝合金）</b> → <b>完全屏蔽，WiFi 一点都出不来</b>。这时候板子做多小都没意义 ❌<br><br>
+<b>如果是金属盅，方案要改（有三条路）：</b><br>
+① <b>板子挪到盅外</b>，盅内只留摄像头 + 光敏 + IMU，用一根细排线穿出来；<br>
+② <b>盅内先拍先存</b>：S3 有 8MB PSRAM，存 3 张 JPEG（每张 10~20KB）绰绰有余。等盅拿起来、光敏转亮的那一刻再传 —— 用户按完看屏，晚 1 秒无所谓；<br>
+③ 盅壁上开一个塑料小窗/塞一个塑料塞，让天线对着它。
+</div>
+
+<h3>3. 摄像头的光学 —— 决定它装哪儿、装多高</h3>
+<p>OV2640 视场约 <b>65°</b>。要盖住 60mm 的盅底：</p>
+<pre>镜头距骰子的最小高度 = (60 ÷ 2) ÷ tan(32.5°)
+                     = 30 ÷ 0.637
+                     = 47 mm      ← 再加余量，实际要 55~60mm</pre>
+<table>
+<tr><th style="width:32%">盅的情况</th><th>能不能拍全</th></tr>
+<tr><td>内高 80mm、骰子高 16mm</td><td>可用距离 64mm ✅ 够</td></tr>
+<tr><td>内高 65mm、骰子高 16mm</td><td>可用距离 49mm ⚠️ 刚好卡在临界，边缘骰子会被切掉</td></tr>
+<tr><td>内高 55mm</td><td>❌ 拍不全，得换广角镜头（FOV 120°）</td></tr>
+</table>
+<p class="muted">所以<b>先量盅的内高</b>，这比板子尺寸更早决定方案能不能成立。</p>
+
+<h3>4. 电池厚度 —— 唯一的一对硬矛盾</h3>
+<table>
+<tr><th style="width:22%">要什么</th><th style="width:22%">电池</th><th>结果</th></tr>
+<tr><td>最薄</td><td>200mAh（4mm）</td><td>整机厚 7mm，但续航 <b>1 小时</b></td></tr>
+<tr><td>平衡</td><td>500mAh（6mm）</td><td>整机厚 11mm，续航 <b>3 小时</b> ← 推荐</td></tr>
+<tr><td>最长</td><td>1000mAh（10mm）</td><td>整机厚 15mm，续航 6 小时，但盅内容易碰骰子</td></tr>
+</table>
+
+<h2>六、一体 还是 分体（强烈建议分体）</h2>
+
+<table>
+<tr><th style="width:14%">方案</th><th style="width:32%">怎么做</th><th>好处 / 代价</th></tr>
+<tr>
+  <td><b>一体</b></td>
+  <td>所有东西（主控 + 电源 + 电池 + 摄像头 + 传感器）在一块 φ56 板上</td>
+  <td>好处：一件货，装配简单<br>代价：板厚 18mm；摄像头角度被板子位置锁死，拍不全就只能重画板</td>
+</tr>
+<tr>
+  <td><b>分体</b><br>（推荐）</td>
+  <td>主板 = 主控 + 电源 + 电池 + 传感器（φ50 就够，厚 11mm，贴盅内顶）<br>摄像头 = 一根 24P 排线吊出去，单独找角度</td>
+  <td>好处：主板能做小 20%；摄像头能自由调高度和俯角；坏了单独换<br>代价：多一根排线要固定</td>
+</tr>
+</table>
+
+<h2>七、下单前必须知道的两件事（跟你老板那套不一样）</h2>
+
+<div class="box bad">
+<b>① 单层板做不了。</b><br>
+老板那套是 <b>8×8cm / φ66 / 单层</b>。你这块要小一半，同时要塞进 S3 模组的 41 个脚、电源链、传感器和 Type-C —— 走线<b>必须双面（2 层）</b>，单层无论如何走不完。<br>
+嘉立创 2 层不贵，别为省这点钱把板子画废。
+</div>
+
+<div class="box bad">
+<b>② 必须选 SMT 贴片服务，不能自己焊。</b><br>
+元件密度到 0402 电容电阻 + 0.4mm 间距 QFN（MPU6050）+ 0.5mm 间距 FPC 座这个级别，手工烙铁焊不出来，热风枪也够呛。<br>
+而且这次没有"插件大件"给你兜底 —— S3 模组是邮票孔贴片，不是插针。
+</div>
+
+<h2>八、你现在需要量的三个数</h2>
+
+<table>
+<tr><th style="width:8%">#</th><th style="width:30%">量什么</th><th>为什么必须先量</th></tr>
+<tr><td><b>1</b></td><td><b>盅的内径</b>（盅底那一圈）</td><td>直接决定圆板直径。内径 60 → 板 φ56；内径 70 → 板 φ66（更宽裕）；内径 50 → 板只能 φ44，很挤</td></tr>
+<tr><td><b>2</b></td><td><b>盅的内高</b>（盅底到盅顶内侧）</td><td>决定镜头能装多高、能不能拍全骰子（需要 ≥55~60mm 的镜头距离）。<b>这条最容易卡死</b></td></tr>
+<tr><td><b>3</b></td><td><b>盅的材质</b>（能不能被 WiFi 穿透）</td><td>塑料能穿、金属全屏蔽。是金属的话整套方案要改成"先存后传"或"线引出来"</td></tr>
+</table>
+
+<div class="box info">
+再补一个：<b>骰子是几颗、多大</b>？常规模具骰 16~20mm，3 颗铺在盅底约占 50mm 直径。如果骰子占满了盅底，那电路饼就只能贴盅的内顶，中间的净高会被进一步压缩。
+</div>
+
+<footer>
+色盅自动拍照项目 · 尺寸预算与最小尺寸 · 2026-10-16<br>
+尺寸依据：乐鑫 ESP32-S3-WROOM-1 官方规格书 / 各元件常见封装规格 / 软包锂电池标准尺寸。<br>
+"镜头距离 47mm"由 OV2640 约 65° 视场角推算，实际以模组实测视场为准。
+</footer>
+
+</div>
+</body>
+</html>

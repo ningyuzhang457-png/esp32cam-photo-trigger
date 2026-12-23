@@ -1,0 +1,36 @@
+boot
+2609 associating (continue)
+3479 scan 0: 0 ap, 无目标 
+4081 scan 1: 0 ap, 无目标 
+4082 unwedge: disconnect
+7184 unwedge: ok after disconnect (8 ap)
+9684 scan 0: 7 ap, 无目标 MagicWoods,HP-Print-5F-Bacon Print,MagicWoods
+12785 scan 1: 7 ap, 无目标 MagicWoods,MagicWoods,HP-Print-5F-Bacon Print
+13099 scan: no BaconESP32-CAM -> give up this round
+20684 scan 0: 4 ap, 无目标 MagicWoods,MagicWoods,HP-Print-5F-Bacon Print
+23784 scan 1: 6 ap, 无目标 MagicWoods,MagicWoods,HP-Print-5F-Bacon Print
+23785 scan: no BaconESP32-CAM -> give up this round
+31364 scan 0: 5 ap, 无目标 MagicWoods,MagicWoods,MagicWoods
+34465 scan 1: 7 ap, 无目标 MagicWoods,MagicWoods,MagicWoods
+34466 scan: no BaconESP32-CAM -> give up this round
+42045 scan 0: 9 ap, 无目标 MagicWoods,MagicWoods,MagicWoods
+45144 scan 1: 6 ap, 无目标 MagicWoods,MagicWoods,MagicWoods
+45145 scan: no BaconESP32-CAM -> give up this round
+52725 scan 0: 7 ap, 无目标 MagicWoods,MagicWoods,MagicWoods
+55825 scan 1: 8 ap, 无目标 MagicWoods,MagicWoods,MagicWoods
+55826 scan: no BaconESP32-CAM -> give up this round
+63405 scan 0: 7 ap, 无目标 MagicWoods,MagicWoods,HP-Print-5F-Bacon Print
+66505 scan 1: 7 ap, 无目标 MagicWoods,MagicWoods,HP-Print-5F-Bacon Print
+66506 scan: no BaconESP32-CAM -> give up this round
+74085 scan 0: 8 ap, 无目标 MagicWoods,MagicWoods,HP-Print-5F-Bacon Print
+77185 scan 1: 8 ap, 无目标 MagicWoods,MagicWoods,HP-Print-5F-Bacon Print
+77186 scan: no BaconESP32-CAM -> give up this round
+84764 scan 0: 4 ap, 无目标 MagicWoods,MagicWoods,sunbw02
+87864 scan 1: 5 ap, 无目标 MagicWoods,MagicWoods,MagicWoods
+87865 scan: no BaconESP32-CAM -> give up this round
+95445 scan 0: 7 ap, 无目标 MagicWoods,MagicWoods,HP-Print-5F-Bacon Print
+98545 scan 1: 7 ap, 无目标 MagicWoods,MagicWoods,MagicWoods
+98546 scan: no BaconESP32-CAM -> give up this round
+106395 scan 0: 7 ap, 无目标 MagicWoods,MagicWoods,MagicWoods
+109494 scan 1: 6 ap, 无目标 MagicWoods,MagicWoods,MagicWoods
+109495 scan: no BaconESP32-CAM -> give up this round

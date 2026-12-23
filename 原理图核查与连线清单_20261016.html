@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅自动拍照 · 立创原理图核查 + 连线清单</title>
+<style>
+  body { font-family: -apple-system, "Microsoft YaHei", sans-serif; background: #F5F6F8;
+         color: #1F2430; margin: 0; padding: 34px 22px 60px; line-height: 1.75; }
+  .wrap { max-width: 960px; margin: 0 auto; background: #FFF; border-radius: 12px;
+          padding: 36px 40px 44px; box-shadow: 0 2px 16px rgba(0,0,0,.07); }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .5px; }
+  .sub { color: #77808F; font-size: 13.5px; margin-bottom: 26px; }
+  h2 { font-size: 18px; margin: 34px 0 12px; padding-left: 11px; border-left: 4px solid #3B6FE0; }
+  h3 { font-size: 15.5px; margin: 22px 0 8px; color: #2B3550; }
+  p { margin: 9px 0; font-size: 14.4px; }
+  table { width: 100%; border-collapse: collapse; margin: 13px 0; font-size: 13.4px; }
+  th, td { border: 1px solid #DFE3EA; padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #F0F3F8; font-weight: 600; }
+  tr:nth-child(even) td { background: #FAFBFD; }
+  code { background: #F0F2F6; padding: 1.5px 5px; border-radius: 4px;
+         font-family: Consolas, Monaco, monospace; font-size: 12.8px; color: #B4325A; }
+  pre { background: #F7F8FA; border: 1px solid #E3E7EE; border-radius: 7px;
+        padding: 12px 14px; font-size: 12.9px; font-family: Consolas, Monaco, monospace;
+        overflow-x: auto; line-height: 1.65; }
+  .box { border-radius: 8px; padding: 13px 16px; margin: 16px 0; font-size: 14.2px; }
+  .ok   { background: #E9F7EF; border-left: 4px solid #2E9E5B; }
+  .warn { background: #FFF7E6; border-left: 4px solid #E8A33D; }
+  .bad  { background: #FDECEC; border-left: 4px solid #D64545; }
+  .info { background: #EAF2FE; border-left: 4px solid #3B6FE0; }
+  .muted { color: #6B7280; font-size: 13px; }
+  .cno { font-family: Consolas, Monaco, monospace; font-weight: 700; color: #1E7A46;
+         background: #E9F7EF; padding: 1px 6px; border-radius: 4px; font-size: 12.5px; }
+  .net { font-family: Consolas, Monaco, monospace; font-weight: 700; color: #1B4FA8;
+         background: #EAF2FE; padding: 1px 6px; border-radius: 4px; font-size: 12.6px; }
+  .del { color: #B4325A; font-weight: 700; }
+  .fix { color: #A66A00; font-weight: 700; }
+  .flow { background: #F7F8FA; border: 1px solid #E3E7EE; border-radius: 8px;
+          padding: 16px 18px; font-size: 13.2px; line-height: 2.0; }
+  .flow b { color: #1B4FA8; }
+  footer { margin-top: 34px; padding-top: 14px; border-top: 1px solid #E5E8EE;
+           color: #8A93A2; font-size: 12.6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>色盅自动拍照 · 立创原理图核查 + 连线清单</h1>
+<div class="sub">2026-10-16 · 按你截图里画到的那一版逐件核对 · 结论 + 待改 + 连线网表</div>
+
+<div class="box warn">
+<b>一句话结论：型号基本都对，但这目前不叫原理图，叫"元件货架"——19 个元件摆上了，一根线都没连。</b><br>
+整张图里只有一条导线：从 <code>U1(ESP32-CAM) pin9 3V3</code> 拉到 <code>U2 MPU6050 pin6 3V3</code> 的那根绿线。
+而 U1 恰恰就是<b>要和 U5 二选一的那个</b>（见第二节）。所以现在不是"连错了"，是"还没开始连"，方向可以放心往下走。
+</div>
+
+<div class="box bad">
+<b>但有两处必须先补，不补后面白连：</b><br>
+① <b>没有充电管理芯片</b>。图里只有 DW01A + FS8205A，那是"保护"，不是"充电"。Type-C 的 5V 直接怼到 3.7V 电池上 = 无限流、无恒压，结果就是电池鼓包、发烫、有起火风险。<br>
+② <b>没有 3.3V 稳压</b>。S3 模组要 3.0~3.6V，锂电池满电 4.2V，直供会烧；而且电压一路掉，WiFi 一发射就复位。<br>
+<b>这两条是电源链的地基，先定下来再动线。</b>
+</div>
+
+<h2>一、你图上现在有什么（19 件）</h2>
+
+<table>
+<tr><th style="width:9%">位号</th><th style="width:30%">名称</th><th style="width:26%">判定</th><th>说明</th></tr>
+<tr><td>U5</td><td>ESP32-S3-WROOM-1(N16R8)</td><td><span class="fix">留·主控</span></td><td>41 脚（含散热焊盘）。脚位编号我逐个对过，跟乐鑫官方表完全一致 ✅</td></tr>
+<tr><td>U1</td><td>ESP32-CAM</td><td><span class="fix">待你定</span></td><td>它是<b>整块成品 PCB 模组</b>，当"贴片元件"贴不上自己的板，只能当插件。<b>与 U5 二选一</b>，理由见第二节</td></tr>
+<tr><td>U3</td><td>OV2640 CAMERA BOARD（18 脚）</td><td><span class="fix">已锁定</span></td><td>FPC1 已删 → 摄像头走这条。板上要配<b>两排 1×9 的 2.54mm 排母</b></td></tr>
+<tr><td>FPC1</td><td>FPC-24P-0.5MM（24 针座）</td><td><span class="del">已删</span></td><td>张大师 10-16 已删</td></tr>
+<tr><td>U2</td><td>MPU6050-TH</td><td>留</td><td>6 脚符号：AD0 / INT / SCL / SDA / GND / 3V3</td></tr>
+<tr><td>R2</td><td>GL5506(4-7K)</td><td><span class="fix">注意</span></td><td><b>这不是普通电阻，是光敏电阻</b>（亮阻 5~10k，暗阻约 0.5M）。你把它放"电阻"里了，分类要挪走，而且它<b>还缺一个配对的分压电阻</b></td></tr>
+<tr><td>U7</td><td>JTDLM393（LM393 比较器）</td><td><span class="fix">待定</span></td><td>你要走"ADC 直读光敏"就不需要它；想留就按数字输出接法走</td></tr>
+<tr><td>LED2</td><td>WS2812B-4020</td><td>留</td><td>补光灯。DIN/VDD/DOUT/VSS 四脚</td></tr>
+<tr><td>LED1</td><td>0805-LED（红）</td><td>留</td><td>状态指示灯，记得串限流电阻（1k 左右）</td></tr>
+<tr><td>USB1</td><td>TYPE-C 16P LTH9.3_143</td><td>留</td><td>AVBUS / BVBUS / CC1 / CC2 / DP1 / DN1 / DP2 / DN2 / SBU1 / SBU2 / GND 全空</td></tr>
+<tr><td>U6</td><td>DW01A</td><td>留</td><td>过充过放保护，6 脚：OD / CSI / OC / TD / VDD / VSS</td></tr>
+<tr><td>Q1</td><td>FS8205A</td><td>留</td><td>双 N-MOS，8 脚：D12 / S1 / S1 / G1 ／ S2 / S2 / G2</td></tr>
+<tr><td>CN2</td><td>PH2.0-2PWZ-MR（2 脚电池座）</td><td><span class="del">已删</span></td><td>张大师 10-16 已删 → 电池走 U4。但请看第三节的<b>容量提醒</b></td></tr>
+<tr><td>U4</td><td>SVS1320 3.7V 200MAH</td><td><span class="fix">已锁定</span></td><td>焊片电池直接焊板上。200mAh 偏小，续航算不过来，见第三节</td></tr>
+<tr><td>CN1.1</td><td>SEAF-20-06.5-S-08-2-A-K-TR</td><td><span class="fix">建议换</span></td><td>Samtec 40 针（A1~A20 / B1~B20）板对板，<b>0.8mm 间距，手工焊不了，要贴片厂回流</b></td></tr>
+<tr><td>H1</td><td>Z-211-0411-0021-001（4 脚）</td><td>待定</td><td>线对板座，用途要你自己定（电池/充电/开关）</td></tr>
+<tr><td>J1~J4</td><td>Header 2.54mm 1\*8P ×4</td><td>留</td><td>四个 8P 排针，合计 32 位。用途要先定，见第八节</td></tr>
+<tr><td>L1</td><td>2.2uH</td><td><span class="fix">看方案</span></td><td>电感本身没毛病，但<b>配套的 DC-DC 芯片没在图上</b>，孤零零一个电感没意义</td></tr>
+</table>
+
+<h2>二、ESP32-CAM 能不能用？（老板用了，你为什么不能照抄）</h2>
+
+<div class="box info">
+<b>先把两件事分开："直接用"≠"画进自己的板"。</b><br>
+老板说的"直接用"，是把一块<b>做好的成品模块</b>买回来插上就用 —— 这跟"在嘉立创里把它当作一个元件、放进自己的 PCB 图里"是两件完全不同的事。
+</div>
+
+<h3>ESP32-CAM 到底是什么</h3>
+<p>它是<b>一整块做好的 PCB</b>（AI-Thinker 原版约 27×40.5mm），上面已经焊好了：ESP32 芯片 + 4MB PSRAM + Flash + <b>焊死的 OV2640 摄像头座</b> + PCB 天线 + 稳压 LDO + 闪光灯 + 指示灯 + 两排 8 针排针。</p>
+
+<p>你在嘉立创元件库里搜到的那个 <code>ESP32-CAM</code> 符号，它的引脚是 <b>2.54mm 排针间距</b>，用途只有一个：<b>"这里我要插一个 ESP32-CAM 模块"</b>。所以：</p>
+
+<table>
+<tr><th style="width:14%">用法</th><th style="width:20%">行不行</th><th>怎么做</th></tr>
+<tr><td>当"插件"</td><td><span class="fix">✅ 可以</span></td><td>板上画<b>两排 1×8 的 2.54mm 排母</b>，模块插上去。这就等于"自己做了一块底板"</td></tr>
+<tr><td>当"贴片元件"</td><td><span class="del">❌ 不行</span></td><td>它没有可焊的贴片焊盘，只有 16 根排针。物理上没有对应的封装可以把它"贴"在你的板上</td></tr>
+</table>
+
+<p class="muted">所以老板"直接用"的时候，他大概率<b>根本没画过 PCB</b> —— 他买的是成品模块插在底板/面包板上，跟"画板"是两条不同的路。</p>
+
+<h3>如果你坚持要画板 + 用 ESP32-CAM，三个代价先认</h3>
+<table>
+<tr><th style="width:20%">代价</th><th>具体是什么</th></tr>
+<tr><td><b>板子必须很大</b></td><td>要让出 27×40.5mm 的位置放模块。你这是个要塞进色盅里的东西，这是硬伤</td></tr>
+<tr><td><b>天线净空区</b></td><td>模块靠天线那头，下方和四周约 <b>15mm 内不能铺铜、不能走线、不能放电池</b>。否则 WiFi 距离腰斩 —— 对一个"靠 WiFi 传图"的项目，这条最致命</td></tr>
+<tr><td><b>要给它 5V</b></td><td>模块自带的 LDO 是从 <b>5V</b> 转 3.3V 的。你电池只有 3.7V，还得再升压到 5V，多一级损耗、多一颗芯片、多一份故障率</td></tr>
+</table>
+
+<h3>但它真正最要命的缺点：没有 USB 口</h3>
+<div class="box bad">
+<b>这就是你 10-15 那天卡住的那件事的根因。</b><br>
+ESP32-CAM 板子上<b>没有 USB 芯片</b>。下载程序和看日志，只能：<br>
+① 外接 USB-TTL 模块 → 接到 U0R / U0T 两针；② 还要手动把 IO0 拉地进下载模式（或者靠 MB 底板的 DTR/RTS 替你拉）。<br>
+你当时"从 MB 上拔下来、用杜邦线接 U0T/U0R 读不到"，根子就在这里 —— <b>它只有 UART，没有原生 USB</b>。而 UART 一旦靠杜邦线接出去，信号完整性、接线顺序、底板抢串口，每一个都能让日志一片空白。<br><br>
+S3 呢？<b>板载 Type-C，直插就能下载 + 看日志</b>。而且 ESP32-S3 有原生 USB CDC，可以同时干这两件事。对一个要反复调试的项目，这是救命的东西。
+</div>
+
+<h3>还有一个坑：它的"可用引脚"其实没剩几根</h3>
+<p>ESP32-CAM 那 16 针看着挺多，但板载外设已经把脚抢得七七八八：</p>
+<table>
+<tr><th style="width:26%">被谁占了</th><th style="width:22%">占了哪些脚</th><th>说明</th></tr>
+<tr><td>OV2640 摄像头</td><td>IO0, 5, 18, 19, 21, 22, 23, 25, 26, 27, 32, 34, 35, 36, 39</td><td><b>15 根</b>。注意 <code>IO0</code> 被拿去当摄像头 XCLK 了 —— 连下载键那根都不自由</td></tr>
+<tr><td>SD 卡（不用可腾出来）</td><td>IO2, 4, 12, 13, 14, 15</td><td>不用 SD 卡的话，这 6 根能给外设用。但 <code>IO4</code> 同时还是闪光灯 LED</td></tr>
+<tr><td>PSRAM（带 PSRAM 版本）</td><td>IO16</td><td><b>直接不能用</b></td></tr>
+<tr><td>串口 UART0</td><td>IO1, IO3</td><td>这是你唯一能读日志的口，不能动</td></tr>
+</table>
+<p>你要接的东西：MPU6050 两根（I²C）+ 光敏一根（ADC）+ 补光灯一根 = <b>要 4 根干净的脚</b>。ESP32-CAM 只能从 IO2/12/13/14/15 里凑，还得祈祷跟 SD 卡不打架。<br>
+换成 S3：IO1~IO48 里随便挑，而且 <b>ADC1 有 IO1/IO2/IO3/IO4 一整排</b>（开 WiFi 也照读），光敏、备用、以后再想加什么都有余地。</p>
+
+<h3>三条路，你挑一条</h3>
+<table>
+<tr><th style="width:6%"></th><th style="width:22%">怎么做</th><th style="width:26%">优点</th><th>代价</th></tr>
+<tr>
+  <td><b>A</b></td>
+  <td>不画板了，直接买 ESP32-CAM 成品模块 + 底板，面包板搭（跟老板一样）</td>
+  <td>零 PCB 风险、最快出东西；跟老板同款，接线和代码能直接抄</td>
+  <td>还是那套老问题：没有 USB，只能靠 USB-TTL 看日志 —— 你已经被它卡过一次</td>
+</tr>
+<tr>
+  <td><b>B</b></td>
+  <td>画板，ESP32-CAM 当插件（板上放两排 1×8 排母）</td>
+  <td>模块坏了直接拔下来换；代码能抄老板的</td>
+  <td>板子大（要塞下 27×40.5mm）、要留 15mm 天线净空、要多一级 5V 升压、还是没 USB</td>
+</tr>
+<tr>
+  <td><b>C</b></td>
+  <td><b>画板，用裸的 ESP32-S3-WROOM-1 模组（就是你现在图上的 U5）</b></td>
+  <td>板子最小最薄，能塞进盅里；Type-C 直插下载+看日志；引脚随便分配；摄像头可换</td>
+  <td>固件要改引脚定义（逻辑一行不用改，纯改编号），大概半小时的事</td>
+</tr>
+</table>
+
+<div class="box ok">
+<b>我的建议：C，也就是你图上现在这套。</b>理由就三条 ——<br>
+① <b>你已经因为"没有 USB"卡过一次</b>，这条路的问题是会重复发生的，不是偶然；<br>
+② 色盅里的空间是有限的，27×40.5mm 的模块 + 15mm 天线净空，塞进去很勉强；<br>
+③ 引脚自由度差 4 倍，你现在接 MPU + 光敏 + 补光灯就已经很挤了，以后想再加东西就没位置了。<br><br>
+<b>唯一的例外</b>：如果你打算长期跟老板共用一套代码、一起改，那"跟老板保持一致"的价值可能压过上面三条 —— 那就选 A，<b>别画板了，直接买模块</b>，把画板的时间省下来调逻辑。
+</div>
+
+<h2>三、必须先处理的事（按优先级）</h2>
+
+<h3>1. U1 还是 U5 —— 两个主控只能留一个</h3>
+<p>ESP32-CAM（U1）和 ESP32-S3-WROOM-1（U5）是<b>互相替代</b>的两条路线，不是"一起用"。<br>
+· 走 <b>C 方案</b> → 删 U1，保留 U5。摄像头改走 U3（你已删 FPC1）+ 板上两排 9 针排母。<br>
+· 走 <b>B 方案</b> → 删 U5，保留 U1，另外补两排 1×8 排母，摄像头用 U1 上焊死那颗。<br>
+详细对比见第二节 —— <b>这一步定了，后面所有连线才能开始。</b></p>
+
+<h3>2. 摄像头：已定，走 U3（排针版）</h3>
+<p>FPC1 你删了，那就锁定 <code>U3 OV2640 CAMERA BOARD</code>。板上要做的事：</p>
+<table>
+<tr><th style="width:26%">要放什么</th><th>说明</th></tr>
+<tr><td><b>两排 1×9 的 2.54mm 排母</b></td><td>共 18 位，跟摄像头的 18 根针一一对上。注意方向别反：摄像头插反了会烧</td></tr>
+<tr><td><b>丝印标一下 1 脚位置</b></td><td>板子上打一个白点或"1"字，插错就废</td></tr>
+<tr><td><span class="muted">可选：排线延长</span></td><td>摄像头要伸进盅里，如果 18 根针直插够不着，用 18 根杜邦线延长 —— 但这就把干扰问题又带回来了。<b>如果还没买摄像头，建议还是买 24P 排线版，把 FPC1 加回来</b>（你这次删的可能删亏了）</td></tr>
+</table>
+
+<h3>3. 电池：已定用 U4（焊片），但 200mAh 真的不够</h3>
+<p>CN2 你删了，那就锁定 U4 直接焊板上。但容量要重新算：</p>
+<table>
+<tr><th style="width:30%">工况</th><th style="width:20%">电流</th><th>200mAh 能撑多久</th></tr>
+<tr><td>S3 模组接收（WiFi 连着待机）</td><td>约 95mA</td><td>约 2 小时</td></tr>
+<tr><td>S3 模组发送（传图那一刻）</td><td>约 355mA</td><td>约 34 分钟</td></tr>
+<tr><td>加上摄像头 + 补光灯 + LDO 损耗<br><span class="muted">（实际平均按 150~200mA 算）</span></td><td>150~200mA</td><td><b>约 1~1.3 小时</b></td></tr>
+</table>
+<div class="box warn">
+<b>200mAh 就是充一次电拍一个小时，这不太像能交出去的东西。</b><br>
+建议至少换 <b>500mAh</b>（约 3 小时）或 <b>1000mAh</b>（约 6 小时）。同样封装尺寸的 3.7V 软包电池，500mAh 也就 25×20×5mm 左右，放得下。<br>
+另外焊片电池是<b>焊死</b>的 —— 以后想换电池得动烙铁。如果这台是要交给别人用的，<b>把 PH2.0 座（CN2）加回来更实际</b>：换电池拔一下就行。这颗元件建议你重新想一下。
+</div>
+
+<h3>4. 光敏那一路还缺一个电阻</h3>
+<p>光敏电阻（GL5506）自己不能输出电压，必须和一颗固定电阻<b>分压</b>，中间那个点才接 ADC。你现在只有光敏，没有配对的固定电阻，这路读不出东西。接法见第六节。</p>
+
+<h3>5. 电源链补三颗</h3>
+<a id="pwr"></a>
+<table>
+<tr><th style="width:16%">缺什么</th><th style="width:30%">补什么</th><th>为什么</th></tr>
+<tr><td><b>充电管理</b></td><td><b>TP4056</b>（SOP-8，1A 线性充电）<br><span class="muted">立创可搜 TP4056-42-ESOP8</span></td><td>Type-C 的 5V 要经过它才能进电池：先恒流 1A，到 4.2V 转恒压，满了自动停。没有它，5V 会一直往电池里灌</td></tr>
+<tr><td><b>3.3V 稳压</b></td><td><b>ME6211C33M5G</b>（SOT23-5，500mA，压差约 120mV）</td><td>电池 3.0~4.2V → 稳定 3.3V。低压差是关键，普通 AMS1117 压差 1.1V，电池掉到 4.0V 以下就稳不住了</td></tr>
+<tr><td><b>5 个配套电阻电容</b></td><td>5.1k×2、10k×4、4.7k×2、100Ω、1uF、10uF、0.1uF 若干</td><td>Type-C 的 CC 下拉、I²C 上拉、EN 上拉、光敏分压、去耦 —— 见下面的清单</td></tr>
+</table>
+
+<div class="box info">
+<b>关于 IP5306（你画了 2.2uH 电感，估计是想走这条）：不建议。</b><br>
+IP5306 是移动电源芯片，自带充电 + 5V 升压，但它有个"<b>轻载自动关机</b>"：输出电流小于 45mA 连续 32 秒就断电。
+你这道具大部分时间是待机的（深睡时电流可能只有几 mA），会被它误判成"没插设备"直接关机。<br>
+<b>建议走 TP4056 + DW01A/FS8205A + ME6211 这条老路</b>，最不容易翻车。L1 那颗 2.2uH 就先删掉。
+</div>
+
+<h2>四、电源链怎么接（照这个画）</h2>
+
+<div class="flow">
+<b>〔Type-C 座〕</b><br>
+&nbsp;&nbsp;VBUS(A4/B4/A9/B9) ──► <span class="net">VBUS_5V</span> ──► TP4056 的 VCC<br>
+&nbsp;&nbsp;CC1(A5) ──5.1k──► <span class="net">GND</span>　　CC2(B5) ──5.1k──► <span class="net">GND</span><br>
+&nbsp;&nbsp;<span class="muted">↑ 这两个 5.1k 千万别省。不接，充电器/电脑不会给你供电（以为线没插好）</span><br>
+&nbsp;&nbsp;DP1(A6)+DP2(B6) 并一起 ──► S3 的 <code>IO20</code>　　DN1(A7)+DN2(B7) 并一起 ──► S3 的 <code>IO19</code><br>
+&nbsp;&nbsp;GND(A1/A12/B1/B12) ──► <span class="net">GND</span>　　SBU1/SBU2 空着<br>
+<br>
+<b>〔TP4056 充电〕</b>　VCC←VBUS_5V　BAT→<span class="net">VBAT</span>　GND→<span class="net">GND</span><br>
+&nbsp;&nbsp;<span class="muted">PROG 脚接 1.2k 到地 ≈ 1A 充电电流；想慢充延长寿命就接 2k ≈ 580mA</span><br>
+<br>
+<b>〔电池〕</b>　正极 ──► <span class="net">VBAT</span>　　（CN2 的 1 脚 = 正，2 脚 = 负）<br>
+<br>
+<b>〔保护 DW01A + FS8205A〕</b><br>
+&nbsp;&nbsp;电池负极(CN2 pin2) ──► <span class="net">B_MINUS</span> ──► FS8205A 的 S1(pin 2,3)<br>
+&nbsp;&nbsp;DW01A 的 VSS(pin6) ──► <span class="net">B_MINUS</span>　（跟电池负极同一个网络）<br>
+&nbsp;&nbsp;FS8205A 的 S2(pin 6,7) ──► <span class="net">GND</span>　（这就是"保护后的地"）<br>
+&nbsp;&nbsp;DW01A 的 CSI(pin2) ──► <span class="net">GND</span>　（采样脚，接 S2 这一侧）<br>
+&nbsp;&nbsp;DW01A 的 OD(pin1) ──► FS8205A 的 G1(pin4)<br>
+&nbsp;&nbsp;DW01A 的 OC(pin3) ──► FS8205A 的 G2(pin5)<br>
+&nbsp;&nbsp;DW01A 的 VDD(pin5) ──100Ω──► <span class="net">VBAT</span>，并在 VDD 与 VSS 之间挂 0.1uF<br>
+&nbsp;&nbsp;DW01A 的 TD(pin4) 空着　　FS8205A 的 D12(pin 1,8) <b>不用外接</b>（内部共漏结点）<br>
+&nbsp;&nbsp;<span class="muted">↑ 电池负极只接 S1 和 DW01 的 VSS；其余所有的"地"都接 S2 这一侧的 GND。搞反了保护就不起作用</span><br>
+<br>
+<b>〔3.3V〕</b>　<span class="net">VBAT</span> ──► ME6211 的 VIN　　ME6211 的 VOUT ──► <span class="net">3V3</span><br>
+&nbsp;&nbsp;VIN 侧 10uF、VOUT 侧 10uF + 0.1uF<br>
+&nbsp;&nbsp;<span class="muted">ME6211 的 EN 脚接 VIN（高电平使能）</span><br>
+<br>
+<b>〔总开关〕</b>　拨动开关串在 <span class="net">VBAT</span> 与「TP4056 的 BAT + ME6211 的 VIN」之间<br>
+&nbsp;&nbsp;<span class="muted">只断正极，别断负极（负极是保护 MOS 的回路，串开关会干扰保护判断）</span>
+</div>
+
+<h2>五、主控（U5 S3）外围，七样不能少</h2>
+
+<table>
+<tr><th style="width:24%">S3 脚位</th><th style="width:16%">引脚号</th><th>接什么</th></tr>
+<tr><td><code>EN</code></td><td>3</td><td>10k 上拉到 3V3 + 1uF 到 GND；再并一个复位按键到 GND</td></tr>
+<tr><td><code>3V3</code></td><td>2</td><td>去耦：10uF + 1uF + 0.1uF，紧贴模组放</td></tr>
+<tr><td><code>IO0</code></td><td>27</td><td>10k 上拉到 3V3 + BOOT 按键到 GND（下载程序用）</td></tr>
+<tr><td><code>GND</code></td><td>1、40、41</td><td>全部接 <span class="net">GND</span>，41 是底部散热焊盘，<b>必须焊且打过孔到地</b></td></tr>
+<tr><td><code>IO19 / IO20</code></td><td>13 / 14</td><td>留给原生 USB（D- / D+），接 Type-C 的 DN/DP</td></tr>
+<tr><td><code>IO43 / IO44</code></td><td>37 / 36</td><td>TXD0 / RXD0，引到排针做串口调试</td></tr>
+<tr><td><code>IO45</code></td><td>26</td><td><b>空着别接</b>（strapping 脚，控制内部 Flash 供电电压，接了会起不来）</td></tr>
+</table>
+
+<div class="box bad">
+<b>六个别碰的引脚：</b><br>
+· <code>IO35 / IO36 / IO37</code>（pin 28 / 29 / 30）—— N16R8 这颗的 <b>8MB Octal PSRAM 内部占用了这三根</b>，你接外设会直接挂<br>
+· <code>IO45 / IO46</code>—— strapping，上电瞬间的电平决定启动模式<br>
+· <code>IO0 / IO3</code>—— 同样是 strapping（IO0=下载模式，IO3=JTAG 选择），只能按键，不能挂外设<br>
+· 另外 <code>IO26~IO32</code> 模组内部接 Flash/PSRAM，图上根本没引出，不用管
+</div>
+
+<h2>六、外设连线（照抄）</h2>
+
+<h3>① MPU6050（U2）—— I²C</h3>
+<table>
+<tr><th style="width:16%">U2 引脚</th><th style="width:22%">接到</th><th>备注</th></tr>
+<tr><td>3 SCL</td><td>S3 <code>IO48</code>（pin 25）</td><td>并一颗 <b>4.7k 上拉到 3V3</b></td></tr>
+<tr><td>4 SDA</td><td>S3 <code>IO47</code>（pin 24）</td><td>并一颗 <b>4.7k 上拉到 3V3</b></td></tr>
+<tr><td>1 AD0</td><td><span class="net">GND</span></td><td>拉低 = 地址 0x68（跟你现在固件一致）</td></tr>
+<tr><td>2 INT</td><td>空</td><td>暂时不用中断</td></tr>
+<tr><td>5 GND / 6 3V3</td><td><span class="net">GND</span> / <span class="net">3V3</span></td><td>3V3 旁挂 0.1uF</td></tr>
+</table>
+<p class="muted">你现在面包板上 I²C 上拉是靠模块自带的。改自绘板要自己补这两颗 4.7k，不然 I²C 时通时不通 —— 这正是前面联调时最像"线松了"的那种症状。</p>
+
+<h3>② 光敏（R2 = GL5506）—— ADC 分压</h3>
+<pre>3V3 ──[ 10k 固定电阻 ]── ● LDR 节点 ──► S3 IO1 (pin 39, ADC1_CH0)
+                          │
+                     [ GL5506 光敏 ]
+                          │
+                         GND</pre>
+<p>这个接法：亮的时候光敏阻值小（5~10k），节点电压被拉低到 1~1.6V；暗的时候阻值大（0.5M），节点电压升到约 3.0V。<b>亮=低、暗=高</b>，区分度很大，好判。</p>
+<p class="muted">节点到 ADC 之间串个 1k（可选）+ 0.1uF 到地，抗干扰。另外：<b>光敏只能用 IO1</b> —— 它是 ADC1 通道，WiFi 开着也照读；ADC2 的脚一开 WiFi 就废。</p>
+
+<h3>③ 补光灯 WS2812B-4020（LED2）</h3>
+<table>
+<tr><th style="width:20%">LED2 引脚</th><th style="width:24%">接到</th><th>备注</th></tr>
+<tr><td>1 DIN</td><td>S3 <code>IO14</code>（pin 22）</td><td><b>串 330Ω</b> 靠近灯放</td></tr>
+<tr><td>2 VDD</td><td><span class="net">3V3</span></td><td>并 0.1uF 到地</td></tr>
+<tr><td>3 DOUT</td><td>空</td><td>只一颗灯，不级联</td></tr>
+<tr><td>4 VSS</td><td><span class="net">GND</span></td><td></td></tr>
+</table>
+<p class="muted">提醒一句：esp32-camera 库的 S3 默认配置里 <code>LED_GPIO_NUM = 48</code>，那会跟 MPU 的 SCL 撞车。自绘板时把它改成 <code>-1</code>，补光灯我们走自己的 IO14。</p>
+
+<h3>④ 摄像头 —— 用 esp32-camera 对 S3 的默认分配，一根不差</h3>
+<table>
+<tr><th style="width:16%">S3 信号</th><th style="width:14%">S3 引脚</th><th style="width:16%">引脚号</th><th style="width:20%">OV2640 脚（U3）</th><th>24P 排线版（FPC1 已删，仅备用参考）</th></tr>
+<tr><td>XCLK</td><td>IO15</td><td>8</td><td>15</td><td>第 11 脚</td></tr>
+<tr><td>SIOD</td><td>IO4</td><td>4</td><td>17</td><td>第 13 脚</td></tr>
+<tr><td>SIOC</td><td>IO5</td><td>5</td><td>2</td><td>第 12 脚</td></tr>
+<tr><td>VSYNC</td><td>IO6</td><td>6</td><td>3</td><td>第 3 脚</td></tr>
+<tr><td>HREF</td><td>IO7</td><td>7</td><td>16</td><td>第 9 脚</td></tr>
+<tr><td>PCLK</td><td>IO13</td><td>21</td><td>4</td><td>第 10 脚</td></tr>
+<tr><td>D9 (Y9)</td><td>IO16</td><td>9</td><td>5</td><td>第 19 脚</td></tr>
+<tr><td>D8 (Y8)</td><td>IO17</td><td>10</td><td>14</td><td>第 17 脚</td></tr>
+<tr><td>D7 (Y7)</td><td>IO18</td><td>11</td><td>6</td><td>第 18 脚</td></tr>
+<tr><td>D6 (Y6)</td><td>IO12</td><td>20</td><td>13</td><td>第 15 脚</td></tr>
+<tr><td>D5 (Y5)</td><td>IO10</td><td>18</td><td>7</td><td>第 16 脚</td></tr>
+<tr><td>D4 (Y4)</td><td>IO8</td><td>12</td><td>12</td><td>第 14 脚</td></tr>
+<tr><td>D3 (Y3)</td><td>IO9</td><td>17</td><td>8</td><td>第 20 脚</td></tr>
+<tr><td>D2 (Y2)</td><td>IO11</td><td>19</td><td>11</td><td>第 22 脚</td></tr>
+<tr><td>3V3</td><td>—</td><td>—</td><td>1</td><td>第 1 脚</td></tr>
+<tr><td>GND</td><td>—</td><td>—</td><td>18</td><td>第 2、6、7 脚</td></tr>
+<tr><td>RET / PWDN</td><td>—</td><td>—</td><td>9 / 10</td><td>RET 接 3V3；PWDN 接 GND（低=工作）</td></tr>
+</table>
+<p class="muted"><b>最左两列（S3 信号 → S3 引脚）是硬约束，照抄不会错</b>；右两列（OV2640 脚 / 排线脚）要按你实际那颗摄像头的丝印或规格书核对。图中 13 根信号脚完美落在 IO4~IO18 区间，避开了 I²C（47/48）、光敏（1）、USB（19/20）、串口（43/44）、PSRAM（35~37）和所有 strapping 脚 —— 这套分配能直接跑现成的 esp32-camera 库，一行配置都不用改。<br>
+<b>注意：你删了 FPC1 之后，如果摄像头是插在 U3 那种排针座上，18 根线是裸露飞在板外的</b>，SIOD/SIOC 这两根 I²C 特别怕干扰。板子上给它们尽量短、尽量不要和 PCLK（IO13）并排走。</p>
+
+<h3>⑤ 按键与灯</h3>
+<table>
+<tr><th style="width:22%">东西</th><th style="width:22%">一端</th><th>另一端</th></tr>
+<tr><td>RESET 键</td><td><code>EN</code>（pin 3）</td><td>GND</td></tr>
+<tr><td>BOOT 键</td><td><code>IO0</code>（pin 27）</td><td>GND</td></tr>
+<tr><td>功能键（拍照/亮灯）</td><td><code>IO21</code>（pin 23）</td><td>GND（用内部上拉）</td></tr>
+<tr><td>LED1（0805 红）</td><td>S3 <code>IO2</code>（pin 38）</td><td>串 1k 到 GND</td></tr>
+<tr><td>总电源开关</td><td>VBAT</td><td>TP4056 BAT + ME6211 VIN 之间</td></tr>
+</table>
+
+<h3>⑥ LM393（U7）—— 用不用你一句话</h3>
+<p>LM393 是"比较器"，输出的是高/低电平，不是模拟量。它和"ADC 直读光敏分压"是两条路：</p>
+<table>
+<tr><th style="width:26%">走哪条</th><th>代价</th></tr>
+<tr><td><b>ADC 直读（推荐）</b></td><td>光敏 + 一颗 10k。固件里自己设阈值，软件调，随时改。现在你固件就是这么干的</td></tr>
+<tr><td>LM393 硬件比较</td><td>还得在板上放电位器、两颗分压电阻。多个器件多个误差源，不如软件阈值灵活</td></tr>
+</table>
+<p class="muted"><b>建议删掉 U7</b>，除非你打算以后脱离固件做"纯硬件触发"。</p>
+
+<h2>七、立创 EDA 操作上的一个窍门</h2>
+<div class="box ok">
+别一根一根拉线 —— 19 个元件、上百根线，拉到最后一定乱。用<b>网络标签（Net Label）</b>：<br>
+给引脚贴个名字，<b>同名的自动就是同一个网络</b>。建议现在就定下这套名字，前后统一：
+<pre>VBUS_5V   VBAT   B_MINUS   GND   3V3
+SDA   SCL   LDR_ADC
+CAM_XCLK  CAM_SIOD  CAM_SIOC  CAM_VSYNC  CAM_HREF  CAM_PCLK
+CAM_D2 … CAM_D9
+LED_DIN   KEY_BOOT  KEY_FUNC  UART_TX  UART_RX</pre>
+电源和地最后统一处理，用"网络标签 + 一小段短线"标在每个引脚旁，比拉长线清爽得多，也方便你后面对照检查。
+</div>
+
+<h2>八、四个排针 / 那个 40 针板对板，怎么用</h2>
+
+<h3>J1~J4（4×8P 排针）</h3>
+<p>32 个位置，按功能分组最省事，也方便你以后单拆某一路调试：</p>
+<table>
+<tr><th style="width:14%">位号</th><th style="width:30%">建议分组</th><th>内容</th></tr>
+<tr><td>J1</td><td>电源</td><td>3V3 / GND / VBAT / VBUS_5V（多给几个地）</td></tr>
+<tr><td>J2</td><td>传感器</td><td>IO47(SDA) / IO48(SCL) / IO1(光敏) / IO14(灯) / 3V3 / GND ×3</td></tr>
+<tr><td>J3</td><td>调试串口</td><td>TXD0(43) / RXD0(44) / IO0 / EN / 3V3 / GND</td></tr>
+<tr><td>J4</td><td>备用</td><td>IO2 / IO21 / 以及摄像头那 13 根里挑几根引出来量波形</td></tr>
+</table>
+
+<h3>CN1.1（SEAF-20，40 针板对板）</h3>
+<div class="box warn">
+<b>建议换掉。</b>这是 Samtec 的 0.8mm 间距 mezzanine 连接器：<br>
+· 单价高（一颗十几到几十块）<br>
+· <b>手工焊不了</b>，必须贴片厂回流焊，打样厂不一定给你上<br>
+· 是"两块板上下叠"用的，你要把摄像头伸进盅里，<b>叠板结构装不进去</b><br>
+换成 <b>1.27mm 双排针 + 排母</b>，或者干脆一根 <b>0.5mm FPC 排线</b>连过去（跟摄像头那根同款），便宜、好焊、能拐弯。
+</div>
+
+<h3>H1（4 脚线对板座）</h3>
+<p>你自己定用途。常见三种：① 电池外接（正/负/温度/空）；② 充电口外接（VBUS/GND/CC1/CC2，如果 Type-C 想挪到外壳上）；③ 外接开关。定下来我再按那个功能给引脚分配。</p>
+
+<h2>九、动线之前，30 秒核对</h2>
+<div class="box ok">
+☐ <b>主控二选一定了：U1（ESP32-CAM）还是 U5（S3 模组），删掉另一个</b><br>
+☐ 摄像头走 U3（排针版），板上有两排 1×9 排母 + 1 脚标识<br>
+☐ 电池走 U4，容量提到 500mAh 以上（200mAh 只够 1 小时）<br>
+☐ TP4056 放上了（Type-C 的 5V 不能直连电池）<br>
+☐ ME6211 放上了（不能拿 4.2V 直供 S3）<br>
+☐ Type-C 的 CC1 / CC2 各有一颗 5.1k 到地<br>
+☐ I²C 上有两颗 4.7k 上拉到 3V3<br>
+☐ 光敏配了分压电阻（10k）<br>
+☐ EN 有 10k 上拉 + 1uF，IO0 有 10k 上拉<br>
+☐ IO35 / IO36 / IO37 / IO45 / IO46 全空着<br>
+☐ CN1 换成了好焊的连接器<br>
+☐ <b>还没打样</b> —— 先把上面这些在图上确认完
+</div>
+
+<footer>
+色盅自动拍照项目 · 立创原理图核查与连线清单 · 2026-10-16<br>
+依据：张大师提供的立创 EDA 原理图截图。脚位表已与乐鑫 ESP32-S3-WROOM-1 官方引脚定义逐条核对。
+</footer>
+
+</div>
+</body>
+</html>

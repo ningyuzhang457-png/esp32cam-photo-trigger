@@ -1,0 +1,51 @@
+listening COM13 @ 115200  (Ctrl-C 退出)
+   0.23s  camera ready: 240x240 RGB565
+   0.23s  --- 光敏自检（DO=GPIO13）---
+   0.23s  光敏 GPIO13 自检 x5: [1, 1, 1, 1, 1] → 暗
+   0.23s     ⚠ 现在是暗。若环境其实很亮 → 模块电位器阈值调偏，或线接错
+   0.32s  --- 探测 MPU6050（SDA=GPIO14 SCL=GPIO15）---
+   0.32s    试 I2C: SDA=GPIO14 SCL=GPIO15 ...
+   0.32s      这侧没应答 → 把 SDA/SCL 对调再试
+   0.32s    试 I2C: SDA=GPIO15 SCL=GPIO14 ...
+   0.32s      0x68 ACK  WHO_AM_I=0x70  accel=(-1268,-2976,17004)
+   0.32s         合矢量 |a| = 17308 / 17262   （静止应≈16384@±2g）
+   0.66s         → 数据合理，判定可用
+   0.66s  MPU6050 就绪 @0x68  WHO_AM_I=0x70  基线=17314
+   0.66s  ========================================================
+   0.66s   v18 就绪 · ESP32-CAM 双模式
+   0.66s     摄像头：OK 240x240 RGB565
+   0.66s     补光灯：pwm10（GPIO4 @ 20000Hz）
+   0.66s     当前模式：AUTO（C6 屏上可切）
+   0.66s     当前亮度：中档 duty=441/1023
+   0.66s     光敏极性：高电平=暗
+   0.66s     AUTO：扣盅变暗 + 静止 2000ms → 连拍 3 张
+   0.66s     KEY ：C6 按键 → 拍一张
+   0.87s     指令：F拍照 M模式 B亮度 K报活
+   0.87s  ========================================================
+   0.87s  TCP listening on 8888
+  28.28s  client connected: ('192.168.4.2', 57310)
+  28.28s  [ST] -> IDLE  模式=AUTO 亮度=中
+  29.05s  [CMD] 模式 → KEY
+  29.05s  [ST] -> IDLE  模式=KEY 亮度=中
+  31.88s  [CMD] 亮度 → 弱档 (duty=128)
+  33.31s  [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+  57.04s  !! stat send fail: OSError [Errno 116] ETIMEDOUT
+  57.04s  [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+  57.04s  client lost: OSError peer closed
+  75.86s  client connected: ('192.168.4.2', 57315)
+  75.86s  [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+  75.86s  [ST] -> IDLE  模式=KEY 亮度=弱
+  76.41s  [CMD] 模式 → AUTO
+  76.41s  [CMD] 亮度 → 中档 (duty=441)
+  76.41s  [ST] -> IDLE  模式=AUTO 亮度=中
+  78.43s  >> 收到 F 开始拍（中档）
+ 106.63s  client lost: OSError [Errno 104] ECONNRESET
+ 106.94s  !! accept err: OSError [Errno 128] ENOTCONN
+ 107.23s  TCP listening on 8888
+ 108.12s  client connected: ('192.168.4.2', 57319)
+ 108.12s  [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 108.12s  [ST] -> IDLE  模式=AUTO 亮度=中
+ 108.65s  [CMD] 模式 → KEY
+ 108.65s  [ST] -> IDLE  模式=KEY 亮度=中
+ 108.65s  [CMD] 亮度 → 弱档 (duty=128)
+ 113.11s  [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器

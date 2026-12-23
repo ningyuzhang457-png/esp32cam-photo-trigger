@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅自动拍照 · 系统接线原理图（嘉立创EDA版）</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; max-width: 1200px; margin: 0 auto; padding: 24px; color: #222; background: #FAFAFA; }
+  h1 { font-size: 22px; border-bottom: 3px solid #2266CC; padding-bottom: 8px; }
+  h2 { font-size: 17px; margin-top: 28px; color: #2255AA; }
+  .svg-box { background: #fff; border: 1px solid #CCC; padding: 8px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; background: #fff; }
+  th, td { border: 1px solid #BBB; padding: 6px 10px; font-size: 13.5px; text-align: left; }
+  th { background: #E8F0FE; }
+  .warn { background: #FFF3E0; border-left: 4px solid #E67E22; padding: 10px 14px; margin: 12px 0; }
+  .ok { background: #E8F5E9; border-left: 4px solid #2E7D32; padding: 10px 14px; margin: 12px 0; }
+  code { background: #EEE; padding: 1px 5px; border-radius: 3px; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<h1>色盅自动拍照 · 系统接线原理图（嘉立创EDA 标准版）</h1>
+<p>生成日期 2026-10-10 · 配套固件 <code>s3cam_streamer_v10.py</code> + <code>esp32c6_viewer_v7.py</code></p>
+
+<div class="ok"><b>已实测（2026-10-08）：</b>MPU-6050 与板载 WS2812 补光灯共用 GPIO48 可共存；MPU 判活四关全过（WHO_AM_I=0x70，静止合矢量≈18100）；v10 固件启动日志全绿。</div>
+
+<h2>一、全图</h2>
+<div class="svg-box"><svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="SimHei, Microsoft YaHei, sans-serif">
+<rect width="1600" height="1000" fill="white"/>
+<rect x="40" y="18" width="700" height="40" stroke="#333333" stroke-width="2" fill="#F5F5F5"/>
+<text x="54" y="49" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">色盅自动拍照 · 系统接线原理图（S3-CAM 发射 + C6-LCD 接收）</text>
+<text x="732" y="47" fill="#777777" font-size="Times New Roman" font-weight="normal" text-anchor="middle">2026-10-10  v1</text>
+<polyline points="300,90 1450,90" stroke="#CC2200" stroke-width="2.5" fill="none"/>
+<text x="300" y="81" fill="#CC2200" font-size="Times New Roman" font-weight="bold" text-anchor="middle">3V3 干线（红）</text>
+<polyline points="300,130 1450,130" stroke="#444444" stroke-width="2.5" fill="none"/>
+<text x="300" y="121" fill="#444444" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GND 干线（黑/深灰）</text>
+<rect x="60" y="260" width="240" height="260" stroke="#333333" stroke-width="2" fill="#FFFDF5"/>
+<text x="180" y="288" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">MPU-6050 (GY-521)</text>
+<text x="180" y="307" fill="#666666" font-size="Times New Roman" font-weight="normal" text-anchor="middle">I2C 地址 0x68 · AD0 悬空</text>
+<text x="78" y="343" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">VCC</text>
+<circle cx="60" cy="340" r="3.5" fill="#1188AA"/>
+<text x="78" y="373" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GND</text>
+<circle cx="60" cy="370" r="3.5" fill="#1188AA"/>
+<text x="78" y="403" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">SCL</text>
+<circle cx="60" cy="400" r="3.5" fill="#1188AA"/>
+<text x="78" y="433" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">SDA</text>
+<circle cx="60" cy="430" r="3.5" fill="#1188AA"/>
+<text x="282" y="343" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">XDA</text>
+<circle cx="300" cy="340" r="3.5" fill="#1188AA"/>
+<text x="282" y="373" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">XCL</text>
+<circle cx="300" cy="370" r="3.5" fill="#1188AA"/>
+<text x="282" y="403" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">AD0</text>
+<circle cx="300" cy="400" r="3.5" fill="#1188AA"/>
+<text x="282" y="433" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">INT</text>
+<circle cx="300" cy="430" r="3.5" fill="#1188AA"/>
+<text x="180" y="513" fill="#999999" font-size="Times New Roman" font-weight="normal" text-anchor="middle">XDA/XCL/AD0/INT 悬空不接</text>
+<rect x="60" y="600" width="240" height="160" stroke="#AAAAAA" stroke-width="1.6" fill="#FFFDF5"/>
+<text x="180" y="628" fill="#888888" font-size="Times New Roman" font-weight="bold" text-anchor="middle">光敏 LDR（预留·第二版）</text>
+<text x="180" y="649" fill="#888888" font-size="Times New Roman" font-weight="normal" text-anchor="middle">接 GPIO1 (ADC1)</text>
+<text x="180" y="679" fill="#888888" font-size="Times New Roman" font-weight="normal" text-anchor="middle">脚1 → 3V3</text>
+<text x="180" y="703" fill="#888888" font-size="Times New Roman" font-weight="normal" text-anchor="middle">脚2 → GPIO1</text>
+<text x="180" y="727" fill="#999999" font-size="Times New Roman" font-weight="normal" text-anchor="middle">GPIO1 内部下拉  45k</text>
+<text x="180" y="745" fill="#BB5555" font-size="Times New Roman" font-weight="normal" text-anchor="middle">当前固件未启用 (NO_LDR)</text>
+<circle cx="60" cy="690" r="3.5" fill="#1188AA"/>
+<circle cx="300" cy="690" r="3.5" fill="#1188AA"/>
+<rect x="420" y="220" width="340" height="480" stroke="#2266CC" stroke-width="2.4" fill="#F0F7FF"/>
+<text x="590" y="251" fill="#2255AA" font-size="Times New Roman" font-weight="bold" text-anchor="middle">ESP32-S3-CAM（16 针小板）</text>
+<text x="590" y="271" fill="#666666" font-size="Times New Roman" font-weight="normal" text-anchor="middle">Micro-USB = UART/CH343 · COM8</text>
+<text x="590" y="289" fill="#666666" font-size="Times New Roman" font-weight="normal" text-anchor="middle">OV2640 摄像头（FPC 排线，板上集成）</text>
+<text x="590" y="307" fill="#BB6600" font-size="Times New Roman" font-weight="normal" text-anchor="middle">板载 WS2812 补光灯 = GPIO48</text>
+<text x="436" y="353" fill="#999999" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GPIO0</text>
+<circle cx="420" cy="350" r="3.5" fill="#1188AA"/>
+<text x="436" y="383" fill="#999999" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GPIO14</text>
+<circle cx="420" cy="380" r="3.5" fill="#1188AA"/>
+<text x="436" y="413" fill="#1188AA" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GPIO47</text>
+<circle cx="420" cy="410" r="3.5" fill="#1188AA"/>
+<text x="436" y="443" fill="#1188AA" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GPIO48</text>
+<circle cx="420" cy="440" r="3.5" fill="#1188AA"/>
+<text x="436" y="473" fill="#888888" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GPIO1</text>
+<circle cx="420" cy="470" r="3.5" fill="#1188AA"/>
+<text x="436" y="503" fill="#444444" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GND</text>
+<circle cx="420" cy="500" r="3.5" fill="#1188AA"/>
+<text x="436" y="533" fill="#CC2200" font-size="Times New Roman" font-weight="bold" text-anchor="middle">5V</text>
+<circle cx="420" cy="530" r="3.5" fill="#1188AA"/>
+<text x="436" y="563" fill="#CC2200" font-size="Times New Roman" font-weight="bold" text-anchor="middle">3V3</text>
+<circle cx="420" cy="560" r="3.5" fill="#1188AA"/>
+<text x="744" y="353" fill="#999999" font-size="Times New Roman" font-weight="bold" text-anchor="middle">RST</text>
+<circle cx="760" cy="350" r="3.5" fill="#1188AA"/>
+<text x="744" y="383" fill="#999999" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GPIO44(U0RXD)</text>
+<circle cx="760" cy="380" r="3.5" fill="#1188AA"/>
+<text x="744" y="413" fill="#999999" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GPIO43(U0TXD)</text>
+<circle cx="760" cy="410" r="3.5" fill="#1188AA"/>
+<text x="744" y="443" fill="#999999" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GPIO42</text>
+<circle cx="760" cy="440" r="3.5" fill="#1188AA"/>
+<text x="744" y="473" fill="#999999" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GPIO41</text>
+<circle cx="760" cy="470" r="3.5" fill="#1188AA"/>
+<text x="744" y="503" fill="#999999" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GPIO46</text>
+<circle cx="760" cy="500" r="3.5" fill="#1188AA"/>
+<text x="744" y="533" fill="#444444" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GND</text>
+<circle cx="760" cy="530" r="3.5" fill="#1188AA"/>
+<text x="744" y="563" fill="#CC2200" font-size="Times New Roman" font-weight="bold" text-anchor="middle">3V3</text>
+<circle cx="760" cy="560" r="3.5" fill="#1188AA"/>
+<text x="590" y="327" fill="#BB3333" font-size="Times New Roman" font-weight="normal" text-anchor="middle">禁碰: GPIO0/46 GPIO43/44 35 37</text>
+<rect x="820" y="420" width="200" height="120" stroke="#8844BB" stroke-width="1.6" fill="#FAF5FF"/>
+<text x="920" y="454" fill="#8844BB" font-size="Times New Roman" font-weight="bold" text-anchor="middle">WiFi 热点（无线）</text>
+<text x="920" y="477" fill="#111111" font-size="Times New Roman" font-weight="normal" text-anchor="middle">SSID: BaconESP32-CAM</text>
+<text x="920" y="497" fill="#111111" font-size="Times New Roman" font-weight="normal" text-anchor="middle">PASS: 12345678</text>
+<text x="920" y="517" fill="#111111" font-size="Times New Roman" font-weight="normal" text-anchor="middle">TCP 8888 推帧/状态包</text>
+<rect x="1100" y="220" width="380" height="400" stroke="#337711" stroke-width="2.4" fill="#F7FFF0"/>
+<text x="1290" y="251" fill="#336611" font-size="Times New Roman" font-weight="bold" text-anchor="middle">ESP32-C6-LCD-1.3（接收端）</text>
+<text x="1290" y="271" fill="#666666" font-size="Times New Roman" font-weight="normal" text-anchor="middle">ST7789 240x240 · SCLK=7 MOSI=6</text>
+<text x="1290" y="289" fill="#666666" font-size="Times New Roman" font-weight="normal" text-anchor="middle">CS=14 DC=15 RST=21 BL=22</text>
+<text x="1290" y="333" fill="#228822" font-size="Times New Roman" font-weight="normal" text-anchor="middle">BOOT键 GPIO9 → 发 F(亮光拍照)</text>
+<text x="1290" y="361" fill="#888888" font-size="Times New Roman" font-weight="normal" text-anchor="middle">GPIO0/1/2 → 外接键 P/L/D(预留)</text>
+<text x="1290" y="389" fill="#666666" font-size="Times New Roman" font-weight="normal" text-anchor="middle">USB-C → 供电+串口(COM4)</text>
+<text x="1290" y="433" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">固件: esp32c6_viewer_v7.py</text>
+<text x="1290" y="455" fill="#666666" font-size="Times New Roman" font-weight="normal" text-anchor="middle">显示: S3状态 / PHOTO 角标 / 冻结5s</text>
+<text x="1290" y="473" fill="#666666" font-size="Times New Roman" font-weight="normal" text-anchor="middle">每 1s 回 'K' 保活</text>
+<text x="1130" y="523" fill="#CC2200" font-size="Times New Roman" font-weight="bold" text-anchor="middle">3V3</text>
+<circle cx="1100" cy="520" r="3.5" fill="#1188AA"/>
+<text x="1130" y="553" fill="#444444" font-size="Times New Roman" font-weight="bold" text-anchor="middle">GND</text>
+<circle cx="1100" cy="550" r="3.5" fill="#1188AA"/>
+<text x="1130" y="583" fill="#CC2200" font-size="Times New Roman" font-weight="bold" text-anchor="middle">5V</text>
+<circle cx="1100" cy="580" r="3.5" fill="#1188AA"/>
+<rect x="820" y="660" width="660" height="260" stroke="#999999" stroke-width="1.4" fill="#FFFFF8"/>
+<text x="836" y="690" fill="#111111" font-size="Times New Roman" font-weight="bold" text-anchor="middle">操作要点 / 已验证事项</text>
+<text x="836" y="719" fill="#111111" font-size="Times New Roman" font-weight="normal" text-anchor="middle">1. MPU-6050 与板载 WS2812 共用 GPIO48 —— 已实测共存可行（2026-10-08）</text>
+<text x="836" y="745" fill="#111111" font-size="Times New Roman" font-weight="normal" text-anchor="middle">2. S3 写入底板芯片 = CH343，插电脑是 COM8（不是旧记的 COM5）</text>
+<text x="836" y="771" fill="#111111" font-size="Times New Roman" font-weight="normal" text-anchor="middle">3. 上电流程：S3 开 AP → C6 自动连 → 屏出 TEST: ARMED 即武装</text>
+<text x="836" y="797" fill="#111111" font-size="Times New Roman" font-weight="normal" text-anchor="middle">4. 触发：弹一下 MPU → 静止 1s → 灯闪连拍 3 张 → 传 C6 → LOCKED</text>
+<text x="836" y="823" fill="#111111" font-size="Times New Roman" font-weight="normal" text-anchor="middle">5. LOCKED 后再弹 MPU 重新武装；BOOT 键随时手动拍照</text>
+<text x="836" y="849" fill="#111111" font-size="Times New Roman" font-weight="normal" text-anchor="middle">6. 面包板供电勿从 C6 5V 借电（WiFi 峰值  500mA），用 MB102 或 USB 充电头</text>
+<text x="836" y="875" fill="#111111" font-size="Times New Roman" font-weight="normal" text-anchor="middle">7. 光敏第二版再接：3V3—LDR—GPIO1，上电时 C6 屏须见 L=1（环境够亮）</text>
+<polyline points="60,340 60,90 100,90" stroke="#CC2200" stroke-width="1.6" fill="none"/>
+<polyline points="60,370 60,130 130,130" stroke="#444444" stroke-width="1.6" fill="none"/>
+<polyline points="60,400 40,400 40,780 400,780 400,440 420,440" stroke="#1188AA" stroke-width="1.6" fill="none"/>
+<circle cx="60" cy="400" r="3.5" fill="#1188AA"/>
+<circle cx="420" cy="440" r="3.5" fill="#1188AA"/>
+<polyline points="60,430 20,430 20,810 380,810 380,410 420,410" stroke="#1188AA" stroke-width="1.6" fill="none"/>
+<circle cx="60" cy="430" r="3.5" fill="#1188AA"/>
+<circle cx="420" cy="410" r="3.5" fill="#1188AA"/>
+<text x="40" y="767" fill="#1188AA" font-size="Times New Roman" font-weight="normal" text-anchor="middle">SCL</text>
+<text x="20" y="825" fill="#1188AA" font-size="Times New Roman" font-weight="normal" text-anchor="middle">SDA</text>
+<text x="360" y="773" fill="#1188AA" font-size="Times New Roman" font-weight="bold" text-anchor="middle">SCL→GPIO48</text>
+<text x="360" y="821" fill="#1188AA" font-size="Times New Roman" font-weight="bold" text-anchor="middle">SDA→GPIO47</text>
+<polyline points="300,690 330,690 330,470 420,470" stroke="#AAAAAA" stroke-width="1.4" fill="none" stroke-dasharray="6,4"/>
+<circle cx="300" cy="690" r="3.5" fill="#1188AA"/>
+<circle cx="420" cy="470" r="3.5" fill="#1188AA"/>
+<text x="338" y="463" fill="#999999" font-size="Times New Roman" font-weight="bold" text-anchor="middle">脚2→GPIO1（预留）</text>
+<polyline points="760,560 760,90 800,90" stroke="#CC2200" stroke-width="1.6" fill="none"/>
+<polyline points="420,500 420,130 390,130" stroke="#444444" stroke-width="1.6" fill="none"/>
+<text x="436" y="555" fill="#CC2200" font-size="Times New Roman" font-weight="bold" text-anchor="middle">5V: MB102 / USB 充电头供电入口</text>
+<polyline points="760,470 785,470 785,460 820,460" stroke="#8844BB" stroke-width="1.6" fill="none" stroke-dasharray="6,4"/>
+<circle cx="760" cy="470" r="3.5" fill="#1188AA"/>
+<text x="792" y="443" fill="#8844BB" font-size="Times New Roman" font-weight="bold" text-anchor="middle">AP 热点</text>
+<polyline points="1020,460 1045,460 1045,310 1100,310" stroke="#8844BB" stroke-width="1.6" fill="none" stroke-dasharray="6,4"/>
+<circle cx="1100" cy="310" r="3.5" fill="#1188AA"/>
+<text x="1052" y="303" fill="#8844BB" font-size="Times New Roman" font-weight="bold" text-anchor="middle">STA 接入</text>
+<polyline points="1100,520 1100,90 1060,90" stroke="#CC2200" stroke-width="1.6" fill="none"/>
+<polyline points="1100,550 1100,130 1030,130" stroke="#444444" stroke-width="1.6" fill="none"/>
+</svg></div>
+
+<h2>二、接线表（物理连线一共 10 根）</h2>
+<table>
+<tr><th>从</th><th>到</th><th>线色建议</th><th>说明</th></tr>
+<tr><td>MPU VCC</td><td>S3-CAM 3V3</td><td>红</td><td>3.3V 供电，勿接 5V</td></tr>
+<tr><td>MPU GND</td><td>S3-CAM GND</td><td>黑</td><td>共地</td></tr>
+<tr><td>MPU SCL</td><td>S3-CAM GPIO48</td><td>蓝</td><td>I2C 时钟（与板载灯共用脚，已验证共存）</td></tr>
+<tr><td>MPU SDA</td><td>S3-CAM GPIO47</td><td>蓝</td><td>I2C 数据</td></tr>
+<tr><td>MPU XDA/XCL/AD0/INT</td><td>悬空</td><td>—</td><td>AD0 悬空 = 地址 0x68</td></tr>
+<tr><td>LDR 脚1</td><td>3V3</td><td>红</td><td>第二版再接（当前固件 NO_LDR）</td></tr>
+<tr><td>LDR 脚2</td><td>S3-CAM GPIO1</td><td>灰</td><td>内部下拉 ~45k，无需电阻</td></tr>
+<tr><td>S3-CAM 5V</td><td>MB102 / USB充电头</td><td>红</td><td>面包板供电入口</td></tr>
+<tr><td>C6 USB-C</td><td>电脑或充电头</td><td>—</td><td>供电 + 调试串口 COM4</td></tr>
+<tr><td>S3 Micro-USB</td><td>电脑</td><td>—</td><td>仅烧录时接（CH343 / COM8）</td></tr>
+</table>
+
+<h2>三、无线链路（无物理连线）</h2>
+<table>
+<tr><th>项</th><th>值</th></tr>
+<tr><td>热点</td><td>S3-CAM 发出 <code>BaconESP32-CAM</code> / 密码 <code>12345678</code></td></tr>
+<tr><td>通道</td><td>TCP 8888：0x01 视频帧 / 0x02 拍照帧 / 0x03 状态包(9字节)</td></tr>
+<tr><td>保活</td><td>C6 每 1s 回 'K'；S3 8s 收不到任何字节判死重等</td></tr>
+</table>
+
+<h2>四、在嘉立创EDA 里怎么打开</h2>
+<ul>
+<li><b>标准版</b>：<code>文件 → 打开 → 打开本地文件</code>，选 <code>色盅拍照全套_原理图.json</code></li>
+<li><b>专业版</b>：<code>文件 → 导入 → 嘉立创EDA(标准版)文件</code></li>
+<li>打开后看到的是<b>模块框图</b>（矩形+文字+连线），不是带封装的元件符号。要出 PCB：<ol>
+<li>从官方<b>元件库</b>搜并放置真实符号（ESP32-S3-CAM、GY-521、光敏等）；</li>
+<li>按本图的接线表连网络；</li>
+<li>转 PCB 后自己布局布线（或找我出布局建议）。</li></ol></li>
+</ul>
+
+<div class="warn"><b>三条安全红线：</b>
+① 面包板 5V 轨必须外部供电（MB102 或 USB 充电头转杜邦），<b>勿从 C6 的 5V 脚借电</b>（S3 WiFi 峰值 ~500mA）。
+② S3 在写入底板上烧完程序，拔下插面包板后就没了 USB——上电靠 5V 轨。
+③ 若以后加热片同框，80℃ KSD9700 必须串在加热回路——那是另一条线的红线，别混接。</div>
+
+<h2>五、触发流程（已烧进 v10）</h2>
+<table>
+<tr><th>阶段</th><th>动作</th><th>C6 屏显示</th></tr>
+<tr><td>1 上电</td><td>S3 开热点 → 灯自检 → MPU 探测 → 等 C6</td><td>TEST: ARMED（就绪）</td></tr>
+<tr><td>2 触发</td><td>弹一下 MPU（震动 &gt; 0.25g）</td><td>vib 数值跳大</td></tr>
+<tr><td>3 静止</td><td>连续 1s 无震动</td><td>状态推进</td></tr>
+<tr><td>4 连拍</td><td>灯闪 3 次（每次亮 500ms 拍一张）</td><td>BURST 1/3 → 3/3</td></tr>
+<tr><td>5 传输</td><td>3 张依次推 C6</td><td>PHOTO #n 冻结 5s</td></tr>
+<tr><td>6 锁定</td><td>LOCKED，再弹 MPU 重新武装</td><td>LOCKED</td></tr>
+</table>
+
+</body>
+</html>

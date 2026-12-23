@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>骰子摄像头 · 方案对比与搭建</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#1f2733; --sub:#5b6779; --line:#e2e6ec;
+    --blue:#2563eb; --blue-bg:#eff6ff; --orange:#ea580c; --orange-bg:#fff7ed;
+    --green:#15803d; --green-bg:#f0fdf4; --red:#dc2626; --red-bg:#fef2f2;
+    --amber:#b45309; --amber-bg:#fffbeb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    line-height:1.7;font-size:15px;}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 24px 72px;}
+  header.top{background:linear-gradient(135deg,#1f2733,#31415a);color:#fff;
+    border-radius:14px;padding:26px 28px;margin-bottom:22px;}
+  header.top h1{margin:0 0 6px;font-size:24px;letter-spacing:.5px;}
+  header.top p{margin:2px 0;color:#c7d2e0;font-size:13.5px;}
+  header.top .tag{display:inline-block;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.25);border-radius:999px;
+    padding:2px 11px;font-size:12px;margin-right:6px;margin-top:8px;}
+  h2{font-size:19px;margin:34px 0 12px;padding-left:11px;border-left:4px solid var(--blue);}
+  h3{font-size:16px;margin:22px 0 8px;color:#2b3648;}
+  p{margin:8px 0;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:18px 20px;margin:14px 0;box-shadow:0 1px 2px rgba(20,30,50,.04);}
+  .concl{border-left:5px solid var(--green);background:var(--green-bg);}
+  .concl h3{margin-top:0;color:var(--green);}
+  .warn{border-left:5px solid var(--amber);background:var(--amber-bg);}
+  .danger{border-left:5px solid var(--red);background:var(--red-bg);}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px;
+    background:var(--card);border-radius:10px;overflow:hidden;}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;}
+  th{background:#eef1f5;font-weight:600;color:#2b3648;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  code{background:#eef1f5;border-radius:5px;padding:1px 6px;font-size:13px;
+    font-family:"Cascadia Code",Consolas,monospace;color:#0f4c81;}
+  .star{color:var(--orange);letter-spacing:1px;font-weight:700;}
+  ol,ul{margin:8px 0;padding-left:22px;}
+  li{margin:5px 0;}
+  .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;
+    font-weight:600;margin-right:4px;}
+  .p-rec{background:var(--green-bg);color:var(--green);border:1px solid #bbf7d0;}
+  .p-opt{background:#eef1f5;color:var(--sub);border:1px solid var(--line);}
+  .p-hard{background:var(--red-bg);color:var(--red);border:1px solid #fecaca;}
+  .legend{font-size:12.5px;color:var(--sub);}
+  .fig{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:10px;margin:14px 0;}
+  .fig svg{width:100%;height:auto;display:block;}
+  .foot{margin-top:34px;padding-top:14px;border-top:1px dashed var(--line);
+    color:var(--sub);font-size:12.5px;}
+  .kv{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13.5px;}
+  .kv b{color:#2b3648;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>骰子摄像头 · 方案对比与搭建</h1>
+  <p>依托现有 <b>ESP32-S3-CAM</b> 平台 · 显示端 = <b>ESP32-C6-LCD-1.3</b>（240×240）</p>
+  <p>建档 2026-09-16 · 归入项目四《摄像头触发拍照》目录</p>
+  <div>
+    <span class="tag">硬件基本零新增</span>
+    <span class="tag">面包板阶段</span>
+    <span class="tag">先讲逻辑再接线</span>
+  </div>
+</header>
+
+<div class="card concl">
+  <h3>结论先行</h3>
+  <p><b>推荐走「方案 A · 相机看骰子」，而且先做 A1（只出画面、不做识别）。</b></p>
+  <p>理由只有一条最硬：现有 S3-CAM 摄像头已焊死板上、推流 + C6 显示链路 09-12 已经跑通。<b>把镜头对准骰子，画面当场就上 C6 屏——今天就能验证。</b>而"骰子藏相机"那条路（方案 B）要同时解决<b>开窗、体积、续航、天线</b>四座山，我不建议一上来就啃。</p>
+  <p class="legend">要先跑通、要能立刻看到东西 → A；目的是"骰子里偷看外面"的魔术效果 → B（单独出极限方案）；只是记录每次落点 → C。</p>
+</div>
+
+<h2>一、三种形态对比</h2>
+<table>
+  <thead>
+    <tr><th style="width:16%">形态</th><th style="width:26%">怎么用</th><th style="width:20%">新增硬件</th>
+    <th style="width:10%">难度</th><th style="width:12%">见效</th><th>适合</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>A 相机看骰子</b><br><span class="pill p-rec">推荐</span></td>
+      <td>相机装在外（支架/骰杯口/骰盘上方）俯拍骰子 → 判定静止 → 补光拍照 → 显示/读点</td>
+      <td>只需一只补光 LED（其余全复用）</td>
+      <td class="star">★★</td>
+      <td>今天</td>
+      <td>快速落地、实时读点数</td>
+    </tr>
+    <tr>
+      <td><b>B 骰子里藏相机</b></td>
+      <td>微型摄像头塞进骰子内部，朝外拍（偷看对面 / 透视桌面）</td>
+      <td>微型相机 + 微型主控 + 小电池 + 骰体开镜头窗</td>
+      <td class="star">★★★★★</td>
+      <td>按周算</td>
+      <td>偷看/透视类魔术效果</td>
+    </tr>
+    <tr>
+      <td><b>C 骰子当触发源</b></td>
+      <td>沿用项目四逻辑：骰子停下不动 → 补光拍照 → 存档/回传，不做识别</td>
+      <td>无（只改判定阈值）</td>
+      <td class="star">★</td>
+      <td>立刻</td>
+      <td>记录复盘、留证</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="card warn">
+  <p><b>关于方案 B 的实话：</b>常规模具骰只有 16–20mm 见方，<b>塞不进主控 + 电池 + 摄像头</b>；且骰子是密封立方体，想拍外面就必须在某一面开"镜头窗"——而骰子是要被抓、被滚的，开孔极易露馅。加上塑料壳内天线效率极低、小电池续航只有几分钟。要做，只能上 <b>30–50mm 加大道具骰</b>，且等于重开一条工程线。<b>所以它不该是第一步。</b></p>
+</div>
+
+<h2>二、推荐方案 A：分两档推进</h2>
+<table>
+  <thead><tr><th style="width:14%">档位</th><th style="width:34%">做什么</th><th style="width:26%">难点</th><th>产出</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>A1 · 先跑通</b><br><span class="pill p-rec">今天就试</span></td>
+      <td>S3 拍骰子 → C6 实时显示画面 → <b>人眼读点</b>。本质是把现有推流链路对准骰子。</td>
+      <td>几乎没有，只需固定镜头 + 补光</td>
+      <td>C6 上看到骰子画面</td>
+    </tr>
+    <tr>
+      <td><b>A2 · 加识别</b><br><span class="pill p-opt">A1 稳了再上</span></td>
+      <td>在 A1 基础上，S3 端侧统计骰面黑/白斑点数 → 把"点数"发给 C6 显示大数字。</td>
+      <td>光照/角度敏感，识别率要调参</td>
+      <td>C6 上直接显示点数</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="card">
+  <h3>关键判断：骰子方案其实不需要光敏，也不需要重力传感器</h3>
+  <p>项目四文档里那个"<b>静止判定 vs 光敏判定</b>"的 P0 悬案，在骰子场景下可以直接拍死：</p>
+  <ul>
+    <li><b>用摄像头自己的帧差判静止</b>——连续两帧差异小于阈值、且维持 0.5 秒，即认定"骰子停了"。<b>零传感器、零额外接线。</b></li>
+    <li>光敏对"骰子停没停"没有意义，直接不接；重力/振动开关只在帧差不可靠（比如画面本身抖动）时才做备份。</li>
+  </ul>
+  <p class="legend">这一条把接线量砍掉一大半——只留一只补光灯。</p>
+</div>
+
+<h2>三、接线图（方案 A）</h2>
+<div class="fig">
+<svg viewBox="0 0 980 470" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Microsoft YaHei,sans-serif">
+  <defs>
+    <marker id="arw" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <!-- WiFi link (top, over the boards) -->
+  <polyline points="165,120 165,78 850,78 850,120" fill="none" stroke="#2563eb"
+            stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arw)"/>
+  <rect x="360" y="60" width="300" height="30" rx="6" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="510" y="80" text-anchor="middle" font-size="13" fill="#2563eb" font-weight="600">
+    WiFi 热点 BaconESP32-CAM · TCP 8888 · 原始帧
+  </text>
+
+  <!-- S3 board -->
+  <rect x="50" y="120" width="230" height="250" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="1.6"/>
+  <text x="165" y="152" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2733">ESP32-S3-CAM</text>
+  <text x="165" y="174" text-anchor="middle" font-size="12" fill="#5b6779">摄像头已焊死板载</text>
+  <text x="165" y="192" text-anchor="middle" font-size="12" fill="#5b6779">MicroPython · COM5</text>
+  <rect x="80" y="210" width="150" height="120" rx="8" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="155" y="258" text-anchor="middle" font-size="12.5" fill="#334155">板载</text>
+  <text x="155" y="278" text-anchor="middle" font-size="12.5" fill="#334155">OV 摄像头</text>
+  <text x="155" y="300" text-anchor="middle" font-size="11" fill="#64748b">240×240 · ~12fps</text>
+  <!-- pins right edge -->
+  <text x="292" y="222" font-size="12.5" fill="#0f766e" font-weight="600">GPIO14</text>
+  <text x="292" y="272" font-size="12.5" fill="#94a3b8">GPIO2(可选)</text>
+  <text x="292" y="322" font-size="12.5" fill="#475569">GND</text>
+
+  <!-- LED block -->
+  <rect x="470" y="170" width="215" height="118" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6"/>
+  <text x="577" y="195" text-anchor="middle" font-size="14" font-weight="700" fill="#c2410c">补光灯 LED</text>
+  <text x="577" y="220" text-anchor="middle" font-size="12.5" fill="#7c2d12">GPIO14 → 220Ω → LED +</text>
+  <text x="577" y="240" text-anchor="middle" font-size="12.5" fill="#7c2d12">LED − → GND</text>
+  <text x="577" y="266" text-anchor="middle" font-size="11.5" fill="#b45309">功率大 → 换 MOSFET 驱动</text>
+  <text x="577" y="283" text-anchor="middle" font-size="11" fill="#a16207">短脉冲点亮，别长烤</text>
+
+  <!-- vibration switch (optional, dashed) -->
+  <rect x="470" y="312" width="215" height="86" rx="10" fill="#fbfdff" stroke="#94a3b8" stroke-dasharray="6 4"/>
+  <text x="577" y="338" text-anchor="middle" font-size="13" font-weight="600" fill="#64748b">震动开关 SW-420（可选）</text>
+  <text x="577" y="360" text-anchor="middle" font-size="12" fill="#94a3b8">GPIO2 ← 数字量</text>
+  <text x="577" y="380" text-anchor="middle" font-size="11" fill="#94a3b8">仅"帧差不可靠"时才用</text>
+
+  <!-- C6 board -->
+  <rect x="750" y="120" width="200" height="250" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="850" y="152" text-anchor="middle" font-size="15" font-weight="700" fill="#1e40af">ESP32-C6-LCD</text>
+  <text x="850" y="174" text-anchor="middle" font-size="12" fill="#475569">1.3" 240×240 屏</text>
+  <rect x="790" y="200" width="120" height="110" rx="8" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="850" y="250" text-anchor="middle" font-size="12.5" fill="#1e40af">ST7789 屏</text>
+  <text x="850" y="272" text-anchor="middle" font-size="11" fill="#475569">接收端显示</text>
+  <text x="850" y="330" text-anchor="middle" font-size="11.5" fill="#64748b">独立 USB 供电</text>
+
+  <!-- wires -->
+  <polyline points="285,215 400,215 400,215 465,215" fill="none" stroke="#ea580c" stroke-width="2"/>
+  <text x="352" y="207" text-anchor="middle" font-size="11.5" fill="#c2410c">GPIO14</text>
+
+  <polyline points="285,266 380,266 380,355 465,355" fill="none" stroke="#94a3b8"
+            stroke-width="1.6" stroke-dasharray="5 4"/>
+
+  <!-- ground rail -->
+  <line x1="300" y1="420" x2="690" y2="420" stroke="#475569" stroke-width="2.5"/>
+  <text x="700" y="425" font-size="12" fill="#475569" font-weight="600">GND 公共地</text>
+  <polyline points="285,315 300,315 300,420" fill="none" stroke="#475569" stroke-width="1.8"/>
+  <line x1="577" y1="288" x2="577" y2="420" stroke="#475569" stroke-width="1.6"/>
+  <line x1="577" y1="398" x2="577" y2="420" stroke="#475569" stroke-width="1.6"/>
+
+  <!-- power note -->
+  <rect x="60" y="400" width="180" height="34" rx="8" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="150" y="422" text-anchor="middle" font-size="12.5" fill="#15803d">5V USB 供电</text>
+</svg>
+</div>
+<p class="legend">⚠ 引脚红线：<b>GPIO4 / GPIO5</b> 已被摄像头 SCCB 占用；<b>GPIO35/36/37</b> 是 PSRAM（OCT 版），别碰。补光与控制脚走 <b>GPIO14</b>（备用 GPIO2）。</p>
+
+<h3>接线表</h3>
+<table>
+  <thead><tr><th style="width:22%">S3-CAM 引脚</th><th style="width:30%">接到</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>GPIO14</code></td><td>220Ω 电阻 → LED 正极</td><td>补光控制脚，程序拉高点亮</td></tr>
+    <tr><td><code>GND</code></td><td>LED 负极 / 公共地</td><td>所有模块共地</td></tr>
+    <tr><td><code>GPIO2</code>（可选）</td><td>SW-420 震动开关输出</td><td>只用帧差就不接</td></tr>
+    <tr><td>摄像头</td><td>板载，已焊死</td><td><b>不要拆、不要飞线</b></td></tr>
+    <tr><td>C6-LCD</td><td>独立供电，WiFi 收帧</td><td>显示端，链路已跑通</td></tr>
+  </tbody>
+</table>
+
+<h2>四、搭建步骤（面包板，一个一个来）</h2>
+<p>沿用你定的节奏：<b>先单路验证，再集成，别焊死。</b></p>
+<ol>
+  <li><b>确认老链路还在</b>：S3 上电，跑 <code>s3cam_streamer.py</code>（COM5），确认热点 <code>BaconESP32-CAM</code> 和 TCP 8888 推流正常。</li>
+  <li><b>单测补光</b>：面包板接 GPIO14 → 220Ω → LED → GND，写个"拉高/拉低"小脚本，确认亮灭。← 只验这一件事</li>
+  <li><b>对准骰子出画面</b>：把 S3 镜头固定俯拍骰子，C6 跑 <code>esp32c6_cam_viewer.py</code>，屏幕上看到骰子。<b>到此 A1 达成，可以先给人看效果。</b></li>
+  <li><b>加帧差静止判定</b>：连续帧差异 &lt; 阈值，且持续 0.5 秒 → 触发。</li>
+  <li><b>串成完整链路</b>：静止 → 补光 0.5s → 拍照 → 显示 → 灯灭 → 回待机。</li>
+  <li><b>A2 识别点数</b>（可后置）：S3 端侧统计骰面黑/白斑点数 → 发 C6 显示大数字。</li>
+  <li><b>上转接板 + 做支架/骰盘</b>，固定相机角度后实测。</li>
+</ol>
+
+<h2>五、风险与取舍</h2>
+<table>
+  <thead><tr><th style="width:22%">风险点</th><th>说明与对策</th></tr></thead>
+  <tbody>
+    <tr><td><b>识别率</b></td><td>白底黑点骰最好认；彩色底/花纹骰极难。<b>对策：先 A1 人眼读，识别稳了再上 A2。</b></td></tr>
+    <tr><td><b>光照阴影</b></td><td>单灯会在骰子旁留硬阴影，干扰识别。<b>对策：俯拍改环形光，或左右双灯对称补。</b></td></tr>
+    <tr><td><b>补光灯发热</b></td><td>桌上/框内是纸木油墨，LED 别大功率长亮。<b>对策：短脉冲点亮（拍照前后各 0.5s）。</b></td></tr>
+    <tr><td><b>方案 B 硬伤</b></td><td>骰子 &lt;20mm 塞不下主控+电池+相机；开窗露馅；壳内天线差、续航短。<b>要做只能上 30–50mm 大骰。</b></td></tr>
+    <tr><td><b>用电安全</b></td><td>本方案无加热回路；若加锂电池，必须带保护板，别裸接。</td></tr>
+  </tbody>
+</table>
+
+<h2>六、等你拍板的四件事</h2>
+<table>
+  <thead><tr><th style="width:6%">#</th><th style="width:30%">问题</th><th>我的建议</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>形态选 A / B / C？</td><td><b>A</b>（先 A1 跑通）</td></tr>
+    <tr><td>2</td><td>要不要自动识别点数？</td><td>先不要 → 先 A1；A1 满意再上 A2</td></tr>
+    <tr><td>3</td><td>骰子样式和尺寸？</td><td>优先白底黑点常规骰（识别最友好）</td></tr>
+    <tr><td>4</td><td>触发用帧差还是震动开关？</td><td><b>帧差</b>（零接线）</td></tr>
+  </tbody>
+</table>
+
+<div class="foot">
+  骰子摄像头方案 · 2026-09-16 建档 · 归入 <code>F:\WorkBuddy\项目\04_摄像头触发拍照\</code><br>
+  依托项目四《摄像头+重力+光敏 自动拍照》已有平台；硬件状态以该目录 README.md 为准。
+</div>
+
+</div>
+</body>
+</html>

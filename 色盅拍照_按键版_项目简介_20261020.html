@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅自动拍照 · 按键版 项目简介</title>
+<style>
+  :root{
+    --ink:#1a1d21; --ink2:#4a5158; --ink3:#8b939b;
+    --line:#e3e6ea; --bg:#ffffff; --soft:#f7f8fa;
+    --blue:#1668dc; --bluebg:#eef4ff;
+    --green:#1a7f45; --greenbg:#edf9f1;
+    --amber:#a86a00; --amberbg:#fff8e6;
+    --red:#c0392b; --redbg:#fdf0ee;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:56px 40px 72px; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:860px; margin:0 auto}
+
+  .kicker{font-size:12.5px; letter-spacing:.14em; color:var(--ink3); text-transform:uppercase; margin-bottom:10px}
+  h1{font-size:31px; line-height:1.3; margin:0 0 14px; font-weight:700; letter-spacing:-.01em}
+  .lede{font-size:17px; color:var(--ink2); line-height:1.8; margin:0 0 8px}
+  .meta{font-size:13px; color:var(--ink3); margin-top:16px; padding-bottom:26px; border-bottom:2px solid var(--ink)}
+
+  h2{font-size:19px; margin:44px 0 18px; font-weight:700; display:flex; align-items:center; gap:10px}
+  h2 .n{display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:6px;
+        background:var(--ink); color:#fff; font-size:13px; font-weight:600; flex:none}
+
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  .card{border:1px solid var(--line); border-radius:10px; padding:20px 22px; background:var(--soft)}
+  .card h3{margin:0 0 4px; font-size:15.5px; font-weight:700}
+  .card .role{font-size:12.5px; color:var(--ink3); margin-bottom:14px}
+  .card ul{margin:0; padding-left:0; list-style:none}
+  .card li{padding:5px 0 5px 16px; position:relative; font-size:14.5px; border-bottom:1px dashed var(--line)}
+  .card li:last-child{border-bottom:none}
+  .card li::before{content:""; position:absolute; left:2px; top:14px; width:5px; height:5px; border-radius:50%; background:var(--ink3)}
+  .card li b{font-weight:600}
+  .tbd{color:var(--amber); font-size:12.5px; border:1px solid #f0d9a0; background:var(--amberbg); border-radius:4px; padding:1px 6px; margin-left:6px}
+
+  /* 时序 */
+  .timeline{margin:6px 0 0; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+  .tlrow{display:grid; grid-template-columns:104px 1fr; border-bottom:1px solid var(--line)}
+  .tlrow:last-child{border-bottom:none}
+  .tlrow .t{background:var(--soft); padding:12px 14px; font-size:13px; color:var(--ink2);
+             font-variant-numeric:tabular-nums; border-right:1px solid var(--line)}
+  .tlrow .d{padding:12px 16px; font-size:14.5px}
+  .bar{display:flex; height:34px; border-radius:6px; overflow:hidden; margin:10px 0 4px; font-size:11.5px; color:#fff}
+  .bar .seg{display:flex; align-items:center; justify-content:center; white-space:nowrap; overflow:hidden}
+  .s1{flex:0 0 62%; background:#c8cfd6; color:#41474d}
+  .s2{flex:0 0 16%; background:#e0b04a}
+  .s3{flex:0 0 8%; background:var(--blue)}
+  .s4{flex:1 1 auto; background:var(--green)}
+  .barlabel{display:flex; justify-content:space-between; font-size:12px; color:var(--ink3); margin-bottom:22px}
+
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{font-weight:600; color:var(--ink2); background:var(--soft); font-size:13px}
+  td code,code{font-family:ui-monospace,Consolas,monospace; font-size:13px; background:#f2f4f7;
+                padding:1.5px 6px; border-radius:4px; color:#20303f}
+
+  .state{list-style:none; padding:0; margin:0}
+  .state li{padding:9px 0 9px 30px; position:relative; border-bottom:1px solid var(--line); font-size:14.5px}
+  .state li:last-child{border-bottom:none}
+  .state li::before{position:absolute; left:0; top:9px; font-size:14px}
+  .ok::before{content:"✓"; color:var(--green); font-weight:700}
+  .no::before{content:"×"; color:var(--red); font-weight:700}
+
+  .risk{counter-reset:r; list-style:none; padding:0; margin:0}
+  .risk li{counter-increment:r; position:relative; padding:14px 18px 14px 48px; border:1px solid var(--line);
+           border-radius:9px; margin-bottom:10px; font-size:14.5px; line-height:1.7}
+  .risk li::before{content:counter(r); position:absolute; left:16px; top:13px; width:21px; height:21px;
+                   border-radius:50%; background:var(--ink); color:#fff; font-size:12px; font-weight:600;
+                   display:flex; align-items:center; justify-content:center}
+  .risk li.p0{border-color:#f2c4bd; background:var(--redbg)}
+  .risk li.p0::before{background:var(--red)}
+  .risk li.p1{border-color:#f0d9a0; background:var(--amberbg)}
+  .risk li.p1::before{background:var(--amber)}
+  .risk b{display:block; margin-bottom:2px; font-size:15px}
+  .risk span{color:var(--ink2)}
+
+  .files{font-size:14px; border-left:3px solid var(--line); padding-left:18px}
+  .files div{padding:4px 0}
+  .files .p{font-family:ui-monospace,Consolas,monospace; font-size:13px; color:var(--blue)}
+
+  .foot{margin-top:48px; padding-top:20px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink3)}
+
+  @media print{
+    body{padding:0; font-size:11.5pt}
+    h2{margin-top:28px}
+    .card,.risk li{break-inside:avoid}
+  }
+  @media (max-width:680px){
+    body{padding:32px 20px}
+    .two{grid-template-columns:1fr}
+    h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">项目简介 · 按键版</div>
+  <h1>色盅自动拍照 · 按键控制版</h1>
+  <p class="lede">
+    色盅里放一套拍摄模块，魔术师手上拿一块小屏。<b>按下小屏上的按键，盅内自动补光拍一张，照片立刻回到手上这块屏</b>。
+    不需要光敏、不需要姿态传感器，触发完全由人控制。
+  </p>
+  <div class="meta">2026-10-20 · 固件 v16 · 已在实物上跑通</div>
+
+  <h2><span class="n">1</span>硬件构成</h2>
+  <div class="two">
+    <div class="card">
+      <h3>盅内 · 拍摄端</h3>
+      <div class="role">负责补光、拍照、把图发出去</div>
+      <ul>
+        <li><b>ESP32-CAM</b>（OV2640 摄像头 + 板载白色补光灯）</li>
+        <li><b>MB 底板</b>（带 USB 转串口，用于烧录）</li>
+        <li><b>电池</b><span class="tbd">待定</span></li>
+        <li><b>电源开关</b><span class="tbd">待定</span></li>
+        <li><b>充电口</b><span class="tbd">待定</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>手上 · 接收端</h3>
+      <div class="role">负责下达拍照指令、显示照片</div>
+      <ul>
+        <li><b>ESP32-C6-LCD-1.3</b>（1.3 寸 240×240 屏）</li>
+        <li><b>板载 BOOT 键</b>＝拍照键（GPIO9）</li>
+        <li>自带 USB 供电接口</li>
+        <li>独立小巧，可单手持握</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2><span class="n">2</span>一次拍照的完整过程</h2>
+  <div class="bar">
+    <div class="seg s1">① 延时等待 2.0 秒</div>
+    <div class="seg s2">② 补光 0.5s</div>
+    <div class="seg s3">③ 拍</div>
+    <div class="seg s4">④ 传图</div>
+  </div>
+  <div class="barlabel"><span>按下 BOOT 键（0 秒）</span><span>照片上屏（约 3 秒）</span></div>
+
+  <div class="timeline">
+    <div class="tlrow"><div class="t">0.0 s</div><div class="d">按下手上小屏的 BOOT 键，屏通过 WiFi 向盅内发一条拍照指令</div></div>
+    <div class="tlrow"><div class="t">0.0–2.0 s</div><div class="d"><b>什么都不做，灯全灭</b> —— 留给魔术师把手收回、把盅摆正</div></div>
+    <div class="tlrow"><div class="t">2.0 s</div><div class="d">盅内白色补光灯点亮，让摄像头适应当前亮度</div></div>
+    <div class="tlrow"><div class="t">2.5 s</div><div class="d">快门，补光灯熄灭（单次触发拍 1 张）</div></div>
+    <div class="tlrow"><div class="t">≈2.8 s</div><div class="d">240×240 图像传回手上小屏并显示出来</div></div>
+  </div>
+
+  <h2><span class="n">3</span>技术参数</h2>
+  <table>
+    <tr><th style="width:38%">项目</th><th>当前设定</th></tr>
+    <tr><td>触发方式</td><td>按键（板上 BOOT 键，低电平有效，40 ms 去抖）</td></tr>
+    <tr><td>触发延时</td><td><code>TRIGGER_DELAY_MS = 2000</code>（按下到快门之间）</td></tr>
+    <tr><td>补光灯时长</td><td><code>FLASH_LEAD_MS = 500</code>（等待自动曝光收敛）</td></tr>
+    <tr><td>每次触发张数</td><td><code>SHOTS_PER_TRIGGER = 1</code></td></tr>
+    <tr><td>图像规格</td><td>240×240 RGB565，每帧 115,200 字节</td></tr>
+    <tr><td>通信方式</td><td>拍摄端开 WiFi 热点，接收端作为客户端接入；TCP 8888 传图与指令，UDP 8889 为备用触发通道</td></tr>
+    <tr><td>指令</td><td><code>F</code> = 开补光灯拍照（默认）；<code>P</code> = 不补光直拍</td></tr>
+    <tr><td>状态回报</td><td>9 字节状态包，每 500 ms 一次</td></tr>
+    <tr><td>断线策略</td><td>接收端 12 秒无数据即重连；拍摄端不依赖接收端，没连也能照常拍</td></tr>
+  </table>
+
+  <h2><span class="n">4</span>当前进度</h2>
+  <ul class="state">
+    <li class="ok"><b>按键触发拍照已跑通</b>：实物连续 3 次触发，每次均成功取图并回传，单次拍照耗时约 1.0 秒</li>
+    <li class="ok"><b>2 秒延时已生效</b>：按下后严格等 2 秒才按快门</li>
+    <li class="ok"><b>已彻底摆脱传感器</b>：不再依赖光敏与姿态传感器，两者不接也不影响工作</li>
+    <li class="ok"><b>接收端未连接时不会卡死</b>：旧版一旦信号端断开就停摆，新版照常待命</li>
+    <li class="ok"><b>批量烧录工具已就绪</b>：插多块板可一次全烧，烧前自动备份旧固件</li>
+    <li class="no"><b>尚未产品化</b>：供电、外壳、按键引出、配对机制都还没定</li>
+  </ul>
+
+  <h2><span class="n">5</span>落地前必须解决的问题</h2>
+  <p style="color:var(--ink2); margin-top:-6px; margin-bottom:16px; font-size:14px">
+    按「会不会挡出货」排序。前两条不解决，这套东西只能停在实验台上。
+  </p>
+  <ol class="risk">
+    <li class="p0"><b>多套同时在场会串台</b>
+      <span>目前所有拍摄端都叫同一个网络名，接收端也固定连同一个地址。两台以上同时开机，A 盅的照片会跑到 B 的屏上。必须让每台设备有自己的唯一标识，并建立"这台屏只配这个盅"的绑定关系。</span></li>
+    <li class="p0"><b>屏端程序目前无法更新</b>
+      <span>屏端程序在等待数据时是阻塞的，此时处理器不响应串口输入，导致连调试通道都进不去（实测四种办法均失败）。这意味着屏端任何修改都推不进去 —— 包括上一条的配对改造。必须先解决屏端可刷写，否则出厂后无维护手段。</span></li>
+    <li class="p1"><b>开机后约 8–10 秒才能拍第一张</b>
+      <span>拍摄端启动约 3–4 秒，接收端连网再加 3–5 秒。若要求"开机即用"，这个空窗需要压缩或给出等待提示。</span></li>
+    <li class="p1"><b>BOOT 键同时是启动模式选择脚</b>
+      <span>上电瞬间若该键被按住，设备会进入烧录模式而不启动，表现为"这台不通电"。外壳按键必须保证可靠回弹与足够间隙，否则会凭空多出一批"坏机"。</span></li>
+    <li class="p1"><b>2 秒延时期间没有任何反馈</b>
+      <span>按下后两秒毫无动静，使用者会怀疑没按到而重复按，重复指令会被丢弃。延时期间应给出明确提示（倒计时、呼吸灯等）。</span></li>
+    <li><b>照片只显示、不留存</b>
+      <span>表演结束后无法复盘或举证。需要增加本地存储或手机端查看。</span></li>
+    <li><b>供电与散热待验证</b>
+      <span>拍摄瞬间电流较大，补光灯点亮时更高；盅内空间封闭，散热条件差。电池选型与压降需要实测。</span></li>
+    <li><b>近距成像质量待验证</b>
+      <span>摄像头在盅内距骰子很近，默认镜头可能对不到焦；240×240 分辨率下骰子点数是否清晰可辨，需要实拍确认。</span></li>
+  </ol>
+
+  <h2><span class="n">6</span>相关文件</h2>
+  <div class="files">
+    <div><span class="p">esp32cam_v16.py</span> —— 盅内拍摄端固件（当前版本）</div>
+    <div><span class="p">main_v15_bak.py</span> —— 板载上一版固件备份（回退用）</div>
+    <div><span class="p">_flash_batch.py</span> —— 批量烧录工具（支持多板一次烧录）</div>
+    <div><span class="p">_raw_upload.py</span> —— 单块烧录底层工具</div>
+    <div style="margin-top:10px; color:var(--ink3); font-size:13px">以上文件均位于 <span class="p">F:\WorkBuddy\项目\04_摄像头触发拍照\</span></div>
+  </div>
+
+  <div class="foot">
+    本文档基于 2026-10-20 实物调试过程整理。文中"当前设定"均为板载实测值，非设计值。
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>面包板接线方案 · 摄像头+重力+光敏（项目四）</title>
+<style>
+  :root{
+    --bg:#f6f7f9;--card:#fff;--ink:#1f2733;--sub:#5b6779;--line:#e2e6ec;
+    --blue:#2563eb;--blue-bg:#eff6ff;--orange:#ea580c;--orange-bg:#fff7ed;
+    --green:#15803d;--green-bg:#f0fdf4;--red:#dc2626;--red-bg:#fef2f2;
+    --amber:#b45309;--amber-bg:#fffbeb;--rose:#e11d48;--rose-bg:#fff1f2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.7;font-size:15px;}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 24px 72px;}
+  header.top{background:linear-gradient(135deg,#1f2733,#31415a);color:#fff;
+    border-radius:14px;padding:26px 28px;margin-bottom:22px;}
+  header.top h1{margin:0 0 6px;font-size:23px;}
+  header.top p{margin:2px 0;color:#c7d2e0;font-size:13.5px;}
+  h2{font-size:19px;margin:34px 0 12px;padding-left:11px;border-left:4px solid var(--blue);}
+  h3{font-size:16px;margin:20px 0 8px;color:#2b3648;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:18px 20px;margin:14px 0;box-shadow:0 1px 2px rgba(20,30,50,.04);}
+  .danger{border-left:5px solid var(--red);background:var(--red-bg);}
+  .warn{border-left:5px solid var(--amber);background:var(--amber-bg);}
+  .ok{border-left:5px solid var(--green);background:var(--green-bg);}
+  .danger h3{color:var(--red);margin-top:0;}
+  .warn h3{color:var(--amber);margin-top:0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px;
+    background:var(--card);border-radius:10px;overflow:hidden;}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;}
+  th{background:#eef1f5;font-weight:600;color:#2b3648;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  code{background:#eef1f5;border-radius:5px;padding:1px 6px;font-size:13px;
+    font-family:"Cascadia Code",Consolas,monospace;color:#0f4c81;}
+  ol,ul{margin:8px 0;padding-left:22px;} li{margin:5px 0;}
+  .fig{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:14px 0;}
+  .fig svg{width:100%;height:auto;display:block;}
+  .legend{font-size:12.5px;color:var(--sub);}
+  .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;margin-right:4px;}
+  .p-red{background:var(--red-bg);color:var(--red);border:1px solid #fecaca;}
+  .p-blue{background:var(--blue-bg);color:var(--blue);border:1px solid #bfdbfe;}
+  .p-green{background:var(--green-bg);color:var(--green);border:1px solid #bbf7d0;}
+  .foot{margin-top:34px;padding-top:14px;border-top:1px dashed var(--line);color:var(--sub);font-size:12.5px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>面包板接线方案 · 摄像头 + 重力 + 光敏</h1>
+  <p>按你图上实物（ESP32-CAM + MPU-6050 + HW-269 + 光敏电阻）出的接线</p>
+  <p>归属：项目四《摄像头触发拍照》 · 2026-09-16</p>
+</header>
+
+<h2>〇、我在图上认到的四样东西</h2>
+<table>
+  <thead><tr><th style="width:20%">实物</th><th style="width:24%">是什么</th><th>在项目里的角色</th></tr></thead>
+  <tbody>
+    <tr><td><b>黑色大板</b>（丝印 ESP32-CAM）</td><td>ESP32 摄像头板，摄像头板载</td><td>主控 + 拍照</td></tr>
+    <tr><td><b>蓝色小板</b>（MPU-6050）</td><td>6 轴陀螺仪/加速度计，I2C，地址 <code>0x68</code></td><td>重力 / 运动判定</td></tr>
+    <tr><td><b>红色圆板</b>（HW-269）</td><td><b>3W 大功率白光 LED 模块</b>（2835 灯珠，3 脚 G/VCC/S）</td><td><span class="pill p-red">就是补光灯</span></td></tr>
+    <tr><td><b>右侧小圆片</b></td><td>光敏电阻 LDR（2 脚）</td><td>光敏判定</td></tr>
+  </tbody>
+</table>
+
+<div class="card danger">
+  <h3>⚠ 开工前唯一必须确认的一件事：板子型号</h3>
+  <p>板型已确认：<b>ESP32-S3-CAM</b>（AI-Thinker 兼容版，40 针）。本文接线按 GPIO 号给出，<b>照板上丝印找，不要照"第几针"找</b>。摄像头实测脚 <code>D0..D7=11,9,8,10,12,18,17,16</code>，与官方资料一致。</p>
+  <p><b>这两种板的引脚体系完全不同</b>（经典 ESP32-CAM 根本不存在 GPIO8~11；而且它的 ADC1 全部被摄像头吃掉，光敏没法读模拟量）。<b>下面这套表是按 README 的 S3-CAM 出的。</b></p>
+  <p>👉 你瞄一眼板上芯片丝印：<b><code>ESP32-S3</code></b> → 下面的表直接用；<b><code>ESP32-D0WD</code></b>（经典版）→ 说一声，我立刻换一版引脚表，别硬接。</p>
+</div>
+
+<h2>一、三条硬规矩（先看这个，再看接线）</h2>
+<div class="card danger">
+  <h3>规矩 1 · HW-269 是 3W 灯，绝不能拿 GPIO 直接怼 S 脚</h3>
+  <p>3W 白光 LED 在 5V 下电流约 <b>600mA</b>；而 ESP32 一个 GPIO 只能给 <b>20~40mA</b>。要是这个模块的 S 脚其实是"直连 LED 正极"（廉价模块常这么干），<b>GPIO 一拉高就当场烧引脚、烧板子</b>。</p>
+  <p><b>处理：</b>上电前先做下面"第五节"的万用表测试；确认是逻辑输入后，S 脚与 GPIO 之间<b>再串一只 1kΩ 保护电阻</b>兜底。不确定就一律走 MOSFET（你手里有 IRLZ44N）。</p>
+</div>
+<div class="card danger">
+  <h3>规矩 2 · 补光灯独立供电，只和主板共地</h3>
+  <p>600mA 别从 ESP32-CAM 的 5V 脚抠——板载走线和 LDO 扛不住，会掉压、重启、甚至烧稳压。做法：<b>补光灯的 VCC 走独立 5V（充电宝/独立 5V 电源都行），GND 必须和主板共地。</b></p>
+</div>
+<div class="card warn">
+  <h3>规矩 3 · 引脚红线（S3 版）</h3>
+  <ul>
+    <li><code>GPIO4 / GPIO5</code> 被摄像头 SCCB 占用（本方案让 MPU-6050 与它<b>共用这条 I2C 总线</b>，地址不冲突）。</li>
+    <li><code>GPIO35 / 36 / 37</code> 是 PSRAM（OCT 版板子），<b>别碰</b>。</li>
+    <li>补光控制脚用 <code>GPIO14</code>；光敏走 <code>GPIO1</code>（ADC1）。</li>
+  </ul>
+</div>
+
+<h2>二、接线图</h2>
+<div class="fig">
+<svg viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg"
+     font-family="-apple-system,Microsoft YaHei,sans-serif">
+  <!-- MPU-6050 -->
+  <rect x="385" y="34" width="230" height="120" rx="10" fill="#eef4ff" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="500" y="62" text-anchor="middle" font-size="15" font-weight="700" fill="#1e3a8a">MPU-6050</text>
+  <text x="500" y="84" text-anchor="middle" font-size="12" fill="#475569">6轴 · 重力/运动</text>
+  <text x="500" y="102" text-anchor="middle" font-size="12" fill="#475569">I2C 地址 0x68</text>
+  <text x="500" y="126" text-anchor="middle" font-size="11.5" fill="#64748b">VCC · GND · SDA · SCL</text>
+
+  <!-- S3 board -->
+  <rect x="340" y="215" width="320" height="190" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="1.7"/>
+  <text x="500" y="250" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2733">ESP32 摄像头板</text>
+  <text x="500" y="272" text-anchor="middle" font-size="12" fill="#5b6779">摄像头板载 · COM5</text>
+  <rect x="430" y="292" width="140" height="80" rx="8" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="500" y="326" text-anchor="middle" font-size="12" fill="#334155">板载摄像头</text>
+  <text x="500" y="346" text-anchor="middle" font-size="11" fill="#64748b">240×240</text>
+  <!-- top pins -->
+  <text x="420" y="208" text-anchor="middle" font-size="11.5" fill="#2563eb" font-weight="600">GPIO4</text>
+  <text x="470" y="208" text-anchor="middle" font-size="11.5" fill="#2563eb" font-weight="600">GPIO5</text>
+  <text x="520" y="208" text-anchor="middle" font-size="11.5" fill="#ea580c" font-weight="600">3V3</text>
+  <text x="570" y="208" text-anchor="middle" font-size="11.5" fill="#334155" font-weight="600">GND</text>
+  <!-- bottom pins -->
+  <text x="420" y="424" text-anchor="middle" font-size="11.5" fill="#dc2626" font-weight="600">5V</text>
+  <text x="500" y="424" text-anchor="middle" font-size="11.5" fill="#334155" font-weight="600">GND</text>
+  <!-- side pins -->
+  <text x="332" y="288" text-anchor="end" font-size="12" fill="#e11d48" font-weight="600">GPIO14</text>
+  <text x="668" y="288" text-anchor="start" font-size="12" fill="#16a34a" font-weight="600">GPIO1</text>
+
+  <!-- wires MPU -> S3 -->
+  <line x1="420" y1="154" x2="420" y2="215" stroke="#2563eb" stroke-width="2"/>
+  <line x1="470" y1="154" x2="470" y2="215" stroke="#2563eb" stroke-width="2"/>
+  <line x1="520" y1="154" x2="520" y2="215" stroke="#ea580c" stroke-width="2"/>
+  <line x1="570" y1="154" x2="570" y2="215" stroke="#334155" stroke-width="2"/>
+  <text x="500" y="188" text-anchor="middle" font-size="11" fill="#2563eb">SDA/SCL 走 I2C</text>
+
+  <!-- HW-269 -->
+  <rect x="28" y="215" width="252" height="160" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.6"/>
+  <text x="154" y="244" text-anchor="middle" font-size="15" font-weight="700" fill="#be123c">HW-269</text>
+  <text x="154" y="266" text-anchor="middle" font-size="12" fill="#7f1d1d">3W 白光 LED 模块</text>
+  <text x="154" y="288" text-anchor="middle" font-size="12" fill="#7f1d1d">脚：G / VCC / S</text>
+  <text x="154" y="316" text-anchor="middle" font-size="11.5" fill="#b91c1c" font-weight="600">VCC → 独立 5V</text>
+  <text x="154" y="336" text-anchor="middle" font-size="11.5" fill="#b91c1c" font-weight="600">S → GPIO14（串 1kΩ）</text>
+  <text x="154" y="360" text-anchor="middle" font-size="11" fill="#a16207">⚠ 别用 GPIO 直驱 600mA</text>
+
+  <!-- LDR -->
+  <rect x="722" y="215" width="248" height="160" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="846" y="244" text-anchor="middle" font-size="15" font-weight="700" fill="#15803d">光敏电阻 LDR</text>
+  <text x="846" y="268" text-anchor="middle" font-size="12" fill="#166534">2 脚元件 · 不分左右</text>
+  <text x="846" y="296" text-anchor="middle" font-size="11.5" fill="#166534">脚 1 → 3V3</text>
+  <text x="846" y="316" text-anchor="middle" font-size="11.5" fill="#166534">脚 2 → 节点 → GPIO1</text>
+  <text x="846" y="336" text-anchor="middle" font-size="11.5" fill="#166534">10kΩ：节点 → GND</text>
+
+  <!-- LED <-> S3 -->
+  <line x1="280" y1="290" x2="340" y2="290" stroke="#e11d48" stroke-width="2"/>
+  <line x1="660" y1="290" x2="722" y2="290" stroke="#16a34a" stroke-width="2"/>
+
+  <!-- rails -->
+  <line x1="30" y1="470" x2="970" y2="470" stroke="#ea580c" stroke-width="3"/>
+  <text x="984" y="474" font-size="11.5" fill="#ea580c" font-weight="600" text-anchor="end">3V3</text>
+  <line x1="30" y1="512" x2="970" y2="512" stroke="#dc2626" stroke-width="3"/>
+  <text x="984" y="516" font-size="11.5" fill="#dc2626" font-weight="600" text-anchor="end">5V 独立轨</text>
+  <line x1="30" y1="554" x2="970" y2="554" stroke="#334155" stroke-width="3"/>
+  <text x="984" y="558" font-size="11.5" fill="#334155" font-weight="600" text-anchor="end">GND 公共地</text>
+
+  <!-- connections to rails -->
+  <line x1="500" y1="405" x2="500" y2="554" stroke="#334155" stroke-width="1.8"/>
+  <line x1="154" y1="375" x2="154" y2="512" stroke="#dc2626" stroke-width="1.8"/>
+  <line x1="200" y1="375" x2="200" y2="554" stroke="#334155" stroke-width="1.8"/>
+  <line x1="846" y1="375" x2="846" y2="470" stroke="#ea580c" stroke-width="1.8"/>
+  <line x1="890" y1="375" x2="890" y2="554" stroke="#334155" stroke-width="1.8"/>
+
+  <text x="500" y="440" text-anchor="middle" font-size="11" fill="#64748b">板子 5V 由 USB 供电</text>
+</svg>
+</div>
+<p class="legend">虚线不必照着走线，<b>照着"谁接谁"接就行</b>；具体脚位以下面表格为准。</p>
+
+<h2>三、接线表（按 S3 版）</h2>
+<table>
+  <thead><tr><th style="width:18%">器件</th><th style="width:16%">引脚</th><th style="width:24%">接到</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="5"><b>MPU-6050</b></td><td>VCC</td><td>板子 3V3</td><td>接 3V3 不接 5V，免得 I2C 被上拉到 5V</td></tr>
+    <tr><td>GND</td><td>板子 GND</td><td>共地</td></tr>
+    <tr><td>SDA</td><td><code>GPIO4</code></td><td>与摄像头 SCCB 共总线（地址 0x68 不冲突）</td></tr>
+    <tr><td>SCL</td><td><code>GPIO5</code></td><td>同上</td></tr>
+    <tr><td>AD0</td><td>GND</td><td>决定地址 = <code>0x68</code></td></tr>
+
+    <tr><td rowspan="3"><b>HW-269</b><br>补光灯</td><td>VCC</td><td><b>独立 5V 轨</b></td><td>3W≈600mA，别从板子 5V 脚抠</td></tr>
+    <tr><td>GND</td><td>GND 轨</td><td><b>必须共地</b></td></tr>
+    <tr><td>S</td><td><code>GPIO14</code>（串 1kΩ）</td><td>先做万用表测试再定；保险走 IRLZ44N</td></tr>
+
+    <tr><td rowspan="3"><b>光敏电阻 LDR</b><br>（2 脚元件，不分极性）</td><td>脚 1（任意一脚）</td><td>3V3</td><td>LDR 无正负，两只脚接反了一样</td></tr>
+    <tr><td>脚 2</td><td>接<b>分压节点</b> → <code>GPIO1</code>（ADC1）</td><td>这个节点上同时接 10kΩ 的一端</td></tr>
+    <tr><td>10kΩ 另一端</td><td>GND</td><td>与 LDR 组成分压；光越强 → GPIO1 电压越高</td></tr>
+  </tbody>
+</table>
+
+<div class="card warn">
+  <h3>LDR 插面包板的唯一注意点：跨中缝插</h3>
+  <p>光敏电阻就是<b>一只普通电阻，两个脚，不分极性也不分左右</b>——不是三脚器件。<b>但插法错了会跟坏了一样</b>：面包板同一行（a~e 或 f~j）的 5 个孔是<b>内部连通</b>的，所以把 LDR 的两只脚插在同一行、同一侧，等于<b>把它自己短路</b>，读数永远不变，你会误以为是传感器坏了。</p>
+  <p><b>正确插法：跨中缝插</b>，一只脚在左半板、一只脚在右半板（中缝断开了两半的连通）。若引脚间距太大跨不过去，就插在上下两行，再用两根跳线分别引出来。</p>
+</div>
+
+<h2>四、上电前 30 秒：确认 HW-269 的 S 脚是什么</h2>
+<div class="card warn">
+  <ol>
+    <li><b>先别上电。</b>万用表打到<b>二极管档</b>。</li>
+    <li>红笔接 <code>S</code>，黑笔接 <code>GND</code>：
+      <ul>
+        <li>读数 ≈ 1.5~3V（像二极管压降）→ <b>S 直连 LED，危险</b>，必须用 MOSFET 驱动，GPIO 只能碰栅极。</li>
+        <li>读数开路 / 很大 → <b>S 是逻辑输入</b>（模块内置驱动管），可以接 GPIO，但仍串 1kΩ 兜底。</li>
+      </ul>
+    </li>
+    <li>顺手量一下 <code>S↔VCC</code> 是不是导通，排除"VCC 直连 S"。</li>
+  </ol>
+  <p><b>嫌麻烦就直接走保险方案：</b>IRLZ44N 做低边开关，GPIO14 → 220Ω → 栅极，源极接 GND，漏极串进 LED 回路。你手里正好有这颗。</p>
+</div>
+
+<h2>五、面包板搭建步骤（一个一个来）</h2>
+<ol>
+  <li><b>先只上板子</b>：USB 供电，确认还能连上（COM5），跑现有脚本不报错。</li>
+  <li><b>单测 MPU-6050</b>：按表接好 → 扫 I2C 总线，应看到 <code>0x68</code>；读加速度值，翻动模块看数值变化。← 只验这一件</li>
+  <li><b>单测光敏</b>：接好分压 → 读 GPIO1 数值，遮光/照光看变化。← 只验这一件</li>
+  <li><b>单测补光灯</b>：接好（先过万用表测试）→ 拉高 GPIO14 看点灯，<b>手别碰灯珠，3W 会烫</b>。← 只验这一件</li>
+  <li><b>再集成</b>：MPU（静止）+ 光敏 + 补光 → 单独跑通后再接摄像头拍照。</li>
+  <li>三路都稳了再上转接板。<b>全程不焊死。</b></li>
+</ol>
+
+<h2>六、等你拍板 / 回话的</h2>
+<table>
+  <thead><tr><th style="width:6%">#</th><th style="width:40%">事项</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>板子到底是 S3 版还是经典 ESP32-CAM？</td><td>决定整张引脚表，<b>先回这个</b></td></tr>
+    <tr><td>2</td><td>HW-269 的 S 脚万用表测出来是什么？</td><td>决定直驱还是要挂 MOSFET</td></tr>
+    <tr><td>3</td><td><s>右侧小圆片确认是光敏电阻吗？</s><br><b>✔ 已确认：普通 LDR，2 脚</b></td><td>已解除 —— 两脚不分极性，分压接法见接线表</td></tr>
+    <tr><td>4</td><td>光敏用不用？</td><td>骰子方案用帧差可不用光敏，省一路</td></tr>
+  </tbody>
+</table>
+
+<div class="foot">
+  项目四 · 面包板接线方案 · 2026-09-16 · <code>F:\WorkBuddy\项目\04_摄像头触发拍照\</code><br>
+  引脚依据该目录 README.md 记录的 ESP32-S3-CAM 实测值；若板型不符请以实物为准。
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>ESP32-CAM + MB 面包板接线方案 · 色盅自动拍照 v12</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; max-width: 1180px; margin: 0 auto; padding: 24px; color: #222; background: #FAFAFA; line-height: 1.65; }
+  h1 { font-size: 23px; border-bottom: 3px solid #2266CC; padding-bottom: 10px; }
+  h2 { font-size: 18px; margin-top: 32px; color: #2255AA; border-left: 5px solid #2266CC; padding-left: 10px; }
+  h3 { font-size: 15.5px; margin-top: 20px; color: #333; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; background: #fff; }
+  th, td { border: 1px solid #C5CFDD; padding: 7px 11px; font-size: 13.5px; text-align: left; vertical-align: top; }
+  th { background: #E8F0FE; }
+  .warn { background: #FFF3E0; border-left: 5px solid #E67E22; padding: 12px 16px; margin: 14px 0; border-radius: 0 6px 6px 0; }
+  .ok { background: #E8F5E9; border-left: 5px solid #2E7D32; padding: 12px 16px; margin: 14px 0; border-radius: 0 6px 6px 0; }
+  .danger { background: #FFEBEE; border-left: 5px solid #C62828; padding: 12px 16px; margin: 14px 0; border-radius: 0 6px 6px 0; }
+  .step { background: #fff; border: 1px solid #DDE3EC; padding: 12px 16px; margin: 9px 0; border-radius: 6px; }
+  .step b { color: #2255AA; }
+  code { background: #EEF2F7; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; font-size: 13px; }
+  .pin { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12.5px; margin: 1px; color: #fff; font-family: Consolas, monospace; }
+  .c3v3 { background: #D93025; } .cgnd { background: #444; }
+  .c14 { background: #1A73E8; } .c15 { background: #188038; } .c13 { background: #8430CE; }
+  .cx { background: #999; }
+  .svgwrap { background: #fff; border: 1px solid #CCC; border-radius: 6px; padding: 6px; overflow-x: auto; margin: 14px 0; }
+  .num { display:inline-block; width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%; color:#fff; font-size:12px; font-weight:bold; }
+  .n1{background:#D93025;} .n2{background:#444;} .n3{background:#1A73E8;} .n4{background:#188038;} .n5{background:#8430CE;}
+  li { margin: 6px 0; }
+  .big { font-size: 15px; }
+</style>
+</head>
+<body>
+
+<h1>ESP32-CAM（AI-Thinker）接线方案 · 色盅自动拍照 v12</h1>
+<p class="big">2026-10-13 · 固件 <code>esp32cam_v12.py</code> 已烧进板子并启动成功</p>
+
+<div class="ok"><b>先说结论——你问的那件事，答案是：对，就是用杜邦线从 MB 上引出来，板子千万别插面包板。</b><br>
+MB 和 ESP32-CAM 保持插在一起、整块平放在桌上（或贴在面包板旁边），
+用 5 根杜邦线从 MB 的排针引到面包板上的 MPU 和光敏。<b>这样 Micro-USB 一直空着，随时能插电脑烧程序、看日志。</b>
+下面第二节讲具体从哪几个针引。</div>
+
+<h2>一、总览图</h2>
+<div class="warn"><b>看图前先说一句：</b>这张总览图画的是「模块坐在 MB 上」的样子。
+你现在为了接 MPU 和光敏，<b>已经把模块从 MB 上拔下来了</b>——所以实际接法见
+<b>第四节（模块 ↔ MB 那 5 根线）</b>，别照这张图硬插回去。</div>
+<div class="svgwrap">
+<svg viewBox="0 0 1140 660" width="100%" style="min-width:1050px">
+  <rect x="0" y="0" width="1140" height="660" fill="#ffffff"/>
+
+  <!-- ============ 左：MB + 模块 ============ -->
+  <rect x="30" y="60" width="330" height="520" rx="9" fill="#F7FAFF" stroke="#9BB4E0" stroke-width="2"/>
+  <text x="195" y="92" text-anchor="middle" font-size="17" font-weight="bold" fill="#1A3E7A">MB 底板 + ESP32-CAM</text>
+  <text x="195" y="115" text-anchor="middle" font-size="12.5" fill="#B35C00">整块不动 · 不拔不拆 · USB 常插电脑</text>
+
+  <rect x="58" y="140" width="272" height="410" rx="7" fill="#FFFFFF" stroke="#7A9BD0" stroke-width="1.5"/>
+  <text x="194" y="172" text-anchor="middle" font-size="13" fill="#666">ESP32-CAM 模块（叠在 MB 上）</text>
+  <text x="194" y="193" text-anchor="middle" font-size="11.5" fill="#999">MB 的排针 / 焊盘把模块的脚引出来</text>
+
+  <!-- 引脚 + 编号 -->
+  <circle cx="330" cy="270" r="8" fill="#D93025"/>
+  <text x="316" y="275" text-anchor="end" font-size="14" font-weight="bold" fill="#333">3V3</text>
+  <circle cx="366" cy="270" r="12" fill="#D93025"/>
+  <text x="366" y="275" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">1</text>
+
+  <circle cx="330" cy="320" r="8" fill="#444"/>
+  <text x="316" y="325" text-anchor="end" font-size="14" font-weight="bold" fill="#333">GND</text>
+  <circle cx="366" cy="320" r="12" fill="#444"/>
+  <text x="366" y="325" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">2</text>
+
+  <circle cx="330" cy="370" r="8" fill="#1A73E8"/>
+  <text x="316" y="375" text-anchor="end" font-size="14" font-weight="bold" fill="#333">IO14</text>
+  <circle cx="366" cy="370" r="12" fill="#1A73E8"/>
+  <text x="366" y="375" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">3</text>
+
+  <circle cx="330" cy="420" r="8" fill="#188038"/>
+  <text x="316" y="425" text-anchor="end" font-size="14" font-weight="bold" fill="#333">IO15</text>
+  <circle cx="366" cy="420" r="12" fill="#188038"/>
+  <text x="366" y="425" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">4</text>
+
+  <circle cx="330" cy="470" r="8" fill="#8430CE"/>
+  <text x="316" y="475" text-anchor="end" font-size="14" font-weight="bold" fill="#333">IO13</text>
+  <circle cx="366" cy="470" r="12" fill="#8430CE"/>
+  <text x="366" y="475" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">5</text>
+
+  <text x="194" y="522" text-anchor="middle" font-size="11.5" fill="#999">（丝印也可能写成 D13 / D14 / D15）</text>
+
+  <!-- ============ 中间：线 ============ -->
+  <text x="600" y="180" text-anchor="middle" font-size="16" font-weight="bold" fill="#1A3E7A">5 根杜邦线</text>
+  <text x="600" y="205" text-anchor="middle" font-size="12" fill="#999">（母头套 MB / 公头插面包板，看你的 MB 是针还是孔）</text>
+
+  <line x1="384" y1="270" x2="536" y2="270" stroke="#D93025" stroke-width="3" stroke-dasharray="7,5"/>
+  <line x1="636" y1="270" x2="845" y2="270" stroke="#D93025" stroke-width="3" stroke-dasharray="7,5"/>
+  <line x1="384" y1="320" x2="536" y2="320" stroke="#444" stroke-width="3" stroke-dasharray="7,5"/>
+  <line x1="636" y1="320" x2="845" y2="320" stroke="#444" stroke-width="3" stroke-dasharray="7,5"/>
+  <line x1="384" y1="370" x2="536" y2="370" stroke="#1A73E8" stroke-width="3" stroke-dasharray="7,5"/>
+  <line x1="636" y1="370" x2="845" y2="370" stroke="#1A73E8" stroke-width="3" stroke-dasharray="7,5"/>
+  <line x1="384" y1="420" x2="536" y2="420" stroke="#188038" stroke-width="3" stroke-dasharray="7,5"/>
+  <line x1="636" y1="420" x2="845" y2="420" stroke="#188038" stroke-width="3" stroke-dasharray="7,5"/>
+  <line x1="384" y1="470" x2="536" y2="470" stroke="#8430CE" stroke-width="3" stroke-dasharray="7,5"/>
+  <line x1="636" y1="470" x2="845" y2="470" stroke="#8430CE" stroke-width="3" stroke-dasharray="7,5"/>
+
+  <text x="585" y="262" text-anchor="middle" font-size="12.5" fill="#D93025">① 3V3（红）</text>
+  <text x="585" y="312" text-anchor="middle" font-size="12.5" fill="#444">② GND（黑）</text>
+  <text x="585" y="362" text-anchor="middle" font-size="12.5" fill="#1A73E8">③ SDA（蓝）</text>
+  <text x="585" y="412" text-anchor="middle" font-size="12.5" fill="#188038">④ SCL（绿）</text>
+  <text x="585" y="462" text-anchor="middle" font-size="12.5" fill="#8430CE">⑤ DO（紫）</text>
+
+  <!-- ============ 右：面包板 ============ -->
+  <rect x="780" y="60" width="330" height="520" rx="9" fill="#F7FFF7" stroke="#9BD0A8" stroke-width="2"/>
+  <text x="945" y="92" text-anchor="middle" font-size="17" font-weight="bold" fill="#1A6B32">面包板（独立一块）</text>
+  <text x="945" y="115" text-anchor="middle" font-size="12.5" fill="#666">传感器都插这里</text>
+
+  <!-- MPU -->
+  <rect x="890" y="150" width="200" height="212" rx="6" fill="#FFFFFF" stroke="#7AB08A" stroke-width="1.5"/>
+  <text x="990" y="176" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#333">MPU-6050</text>
+  <text x="990" y="196" text-anchor="middle" font-size="11" fill="#999">GY-521 蓝板</text>
+  <text x="990" y="216" text-anchor="middle" font-size="10.5" fill="#AAA">XDA / XCL / AD0 / INT 悬空</text>
+
+  <circle cx="890" cy="228" r="7" fill="#D93025"/>
+  <text x="905" y="233" font-size="13" fill="#333">VCC</text>
+  <circle cx="856" cy="228" r="11" fill="#D93025"/>
+  <text x="856" y="233" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">1</text>
+
+  <circle cx="890" cy="262" r="7" fill="#444"/>
+  <text x="905" y="267" font-size="13" fill="#333">GND</text>
+  <circle cx="856" cy="262" r="11" fill="#444"/>
+  <text x="856" y="267" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">2</text>
+
+  <circle cx="890" cy="296" r="7" fill="#1A73E8"/>
+  <text x="905" y="301" font-size="13" fill="#333">SDA</text>
+  <circle cx="856" cy="296" r="11" fill="#1A73E8"/>
+  <text x="856" y="301" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">3</text>
+
+  <circle cx="890" cy="330" r="7" fill="#188038"/>
+  <text x="905" y="335" font-size="13" fill="#333">SCL</text>
+  <circle cx="856" cy="330" r="11" fill="#188038"/>
+  <text x="856" y="335" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">4</text>
+
+  <rect x="890" y="390" width="200" height="176" rx="6" fill="#FFFFFF" stroke="#7AB08A" stroke-width="1.5"/>
+  <text x="990" y="418" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#333">光敏模块</text>
+  <text x="990" y="436" text-anchor="middle" font-size="11" fill="#999">(3 针：VCC GND DO)</text>
+
+  <circle cx="890" cy="458" r="7" fill="#D93025"/>
+  <text x="905" y="463" font-size="13" fill="#333">VCC</text>
+  <circle cx="856" cy="458" r="11" fill="#D93025"/>
+  <text x="856" y="463" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">1</text>
+
+  <circle cx="890" cy="492" r="7" fill="#444"/>
+  <text x="905" y="497" font-size="13" fill="#333">GND</text>
+  <circle cx="856" cy="492" r="11" fill="#444"/>
+  <text x="856" y="497" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">2</text>
+
+  <circle cx="890" cy="526" r="7" fill="#8430CE"/>
+  <text x="905" y="531" font-size="13" fill="#333">DO</text>
+  <circle cx="856" cy="526" r="11" fill="#8430CE"/>
+  <text x="856" y="531" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">5</text>
+  <text x="990" y="548" text-anchor="middle" font-size="10.5" fill="#AAA">AO 若有的不接</text>
+
+  <!-- 底部提示 -->
+  <text x="570" y="624" text-anchor="middle" font-size="13" fill="#888">
+    同号即同一根线 —— ①3V3 要分两支（MPU 和光敏都要供电），②GND 同理
+  </text>
+</svg>
+</div>
+
+<h2>二、接线表（一共 5 根线 / 7 个接点）</h2>
+<table>
+<tr><th style="width:52px">编号</th><th>从 ESP32-CAM 引出的针</th><th>接到哪里</th><th>线色</th><th>说明</th></tr>
+<tr>
+  <td><span class="num n1">1</span></td>
+  <td><span class="pin c3v3">3V3</span></td>
+  <td>MPU <b>VCC</b> ＋ 光敏 <b>VCC</b></td><td>红</td>
+  <td><b>必须是 3V3，不能接 5V</b>——5V 会让光敏的 DO 输出 5V，打坏 ESP32 的脚。<br>
+  3V3 是模块板上 LDO 的输出（MB 从 USB 送 5V 进来，模块自己转出来的），<b>不是从 MB 接的</b>。<br>
+  一根线分两支（面包板上跨一格即可）</td>
+</tr>
+<tr>
+  <td><span class="num n2">2</span></td>
+  <td><span class="pin cgnd">GND</span></td>
+  <td>MPU <b>GND</b> ＋ 光敏 <b>GND</b></td><td>黑</td>
+  <td>共地，同样两根</td>
+</tr>
+<tr>
+  <td><span class="num n3">3</span></td>
+  <td><span class="pin c14">IO14</span></td>
+  <td>MPU <b>SDA</b></td><td>蓝</td>
+  <td>I2C 数据线。插反了固件会自动对调重试（日志里能看到），但最好一次插对</td>
+</tr>
+<tr>
+  <td><span class="num n4">4</span></td>
+  <td><span class="pin c15">IO15</span></td>
+  <td>MPU <b>SCL</b></td><td>绿</td>
+  <td>I2C 时钟线</td>
+</tr>
+<tr>
+  <td><span class="num n5">5</span></td>
+  <td><span class="pin c13">IO13</span></td>
+  <td>光敏 <b>DO</b></td><td>紫</td>
+  <td>光敏的数字输出。亮=1、暗=0（你上次已经实测确认过）</td>
+</tr>
+</table>
+
+<div class="warn"><b>MPU-6050 的另外 4 个针全部悬空别接：</b>
+<code>XDA</code>、<code>XCL</code>（外接磁力计用的）、<code>AD0</code>（悬空 = I2C 地址 0x68，正是固件要的）、<code>INT</code>（中断，本方案用轮询，不需要）。</div>
+
+<h2>三、ESP32-CAM 全部引脚速查（哪些能碰、哪些别碰）</h2>
+<table>
+<tr><th>脚</th><th>本项目用途</th><th>能不能碰</th></tr>
+<tr><td><span class="pin c3v3">3V3</span></td><td>传感器供电</td><td>✅ 用它</td></tr>
+<tr><td><span class="pin cgnd">GND</span> ×4</td><td>共地</td><td>✅ 用它</td></tr>
+<tr><td><span class="pin c13">IO13</span></td><td>光敏 DO</td><td>✅ 用它（SD 卡 DATA3，没插卡就是干净的）</td></tr>
+<tr><td><span class="pin c14">IO14</span></td><td>MPU SDA</td><td>✅ 用它（SD 卡 CLK）</td></tr>
+<tr><td><span class="pin c15">IO15</span></td><td>MPU SCL</td><td>✅ 用它（SD 卡 CMD）</td></tr>
+<tr><td><span class="pin c13">IO4</span></td><td>板载闪光灯</td><td>⛔ 已占用，别接</td></tr>
+<tr><td><span class="pin c13">IO2</span></td><td>板载蓝灯</td><td>⛔ 已占用，别接</td></tr>
+<tr><td><span class="pin cx">IO12</span></td><td>—</td><td>⛔ <b>strapping 脚</b>，上电被拉高会改 flash 电压导致启动失败</td></tr>
+<tr><td><span class="pin cx">IO16</span></td><td>PSRAM 占用</td><td>⛔ 带 PSRAM 的板子不能接</td></tr>
+<tr><td><span class="pin cx">IO0</span></td><td>连到 MB 的 IO0（烧录用）</td><td>✅ 接（第五节的手动下载模式靠它）</td></tr>
+<tr><td><span class="pin cx">IO1 / IO3</span></td><td>串口 TX/RX，连到 MB 的 U0T / U0R</td><td>✅ 接（看日志 + 烧程序）</td></tr>
+</table>
+
+<div class="danger"><b>⚠ 一条硬红线：别插 MicroSD 卡。</b>
+IO13 / IO14 / IO15 正好也是 SD 卡的 DATA3 / CLK / CMD 三条线。
+SD 卡座里插了卡，卡的状态机就会去拽这三根线，跟 MPU 的 I2C、光敏的 DO 抢信号。
+本项目不需要 SD 卡，<b>卡槽空着就对了</b>。</div>
+
+<h2>四、ESP32-CAM 和 MB 之间怎么连（5 根线）</h2>
+
+<div class="danger"><b>先认一个事实（已按实物照片核实）：你这块 ESP32-CAM-MB 底板上，除了那两个 8P 母座，没有任何引出针。</b>
+它只干三件事——USB 转串口、喂 5V、给下载模式做辅助。所以「从 MB 引线」的唯一办法，就是
+<b>把公头杜邦线插进 MB 母座现在空着的孔里</b>（模块拔下来了，16 个孔全是空的）。</div>
+
+<table>
+<tr><th>MB 母座上的孔</th><th></th><th>ESP32-CAM 的针</th><th>线色</th><th>必需？</th><th>干嘛用</th></tr>
+<tr><td><span class="pin cx">5V</span></td><td>→</td><td><span class="pin cx">5V</span></td><td>红</td><td><b style="color:#2E7D32">必须有</b></td><td>MB 把 USB 的 5V 送过来，模块板载 LDO 自己转 3.3V。<b>没这根 = 模块没电 = 什么都不动</b></td></tr>
+<tr><td><span class="pin cgnd">GND</span></td><td>→</td><td><span class="pin cgnd">GND</span>（4 个挑一个）</td><td>黑</td><td><b style="color:#2E7D32">必须有</b></td><td>共地。<b>不接这根，串口必乱码 / 收不到任何数据</b></td></tr>
+<tr><td><span class="pin c13">U0T / IO1</span></td><td>→</td><td><span class="pin c13">U0T / IO1</span></td><td>黄</td><td>可选</td><td>模块的 TX → 电脑。只为了<b>看日志</b>，不接照样能跑、能拍照、能传 C6</td></tr>
+<tr><td><span class="pin c14">U0R / IO3</span></td><td>→</td><td><span class="pin c14">U0R / IO3</span></td><td>蓝</td><td>可选</td><td>电脑 → 模块的 RX。只为了<b>烧程序</b>，平时不用</td></tr>
+<tr><td><span class="pin cx">IO0</span></td><td>→</td><td><span class="pin cx">IO0</span></td><td>灰</td><td>可选</td><td>下载模式开关（配 MB 上的 IO0 键用）。烧程序才用，<b>不影响运行，也不影响看日志</b></td></tr>
+</table>
+
+<div class="warn"><b>反直觉但重要：这里不是「TX 接 RX」交叉接，是「同名接同名」。</b>
+MB 板内部已经把 CH340 的收发交叉好了，你只要把名字一样的接到名字一样的就对。</div>
+
+<div class="step"><b>怎么找到 MB 上那 5 个孔（MB 上没丝印）</b><br>
+把 ESP32-CAM 悬在 MB 正上方、<b>天线朝远离 USB 口的方向</b>（就当要插上去那样），四角对准，
+看模块的 <code>5V / GND / IO0 / U0T / U0R</code> 这五根针分别正对 MB 的哪个孔 →
+<b>拿记号笔在 MB 上点一下做记号</b>，然后把杜邦线公头插进这 5 个孔。</div>
+
+<div class="step"><b>ESP32-CAM 那边认针靠丝印，两排分别是：</b><br>
+· <b>一排（有 5V 的那排）</b>：<code>5V &nbsp; GND &nbsp; IO12 &nbsp; IO13 &nbsp; IO15 &nbsp; IO14 &nbsp; IO2 &nbsp; IO4</code><br>
+· <b>另一排（有 3V3 的那排）</b>：<code>3V3 &nbsp; GND &nbsp; U0T(IO1) &nbsp; U0R(IO3) &nbsp; IO16 &nbsp; IO0 &nbsp; GND &nbsp; 3V3</code><br>
+你要的 5V 在第一排；<b>IO1 / IO3 / IO0 三个全在第二排</b>。</div>
+
+<div class="danger"><b>⚠ 硬红线：5V 那根只能进 5V 针，绝不能插到 3V3 针上。</b>
+另外 3V3 不要往 MB 上连——模块已经自己从 5V 转出 3.3V 了，再接一根是打架。</div>
+
+<h2>四·补、线不够了怎么办 —— 最少只要 2 根</h2>
+
+<div class="ok"><b>结论：5 根里只有 2 根是「必须」的——5V（红）+ GND（黑）。</b>
+另外三根（U0T 黄 / U0R 蓝 / IO0 灰）全是「调试和烧程序」用的，<b>不接也能正常跑完整个流程</b>：
+扣盅 → 变暗 → 静止 1 秒 → 闪 3 下连拍 → 传 C6 → 揭盅复位。<br>
+因为这套逻辑跑在模块自己身上，跟电脑、跟串口一点关系都没有。</div>
+
+<table>
+<tr><th>你想干嘛</th><th>至少要接哪几根</th></tr>
+<tr><td>看效果（弹 MPU / 扣盅 → 连拍 → C6 出照片）</td><td><b>5V + GND</b> 两根</td></tr>
+<tr><td>想在电脑上看日志（调试）</td><td>再加 <b>U0T</b>，三根</td></tr>
+<tr><td>要重新烧程序进去</td><td>五根全接，或者按第五节手动进下载模式</td></tr>
+</table>
+
+<div class="step"><b>不接串口怎么知道模块活没活？看三个地方，从快到慢：</b><br>
+① 模块上那颗<b>红色电源灯</b>（PWR）——插上 USB 就该常亮。<b>不亮 = 5V 或 GND 没到位。</b><br>
+② 上电一瞬间，板上那颗<b>白色超亮闪光灯会闪 3 下</b>（固件自检）。<b>闪了就说明程序跑起来了。</b><br>
+③ C6 那块小屏 —— 模块一旦跑起来，附近就会广播热点 <code>BaconESP32-CAM</code>，C6 会自动连上、屏上出状态。
+一直卡在 <code>WiFi 1/5 ...</code> 就是模块还没起来。</div>
+
+<div class="step"><b>MB 上没丝印，5V / GND 那两个孔到底在哪？用万用表点，比「悬空对着看」靠谱得多：</b><br>
+MB 插上 USB（只插 USB，模块先不管）→ 万用表打<b>直流电压档</b> → 黑笔捅 MB 上 <b>USB 口的金属外壳</b>（那就是 GND）→ 红笔一个一个点母座的 16 个孔。<br>
+· 读到 <b>5V 左右</b> = 那就是 <b>5V 孔</b>（16 个孔里只有 1 个）。<br>
+· 读到 <b>0V</b> 的 = GND 孔（有 3~4 个）。<br>
+· <b>5V 孔紧挨着的下一个孔就是 GND</b>（那一排的顺序是 5V、GND、IO12、IO13…），一根不落地找到两个。</div>
+
+<div class="step"><b>还有个不用万用表的巧办法，专门找 IO0 孔：</b><br>
+MB 插上 USB，<b>一直按住 MB 板上那个 IO0 键</b>，然后用万用表通断档量各孔对 GND——
+<b>按住时响、松开不响的那个孔就是 IO0 孔</b>。找到它，同一排的 IO1(U0T) 在它左边两格、IO3(U0R) 在它左边一格。</div>
+
+<div class="warn"><b>⚠ 插错孔的后果，一眼就能认出来：</b>
+串口<b>一个字节都没有</b>（连启动横幅都没有）= 5V / GND / U0T 里至少一根插歪了。
+串口<b>全是乱码</b> = GND 没接。这两种都不是模块坏，是孔插错了。</div>
+
+<h2>五、摆位与烧录（分开接线后的新规矩）</h2>
+<table>
+<tr><th>事情</th><th>怎么做</th></tr>
+<tr><td><b>怎么摆</b></td>
+<td>MB 平躺桌面，Micro-USB 一直插着电脑（供电 + 串口）。ESP32-CAM 单独架在面包板上：
+用两排 <code>8P 排母</code>垫着——排母的腿插面包板、模块的针插排母，模块就立在面包板上了。
+两者之间用第四节那 5 根杜邦线连。</td></tr>
+<tr><td><b>想看日志</b></td><td>什么都不用做，串口一直通着（115200）。</td></tr>
+<tr><td><b>只改程序（换 main.py）</b></td>
+<td><b style="color:#2E7D32">不需要 IO0，一个键都不用按。</b>
+只要接了 <b>U0T + U0R</b> 两根，串口就直接能读写模块里的文件——
+在电脑这边把新的 <code>main.py</code> 写进去、复位一下，新程序就生效了。</td></tr>
+<tr><td><b>要烧固件（.bin）</b></td>
+<td><b>只有这个才需要 IO0。</b>按住 MB 上的 <b>IO0</b> 键 → 拔掉 USB 再插上（或按 MB 的 RST 键）→ 松开 IO0 → 开始烧。
+<b>烧完再拔插一次 USB，恢复运行。</b></td></tr>
+<tr><td><b>为什么不能自动烧固件</b></td>
+<td>ESP32-CAM 的 16 根针里<b>没有复位脚（EN）</b>，所以 MB 的自动下载电路在分开接线的状态下不完整，
+插上 USB 直接点烧录大概率失败——必须手动走上面那三步。</td></tr>
+</table>
+
+<div class="ok"><b>更省事的替代（以后可以考虑）：</b>如果有 CH340 / CP2102 那种 USB-TTL 小模块，
+直接 4 根线接模块本身（5V、GND、<code>TXD→IO3</code>、<code>RXD→IO1</code>），比走 MB 还简单，
+而且模块能一直插着看日志。MB 留着当烧录备份。</div>
+
+<h2>五·补、★ 串口读不通的真相 + 两个姿态（2026-10-14 实测）</h2>
+
+<div class="danger"><b>先把上一节那个判断修正掉：</b>
+「串口一个字节都不吐」<b>不等于</b>线插歪了。这次的实测结论是——
+<b>还有第二种可能：读串口的那一端把 DTR/RTS 拉错了。</b><br>
+ESP32-CAM 的 MB 底板用 <b>DTR / RTS</b> 这两根控制线做自动复位/自动下载。
+电脑上的工具一开端口，<b>默认就把这两根拉低</b>——拉低的后果是
+<b>把芯片死死摁在复位状态</b>，于是屏幕上永远 0 字节。<br>
+<b>正确姿势：开端口时先把 DTR/RTS 都置为「不拉低」，再开始读。</b>
+这次改用这个姿势，CAM 一插上 MB 就一次读通（启动横幅 + REPL 全出来了）。</div>
+
+<div class="ok"><b>结论：那 5 根线的接法本身没错。</b>之前两次「接上了没反应」，
+是读串口的姿势坑了 —— 白拔插了两回，不用再怀疑线。</div>
+
+<h3 style="font-size:15px;color:#2255AA;margin-top:20px">两个姿态：坐回 MB = 调程序；上排线 = 跑效果</h3>
+<table>
+<tr><th>姿态</th><th>怎么摆</th><th>能干什么</th><th>干不了什么</th></tr>
+<tr><td><b>① 烧录 / 调试姿态</b></td>
+<td><b>CAM 直接坐回 MB 上</b>（16 根针全部插进 MB 母座）。</td>
+<td>串口一次就通：看启动日志、进 REPL、<b>换 main.py 不需要 IO0、不用按任何键</b>。</td>
+<td><b>传感器一根都接不上</b>——MB 母座那排孔被 CAM 的针占满了，没空位。<br>
+所以这个姿态<b>只能调程序，不能验效果</b>。</td></tr>
+<tr><td><b>② 运行姿态</b></td>
+<td><b>CAM 拔下来架在面包板上</b>，传感器接在它身上；<br>
+CAM ↔ MB 之间走第四节那 5 根线（5V / GND / U0T / U0R / IO0）。</td>
+<td>传感器全在，跑完整流程。</td>
+<td>串口要靠那 5 根线，比姿态 ① 娇气。</td></tr>
+</table>
+
+<div class="ok"><b>最省事的干法（这次就用这个）：</b><br>
+程序装在板子的 flash 里，<b>换姿态不用重烧</b>。所以——<br>
+<b>第 1 步</b>：CAM 坐回 MB → 我在电脑这边把新 <code>main.py</code> 写进去（已完成，v13 在跑了）。<br>
+<b>第 2 步</b>：把 CAM 拔下来架到面包板上，接好 MPU + 光敏，<b>只从 MB 引 5V + GND 两根</b>给模块供电。<br>
+<b>第 3 步</b>：MB 插 USB（只当电源用）→ 板子自动跑 v13 → 扣盅试效果，看 C6 屏。<br>
+<b>想再看日志</b>再补 U0T（黄）就行；<b>IO0 全程不用接</b>。</div>
+
+<div class="warn"><b>一句话记住：</b>MB 上那排孔，<b>CAM 和杜邦线只能二选一</b>。
+要电就插 5V/GND 两根；要看日志再加 U0T；要接传感器，CAM 就必须从 MB 上下来。</div>
+
+<h2>六、接线步骤（断电做）</h2>
+<div class="step"><b>步骤 1</b> · 拔掉 MB 的 Micro-USB 和 C6 的 USB，全部断电。</div>
+<div class="step"><b>步骤 2</b> · MPU-6050（GY-521）插到面包板一侧；光敏模块插到另一侧，别插同一行。</div>
+<div class="step"><b>步骤 3</b> · 按第二节的表接 5 根线。<b>先接 GND，最后接 3V3</b>（养成习惯，少烧东西）。</div>
+<div class="step"><b>步骤 4</b> · 对照编号复查一遍：1→VCC×2、2→GND×2、3→SDA、4→SCL、5→DO。重点核对 <b>3V3 别插到 5V 上</b>。</div>
+<div class="step"><b>步骤 5</b> · 按第四节的表，接 ESP32-CAM ↔ MB 那 5 根线（<b>同名接同名</b>）。接完再核对一遍：<b>5V 别插到 3V3 上</b>。</div>
+<div class="step"><b>步骤 6</b> · 插上 MB 的 Micro-USB（接电脑）。看板上：红电源灯亮 → 白色闪光灯闪 3 下 → 摄像头初始化（约 2 秒）。<b>没闪 / 串口没日志 → 回头看第五节的手动下载模式。</b></div>
+<div class="step"><b>步骤 7</b> · C6 插 USB 上电，它会自动连热点 <code>BaconESP32-CAM</code>，屏上出状态。</div>
+
+<h2>七、验收动作</h2>
+<ol>
+<li>接好线后看串口（COM3）日志，应该出现 <code>MPU6050 就绪 @0x68</code> 和 <code>光敏 GPIO13 自检</code> 两行</li>
+<li><b>拿手遮住光敏模块上那颗乳白色突起 2 秒再松开</b> —— 日志里应出现 <code>[LDR] DO=0 → 暗</code> 和 <code>[LDR] DO=1 → 亮</code>。出现这两行 = 光敏通了 ✅</li>
+<li><b>手指弹一下 MPU</b> → 静住 1 秒 → 闪光灯连闪 3 下 → C6 屏出照片</li>
+<li>正式流程：<b>把色盅扣在装置上</b>（变暗）→ 静止 1 秒 → 自动连拍 3 张 → 传 C6 → <b>揭盅见光自动复位</b>，可以来下一轮</li>
+</ol>
+
+<h2>八、出问题先查这里</h2>
+<table>
+<tr><th>现象</th><th>八成是什么</th><th>怎么办</th></tr>
+<tr><td>日志里没有 MPU 那行，一直「没找到」</td><td>SDA/SCL 插反、或 GND 没接</td><td>先把 IO14/IO15 两根对调试；再量共地。固件每 3 秒自动重扫，接对后不用重启</td></tr>
+<tr><td>光敏一直显示「亮」，遮住也不变</td><td>① 模块 VCC 没接到 3V3 ② 模块上那颗电位器拧到头了</td><td>先确认 PWR 灯亮（模块上电了）；再把电位器慢慢拧，看 DO 灯会不会变</td></tr>
+<tr><td>光敏一直显示「暗」</td><td>电位器阈值调偏</td><td>拧电位器，直到亮环境下 DO 灯亮、遮住灭</td></tr>
+<tr><td>C6 屏全黑</td><td>C6 没连上热点</td><td>确认板上红灯亮（供电 OK），等 10 秒它会自动重试</td></tr>
+<tr><td>照片过曝全白</td><td>闪光灯太猛</td><td>正常现象，色盅内部空间小会这样；可用固件里 <code>FLASH_LEAD_MS</code> 调小</td></tr>
+<tr><td>板子突然重启循环</td><td>把东西接到了 IO12 / IO16 / IO0 上</td><td>拔掉那几根线</td></tr>
+<tr><td>电脑看不到 COM3</td><td>CH340 驱动或线的问题</td><td>换个 USB 口、换根线</td></tr>
+<tr><td>点烧录报错 / 等不到 <code>waiting for download</code></td><td>没进下载模式（分开接线后不会自动进）</td><td>按住 MB 的 <b>IO0</b> 键 → 拔插 USB → 松开 IO0 → 再点烧录</td></tr>
+<tr><td>串口全是乱码</td><td>GND 没接 / 波特率不对</td><td>确认第四节那根黑线接好；串口速率选 <code>115200</code></td></tr>
+</table>
+
+<h2>九、★ v13 触发逻辑（现在的要求）</h2>
+
+<div class="ok"><b>一句话：环境变暗 + 色盅摇晃停止，两个条件「同时」成立并保持 2 秒，才拍照发送。</b></div>
+
+<table>
+<tr><th>你要的逻辑</th><th>v13 怎么实现</th></tr>
+<tr><td>环境变暗</td><td>光敏读暗，<b>且必须先见过「亮」</b>（防开机就在暗处误拍）；暗要连续 200ms 才算数</td></tr>
+<tr><td>摇晃停止</td><td>MPU 每 20ms 读一次震动，<b>只要超过阈值就把计时清零</b>——还在摇就不算数</td></tr>
+<tr><td>两个条件「同时」</td><td>变暗是前提；之后「暗 且 不震」同时成立才开始计时</td></tr>
+<tr><td>保持 2 秒后拍照</td><td>连续满足 <code>SETTLE_MS = 2000</code> 毫秒 → 闪 3 下连拍 3 张 → 推给 C6</td></tr>
+</table>
+
+<div class="step"><b>跟 v12 旧逻辑的差别（旧版为什么会不灵）：</b><br>
+旧版是「<b>先变暗 → 再检测到一次震动 → 才等静止</b>」。扣盅扣得稳一点、没测到那次震动，
+就<b>永远不触发</b>；而且静止只等 1 秒。v13 去掉了「必须先摇过」这个门槛，改成两个条件并列，等 2 秒。</div>
+
+<div class="step"><b>参数在哪调：</b><code>SETTLE_MS = 2000</code>（变暗 + 摇停后等多久才拍）。
+更稳就调大（2500），更灵敏就调小（1500）。另外 <code>SHOTS = 3</code> 是连拍张数，
+<code>VIB_THR = 4000</code> 是「算不算在摇晃」的阈值。</div>
+
+<div class="step"><b>时间线（离线仿真实测）：</b><br>
+· 扣盅后一点不震 → 从<b>变暗</b>起 <b>2200ms</b> 拍（200 防抖 + 2000 安定）<br>
+· 扣盅后还晃了 800ms → 从<b>最后一次晃动</b>起 <b>2000ms</b> 拍<br>
+· 一直摇 / 变暗后又揭盅 / 开机就在暗处 → <b>都不拍</b></div>
+
+<h2>十、历史：v12 相对 v11 改了什么</h2>
+<table>
+<tr><th>项</th><th>v11（上一版）</th><th>v12（现在烧着的）</th></tr>
+<tr><td>光敏</td><td>完全没参与（NO_LDR 模式）</td><td><b>接回来了</b>：GPIO13，扣盅判暗进状态机</td></tr>
+<tr><td>触发流程</td><td>弹 MPU → 静止 → 连拍</td><td><b>扣盅变暗 → 静止 1 秒 → 连拍 → 揭盅复位</b>（更贴合真实用法）</td></tr>
+<tr><td>防死锁</td><td>LOCKED 只能靠再弹 MPU 出来</td><td>LOCKED 时揭盅见光也自动回 IDLE</td></tr>
+<tr><td>光敏自检</td><td>无</td><td>上电打印 5 次读数；跑一阵没见过「暗」会主动提示查线</td></tr>
+<tr><td>退路</td><td>—</td><td>光敏实在调不通，把固件里 <code>TEST_MODE</code> 改成 <code>"NO_LDR"</code>，它就变回纯 MPU 触发，不影响主流程</td></tr>
+</table>
+
+<h2>十一、★ 光敏极性搞反了（v15 修正 · 2026-10-15）</h2>
+
+<p>症状：<b>扣盅变暗不拍，揭盅变亮静止 2 秒反而拍</b>——正好和预期相反。</p>
+
+<p>根因不是逻辑，是<b>光敏模块的 0/1 定义搞反了</b>。实测证据（用下面那套 WiFi 诊断法直接读模块内部，不需要串口）：</p>
+
+<table>
+<tr><th>事实</th><th>来源</th></tr>
+<tr><td>光敏露在<b>亮处</b></td><td>目视确认</td></tr>
+<tr><td>此刻引脚读到 <code>raw = 0</code></td><td>WiFi 状态包</td></tr>
+<tr><td>⇒ <b>亮 = 0，暗 = 1</b></td><td>结论</td></tr>
+<tr><td>v14 里写的是 <code>LDR_ACTIVE_LOW = True</code>（认为"暗=0"）</td><td>代码</td></tr>
+<tr><td>⇒ 程序把"揭盅见亮"当成"变暗" → 见亮就数 2 秒 → 拍</td><td>病根</td></tr>
+</table>
+
+<p><b>v15 的修改只有一行</b>：<code>LDR_ACTIVE_LOW = True → False</code>。触发逻辑、时序、参数一个没动。</p>
+
+<h3 style="font-size:15px;margin-top:22px">不用串口的诊断法（紫线不通时的救命通道）</h3>
+<p>脚本：<code>F:\WorkBuddy\项目\04_摄像头触发拍照\_wifi_diag.py</code></p>
+<ol>
+<li>把 <b>C6 断电</b>（CAM 端 TCP 只认一个客户端，C6 占着槽位时电脑读不到）</li>
+<li>电脑运行脚本 → 自动连上模块热点 <code>BaconESP32-CAM</code> → 读 TCP 8888 状态包 → 读完自动连回原网络</li>
+<li>输出长这样：<br>
+<code>状态=IDLE 待命 | MPU=已认到 ✅ | 光敏原始=0 | 震动=0 | 已拍=0</code></li>
+</ol>
+<p>判据：<b>扣盅时"状态"应从 <code>IDLE</code> 变 <code>SETTLE</code>，光敏原始值从 0 变 1</b>；揭盅回 IDLE。这一步能同时验证光敏、MPU、状态机三件事。</p>
+
+<p style="margin-top:16px;padding:10px 14px;background:#FFF6E5;border-left:4px solid #E8A33D;border-radius:4px">
+<b>注意</b>：<code>已认到 ✅</code> 说明 MPU 已经通了 —— 所以 MPU 的 SDA/SCL 那两根线<b>不用再去量通断</b>。灯亮只代表"有电"，<code>已认到</code> 才代表"I²C 真的通了"。
+</p>
+
+<p style="margin-top:30px;color:#888;font-size:12.5px;border-top:1px solid #DDD;padding-top:12px">
+固件源文件：<code>F:\WorkBuddy\项目\04_摄像头触发拍照\esp32cam_v15.py</code>（最新，光敏极性修正）<br>
+历史版本：<code>esp32cam_v13.py</code>（触发逻辑改版）· <code>esp32cam_v12.py</code><br>
+逻辑自检脚本：<code>_sim_v13_state.py</code>（离线跑状态机，5 个场景全通过）<br>
+WiFi 诊断脚本：<code>_wifi_diag.py</code>（不依赖串口，读模块内部状态）<br>
+调试串口：COM3（CH340）· 接收端 C6 完全不用改，协议没动
+</p>
+
+</body>
+</html>

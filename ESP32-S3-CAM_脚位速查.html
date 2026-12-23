@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32-S3-CAM 脚位速查卡（16 针小尺寸版）· 色盅自动拍照项目</title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f8fafc; --line:#e2e8f0; --text:#1f2733; --muted:#5f6b7a;
+    --green:#3b6d11; --green-bg:#eaf3de; --red:#a32d2d; --red-bg:#fcebeb;
+    --gray-bg:#f1efe8; --blue:#185fa5; --blue-bg:#e6f1fb; --amber:#854f0b; --amber-bg:#faeeda;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:32px 20px 64px;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.7}
+  .wrap{max-width:900px;margin:0 auto}
+  h1{font-size:22px;font-weight:500;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:28px}
+  h2{font-size:16px;font-weight:500;margin:34px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--panel);font-weight:500;color:var(--muted)}
+  code{font-family:ui-monospace,Consolas,monospace;background:var(--panel);
+    border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:12.5px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:16px 0;background:var(--panel)}
+  .card h3{margin:0 0 8px;font-size:14px;font-weight:500}
+  .card.ok{background:var(--green-bg);border-color:#97c459}
+  .card.ok h3{color:var(--green)}
+  .card.danger{background:var(--red-bg);border-color:#f09595}
+  .card.danger h3{color:var(--red)}
+  .card.warn{background:var(--amber-bg);border-color:#ef9f27}
+  .card.warn h3{color:var(--amber)}
+  .card p,.card ul{margin:6px 0}
+  .card ul{padding-left:20px}
+  .fig{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--panel);margin:16px 0;overflow-x:auto}
+  .footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+  a{color:var(--blue)}
+  @media print{body{padding:0}.card,.fig{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>ESP32-S3-CAM 脚位速查卡</h1>
+<div class="sub">emakefun 小尺寸版 · <b>2×8 = 16 个引出脚</b> · OV2640 板载 · 色盅自动拍照项目 · 2026-09-16 三修 · <code>F:\WorkBuddy\项目\04_摄像头触发拍照\</code></div>
+
+<div class="card danger">
+  <h3>二次认错：前两版都错了，这次对上了</h3>
+  <p><b>第一版</b>按 Freenove ESP32-S3 WROOM 排（错）；<b>第二版</b>按 AI-Thinker 兼容版 40 针排（还是错）。</p>
+  <p>你确认"<b>一侧只有 8 个孔</b>"——这才是决定性的。你的板子是 <b>emakefun 的 16 针小尺寸版（约 20.4×38.4mm）</b>，官方引脚图已下载到本目录：<code>ESP32-S3-CAM_官方引脚图.png</code>。</p>
+</div>
+
+<div class="card warn">
+  <h3>09-16 晚补三条（张大师实测纠正）</h3>
+  <ul>
+    <li><b>本板没有 Type-C 座。</b>烧程序/看串口只能走 <code>U0TXD=IO43</code> / <code>U0RXD=IO44</code>（配 5V/GND 接 USB-TTL）。
+      → 这两脚<b>绝不能挪用</b>；也说明 <code>IO19</code>/<code>IO20</code> 不是本板 USB 脚（但仍是 ADC2，联网后读不了，别当光敏脚）。</li>
+    <li><b>板载 LED 实测是 1 颗</b>（方形黄灯，在"ESP32-S3-CAM"丝印正上方），就是补光灯。先试 <code>camera.flashlamp()</code> 直控。</li>
+    <li><b>商品图别拿来数针位</b>——丝印排得密、方向易看反。以本表（emakefun 官方）为准；仍不放心就跑 <code>probe_adc.py</code> / <code>probe_i2c.py</code> / <code>probe_led.py</code>，
+      让板子自己报脚位。详见 <code>接线与自检_开跑版.html</code>。</li>
+  </ul>
+</div>
+
+<div class="card ok">
+  <h3>一句话结论</h3>
+  <p>16 个引出脚里，<b>电源/复位占 5 个</b>（3V3、5V、GND×2、RST），<b>空脚 1 个</b>（NC），<b>真正是 GPIO 的只有 10 个</b>。这 10 个里再扣掉不能动的（IO0 是 BOOT 键 + Strapping、IO46 是 LOG + Strapping、IO43/44 是串口打印），<b>能自由支配的只剩 6 个</b>：</p>
+  <p style="font-size:15px"><code>IO1</code> · <code>IO14</code> · <code>IO41</code> · <code>IO42</code> · <code>IO47</code> · <code>IO48</code></p>
+  <p>本项目正好用掉 4 个：<b>光敏 → <code>IO1</code>　MPU6050 → <code>IO47</code>/<code>IO48</code>　补光灯 → <code>IO14</code></b>。剩 <code>IO41</code>/<code>IO42</code> 备用。</p>
+</div>
+
+<h2>一、16 针总览（一侧 8 个，从上到下）</h2>
+<div class="fig">
+<svg viewBox="0 0 680 300" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Microsoft YaHei,sans-serif">
+<title>ESP32-S3-CAM（16 针版）引脚排布与本项目接线对照</title>
+<desc>左右两排各 8 个引脚，按颜色标出电源复位脚、本项目要接的四个脚、慎用脚、空脚。</desc>
+
+<text x="40" y="26" font-size="13" font-weight="500" fill="#2C2C2A">左排 · 8 针</text>
+<text x="350" y="26" font-size="13" font-weight="500" fill="#2C2C2A">右排 · 8 针</text>
+<text x="40" y="44" font-size="11" fill="#888780">行序按官方引脚图（USB 口朝下时，从上到下）</text>
+<text x="350" y="44" font-size="11" fill="#888780">★ 以板上丝印 GPIO 号为准</text>
+
+<rect x="40" y="56" width="290" height="18" rx="3" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+<text x="52" y="65" font-size="11" font-weight="500" fill="#5F5E5A" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GPIO0</text>
+<text x="112" y="65" font-size="11" fill="#5F5E5A" dominant-baseline="central">BOOT 按键 / Strapping · 慎用</text>
+
+<rect x="40" y="78" width="290" height="18" rx="3" fill="#EAF3DE" stroke="#3B6D11" stroke-width="1"/>
+<text x="52" y="87" font-size="11" font-weight="500" fill="#27500A" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GPIO14</text>
+<text x="112" y="87" font-size="11" fill="#3B6D11" dominant-baseline="central">TOUCH14 / ADC2_CH3 ★本项目补光灯</text>
+
+<rect x="40" y="100" width="290" height="18" rx="3" fill="#EAF3DE" stroke="#3B6D11" stroke-width="1"/>
+<text x="52" y="109" font-size="11" font-weight="500" fill="#27500A" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GPIO47</text>
+<text x="112" y="109" font-size="11" fill="#3B6D11" dominant-baseline="central">SPICLK_P · 空闲 ★本项目 MPU SDA</text>
+
+<rect x="40" y="122" width="290" height="18" rx="3" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/>
+<text x="52" y="131" font-size="11" font-weight="500" fill="#444441" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">NC</text>
+<text x="112" y="131" font-size="11" fill="#2C2C2A" dominant-baseline="central">空脚 · 板上无连接</text>
+
+<rect x="40" y="144" width="290" height="18" rx="3" fill="#EAF3DE" stroke="#3B6D11" stroke-width="1"/>
+<text x="52" y="153" font-size="11" font-weight="500" fill="#27500A" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GPIO48</text>
+<text x="112" y="153" font-size="11" fill="#3B6D11" dominant-baseline="central">SPICLK_N · 空闲 ★本项目 MPU SCL</text>
+
+<rect x="40" y="166" width="290" height="18" rx="3" fill="#EAF3DE" stroke="#3B6D11" stroke-width="1"/>
+<text x="52" y="175" font-size="11" font-weight="500" fill="#27500A" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GPIO1</text>
+<text x="112" y="175" font-size="11" fill="#3B6D11" dominant-baseline="central">TOUCH1 / ADC1_CH0 ★本项目光敏</text>
+
+<rect x="40" y="188" width="290" height="18" rx="3" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="52" y="197" font-size="11" font-weight="500" fill="#0C447C" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GND</text>
+<text x="112" y="197" font-size="11" fill="#5F5E5A" dominant-baseline="central">地</text>
+
+<rect x="40" y="210" width="290" height="18" rx="3" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="52" y="219" font-size="11" font-weight="500" fill="#0C447C" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">5V</text>
+<text x="112" y="219" font-size="11" fill="#5F5E5A" dominant-baseline="central">5V 电源入 / 出</text>
+
+<rect x="350" y="56" width="290" height="18" rx="3" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="362" y="65" font-size="11" font-weight="500" fill="#0C447C" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">RST</text>
+<text x="422" y="65" font-size="11" fill="#5F5E5A" dominant-baseline="central">复位（＝EN）</text>
+
+<rect x="350" y="78" width="290" height="18" rx="3" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+<text x="362" y="87" font-size="11" font-weight="500" fill="#5F5E5A" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GPIO44</text>
+<text x="422" y="87" font-size="11" fill="#5F5E5A" dominant-baseline="central">UART0 RX · 占了没串口打印</text>
+
+<rect x="350" y="100" width="290" height="18" rx="3" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+<text x="362" y="109" font-size="11" font-weight="500" fill="#5F5E5A" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GPIO43</text>
+<text x="422" y="109" font-size="11" fill="#5F5E5A" dominant-baseline="central">UART0 TX · 同上</text>
+
+<rect x="350" y="122" width="290" height="18" rx="3" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.5"/>
+<text x="362" y="131" font-size="11" font-weight="500" fill="#444441" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GPIO42</text>
+<text x="422" y="131" font-size="11" fill="#5F5E5A" dominant-baseline="central">MTMS（JTAG）· 备用</text>
+
+<rect x="350" y="144" width="290" height="18" rx="3" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.5"/>
+<text x="362" y="153" font-size="11" font-weight="500" fill="#444441" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GPIO41</text>
+<text x="422" y="153" font-size="11" fill="#5F5E5A" dominant-baseline="central">MTDI（JTAG）· 备用</text>
+
+<rect x="350" y="166" width="290" height="18" rx="3" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+<text x="362" y="175" font-size="11" font-weight="500" fill="#5F5E5A" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GPIO46</text>
+<text x="422" y="175" font-size="11" fill="#5F5E5A" dominant-baseline="central">LOG / Strapping · 避开</text>
+
+<rect x="350" y="188" width="290" height="18" rx="3" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="362" y="197" font-size="11" font-weight="500" fill="#0C447C" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">GND</text>
+<text x="422" y="197" font-size="11" fill="#5F5E5A" dominant-baseline="central">地</text>
+
+<rect x="350" y="210" width="290" height="18" rx="3" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="362" y="219" font-size="11" font-weight="500" fill="#0C447C" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">3V3</text>
+<text x="422" y="219" font-size="11" fill="#5F5E5A" dominant-baseline="central">3.3V 电源输出</text>
+
+<rect x="40" y="258" width="12" height="11" rx="2" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="58" y="264" font-size="11" fill="#5F5E5A" dominant-baseline="central">电源/复位</text>
+
+<rect x="130" y="258" width="12" height="11" rx="2" fill="#EAF3DE" stroke="#3B6D11" stroke-width="1"/>
+<text x="148" y="264" font-size="11" fill="#3B6D11" dominant-baseline="central">本项目要接的 4 个脚</text>
+
+<rect x="272" y="258" width="12" height="11" rx="2" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+<text x="290" y="264" font-size="11" fill="#5F5E5A" dominant-baseline="central">慎用 / 别占</text>
+
+<rect x="374" y="258" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.5"/>
+<text x="392" y="264" font-size="11" fill="#5F5E5A" dominant-baseline="central">备用空闲</text>
+
+<rect x="456" y="258" width="12" height="11" rx="2" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/>
+<text x="474" y="264" font-size="11" fill="#5F5E5A" dominant-baseline="central">空脚</text>
+</svg>
+</div>
+
+<h2>二、这块板引出了什么、没引出什么</h2>
+<p>ESP32-S3 芯片本身有 45 个 GPIO，但<b>摄像头一口气吃掉 14 个</b>（8 位数据 + 同步 + 时钟 + SCCB），再加上 PSRAM、SD 卡、USB、UART，<b>能引到排针上的就只剩这 10 个</b>。所以 16 针不是厂家偷懒，是芯片资源已经被榨干了。</p>
+<table>
+  <thead><tr><th style="width:30%">没引到排针上的</th><th>被谁占了</th></tr></thead>
+  <tbody>
+    <tr><td><code>GPIO4</code> / <code>GPIO5</code></td><td>摄像头 SCCB（I2C 控制线）—— <b>这就是 MPU6050 不能挂这里的原因</b></td></tr>
+    <tr><td><code>GPIO6</code> / <code>GPIO7</code></td><td>摄像头 VSYNC / HREF</td></tr>
+    <tr><td><code>GPIO8</code> ~ <code>GPIO13</code></td><td>摄像头数据线 D2/D1/D3/D4 + PCLK</td></tr>
+    <tr><td><code>GPIO15</code> ~ <code>GPIO18</code></td><td>摄像头 XCLK + 数据线 D7/D6/D5</td></tr>
+    <tr><td><code>GPIO19</code> / <code>GPIO20</code></td><td>USB D− / D+（Type-C 直连芯片）</td></tr>
+    <tr><td><code>GPIO35</code> / <code>GPIO36</code> / <code>GPIO37</code></td><td>8MB PSRAM（OPI 模式）</td></tr>
+    <tr><td><code>GPIO38</code> / <code>GPIO39</code> / <code>GPIO40</code></td><td>板载 micro-SD 卡（MMC 模式）</td></tr>
+  </tbody>
+</table>
+
+<h2>三、本项目要接的四根线</h2>
+<table>
+  <thead><tr><th style="width:22%">器件</th><th style="width:18%">板子引脚</th><th>接法 / 说明</th></tr></thead>
+  <tbody>
+    <tr><td><b>光敏 LDR</b><br>（总闸）</td><td><code>GPIO1</code></td><td><b>2 脚元件，不分极性</b>：脚 1→3V3；脚 2 与 10kΩ 一端接在<b>同一个节点</b>，节点引线进 <code>GPIO1</code>（ADC1_CH0）；10kΩ 另一端→GND。光越强 → 电压越高。<br><b>面包板上跨中缝插</b>——同一行同一侧的两个孔是连通的，那样插等于短路。</td></tr>
+    <tr><td><b>MPU6050</b><br>（震动裁判）</td><td><code>GPIO47</code> / <code>GPIO48</code></td><td>VCC→3V3、<b>SDA→IO47、SCL→IO48</b>、AD0→GND（地址 0x68）、INT 可不接。<br><b>用 <code>SoftI2C(scl=Pin(48), sda=Pin(47))</code></b>，别用硬件 I2C 的默认脚。<br>⚠ 若 <code>IO48</code> 上挂了板载 RGB 灯导致读不到，就换 <code>IO41</code>/<code>IO42</code>。</td></tr>
+    <tr><td><b>HW-269 补光灯</b><br>（或改板载）</td><td><code>GPIO14</code></td><td>S→IO14（<b>串 1kΩ</b>，保险走 IRLZ44N 低边开关）；VCC→<b>独立 5V</b>；GND 共地。</td></tr>
+    <tr><td>C6 显示端</td><td>—</td><td>不接这根板子，走 WiFi TCP 8888 收图。</td></tr>
+  </tbody>
+</table>
+
+<h2>四、这块板自带的东西（先别急着外接）</h2>
+<div class="card ok">
+  <h3>板载有 2 颗 LED 闪光灯 → 补光可能不用外接 HW-269</h3>
+  <p>官方参数写明这块板<b>内置 2 个 LED 闪光灯</b>，MicroPython 一句 <code>camera.flashlamp(True)</code> / <code>camera.flashlamp(False)</code> 就能开灭（固件把它封装成硬件函数，不用你占 GPIO、不用 MOSFET、不用独立 5V）。</p>
+  <p><b>建议顺序</b>：先用 <code>camera.flashlamp()</code> 试拍 —— 色盅里距离只有十几厘米，<b>八成够亮</b>。真不够再接 HW-269 走 <code>GPIO14</code>。这一步能省掉整套 MOSFET + 独立电源的接线。</p>
+</div>
+<table>
+  <thead><tr><th style="width:32%">板载资源</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>摄像头 <code>OV2640</code></td><td>FPC 排线接在板上，不用飞线；240×240 出图约 80ms</td></tr>
+    <tr><td>2 × LED 闪光灯</td><td><code>camera.flashlamp()</code> 控制</td></tr>
+    <tr><td>micro-SD 卡槽</td><td>MMC 模式，占 <code>GPIO38/39/40</code>（可备用存图）</td></tr>
+    <tr><td>USB Type-C</td><td>直连芯片（原生 USB），<b>串口 COM5</b></td></tr>
+    <tr><td>BOOT / RESET 按键</td><td>BOOT = <code>GPIO0</code>；RESET = RST 脚</td></tr>
+  </tbody>
+</table>
+
+<h2>五、别碰的脚（清单）</h2>
+<table>
+  <thead><tr><th style="width:26%">引脚</th><th>为什么</th></tr></thead>
+  <tbody>
+    <tr><td><code>GPIO0</code></td><td>BOOT 按键 + Strapping，上电电平决定启动模式</td></tr>
+    <tr><td><code>GPIO46</code></td><td>LOG 输出 + Strapping，上电必须低电平，否则进下载模式</td></tr>
+    <tr><td><code>GPIO43</code> / <code>GPIO44</code></td><td>UART0，占了就看不到串口打印（调试全靠它）</td></tr>
+    <tr><td><code>NC</code></td><td>空脚，板上无连接，接什么都没用</td></tr>
+  </tbody>
+</table>
+
+<h2>六、找脚方法（唯一不会错的）</h2>
+<div class="card warn">
+  <h3>认丝印的 GPIO 号，不要认"第几个孔"</h3>
+  <ul>
+    <li><b>认丝印</b>：板上每根针旁边印了 GPIO 号（<code>IO1</code>、<code>IO14</code>…）。照数字找，永远对。</li>
+    <li><b>定朝向</b>：你照片里板子是<b>倒着插</b>的（丝印 <code>ESP32-S3-CAM</code> 是倒的，USB 线朝上）。左右排会随朝向翻转 —— 以 <b>USB 口那一侧为"下"</b>（即官方图的方向）再对照本文行序。</li>
+    <li><b>先验证再接线</b>：拿万用表蜂鸣档，一头点你认定的 <code>IO1</code> 针，一头点丝印旁的焊盘，确认没认错。</li>
+  </ul>
+</div>
+
+<h2>七、官方资料</h2>
+<ul>
+  <li>emakefun 官方文档（本板型的引脚图、原理图、MicroPython API）<br>
+    <a href="https://emakefun.github.io/emakefun-docsify/#/zh-cn/esp32/esp32s3-cam/README_zh">https://emakefun.github.io/emakefun-docsify/#/zh-cn/esp32/esp32s3-cam/README_zh</a></li>
+  <li>同款板硬件仓库（原理图 PDF / 3D 文件）<br>
+    <a href="https://github.com/nulllaborg/esp32s3-cam">https://github.com/nulllaborg/esp32s3-cam</a></li>
+  <li>乐鑫 ESP32-S3 数据手册（芯片引脚功能矩阵，最终权威）<br>
+    <a href="https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf">https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf</a></li>
+  <li><b>本地已存官方引脚图</b>：<code>F:\WorkBuddy\项目\04_摄像头触发拍照\ESP32-S3-CAM_官方引脚图.png</code></li>
+</ul>
+
+<div class="footer">
+  项目四《色盅自动拍照》· 脚位速查卡 · 2026-09-16 三修（16 针小尺寸版）<br>
+  排针依据 emakefun 官方引脚图；<b>实物以板上丝印为准</b>。
+</div>
+
+</div>
+</body>
+</html>

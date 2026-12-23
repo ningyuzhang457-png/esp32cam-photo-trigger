@@ -1,0 +1,29 @@
+[net] tcp FAIL OSError(116,) 3410ms
+[net] tcp FAIL OSError(116,) 3407ms
+[net] tcp fail x2 -> relink
+[net] relink ok
+[net] tcp ok 1533ms
+connected to 192.168.4.1 8888
+[net] ack fail x1 OSError(116,)
+!! 存活应答失败: [Errno 116] ETIMEDOUT
+stream error: OSError 连上但相机不回话
+[net] stream lost OSError 连上但相机不回话
+[net] wifi ok ip=192.168.4.2
+[net] tcp FAIL OSError(116,) 3409ms
+[net] tcp FAIL OSError(116,) 3407ms
+[net] tcp fail x2 -> relink
+[net] relink ok
+[net] tcp ok 1525ms
+connected to 192.168.4.1 8888
+同步板上设置给相机: 方式=按键 亮度=弱
+>> 发出: 同步拍照方式 按键
+!! 发送失败: 同步闪光灯亮度 弱 [Errno 116] ETIMEDOUT
+[net] send fail 同步闪光灯亮度 弱 OSError(116,)
+[net] wifi ok ip=192.168.4.2
+[net] tcp ok 314ms
+connected to 192.168.4.1 8888
+[net] ack fail x1 OSError(116,)
+!! 存活应答失败: [Errno 116] ETIMEDOUT
+同步板上设置给相机: 方式=按键 亮度=弱
+>> 发出: 同步拍照方式 按键
+>> 发出: 同步闪光灯亮度 弱

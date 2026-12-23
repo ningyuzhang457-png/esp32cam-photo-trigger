@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅拍照 · 立创画板物料与引脚分配</title>
+<style>
+  body { font-family: -apple-system, "Microsoft YaHei", sans-serif; background: #F5F6F8;
+         color: #1F2430; margin: 0; padding: 34px 22px 60px; line-height: 1.75; }
+  .wrap { max-width: 960px; margin: 0 auto; background: #FFF; border-radius: 12px;
+          padding: 36px 40px 44px; box-shadow: 0 2px 16px rgba(0,0,0,.07); }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .5px; }
+  .sub { color: #77808F; font-size: 13.5px; margin-bottom: 26px; }
+  h2 { font-size: 18px; margin: 34px 0 12px; padding-left: 11px; border-left: 4px solid #3B6FE0; }
+  h3 { font-size: 15.5px; margin: 22px 0 8px; color: #2B3550; }
+  p { margin: 9px 0; font-size: 14.4px; }
+  table { width: 100%; border-collapse: collapse; margin: 13px 0; font-size: 13.5px; }
+  th, td { border: 1px solid #DFE3EA; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #F0F3F8; font-weight: 600; }
+  tr:nth-child(even) td { background: #FAFBFD; }
+  code { background: #F0F2F6; padding: 1.5px 5px; border-radius: 4px;
+         font-family: Consolas, Monaco, monospace; font-size: 12.8px; color: #B4325A; }
+  pre { background: #F7F8FA; border: 1px solid #E3E7EE; border-radius: 7px;
+        padding: 12px 14px; font-size: 12.9px; font-family: Consolas, Monaco, monospace;
+        overflow-x: auto; line-height: 1.6; }
+  .box { border-radius: 8px; padding: 13px 16px; margin: 16px 0; font-size: 14.2px; }
+  .ok   { background: #E9F7EF; border-left: 4px solid #2E9E5B; }
+  .warn { background: #FFF7E6; border-left: 4px solid #E8A33D; }
+  .bad  { background: #FDECEC; border-left: 4px solid #D64545; }
+  .info { background: #EAF2FE; border-left: 4px solid #3B6FE0; }
+  .muted { color: #6B7280; font-size: 13.2px; }
+  .cno { font-family: Consolas, Monaco, monospace; font-weight: 700; color: #1E7A46;
+         background: #E9F7EF; padding: 1px 6px; border-radius: 4px; font-size: 12.6px; }
+  .tag { display: inline-block; border-radius: 4px; padding: 0 6px;
+         font-size: 11.6px; font-weight: 700; border: 1px solid; }
+  .t-must { background: #FDECEC; color: #B03030; border-color: #F0B4B4; }
+  .t-new  { background: #FFF7E6; color: #A66A00; border-color: #F0D49B; }
+  .t-keep { background: #E9F7EF; color: #1E7A46; border-color: #A9DDBF; }
+  .t-del  { background: #F2F3F5; color: #8A93A2; border-color: #DDE1E8; }
+  del { color: #A0A6B2; }
+  a { color: #2C5FCC; text-decoration: none; border-bottom: 1px solid #C6D6F2; word-break: break-all; }
+  a:hover { border-bottom-color: #2C5FCC; }
+  footer { margin-top: 34px; padding-top: 14px; border-top: 1px solid #E5E8EE;
+           color: #8A93A2; font-size: 12.6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>色盅拍照 · 立创画板物料与引脚分配</h1>
+<div class="sub">2026-10-19 · 商品编号于今日在立创商城逐条复核 · 对应 S3 在跑的那套固件</div>
+
+<div class="box bad">
+<b>先说一句最要紧的：你图上现在这个电源，接上去会烧 S3。</b><br>
+不是画错了线，是<b>选型不够</b>。S3 发 WiFi 的峰值是 355mA，摄像头工作 150mA，补光灯 60mA，
+拍照那一瞬间加起来接近 <b>570mA</b>。而 ME6211 这颗 LDO 只有 <b>500mA</b>。
+超了会怎样：电压塌下去 → S3 欠压复位 → 拍到一半板子重启，图没了，屏幕跳 "S3 lost"。<br>
+<b>换成 SY8089（2A 同步降压）就行</b>，顺带你图上那颗 2.2uH 电感正好能用上，不白买。
+</div>
+
+<h2>一、画之前必须先定的三件事</h2>
+
+<h3>1. 摄像头座（FPC1）要加回来 —— 上次删亏了</h3>
+<p>
+你手上要买的是 <b>OV2640 Camera Board（微雪，C359962）</b>，这块模组的接口是
+<b>24 针 0.5mm FPC 排线</b>，不是 2.54 排针。你把 FPC1 座删了，这颗模组就<b>没有地方插</b>。
+</p>
+<p>
+三条路，我建议第一条：
+</p>
+<table>
+<tr><th style="width:24%">做法</th><th style="width:20%">板上要有的</th><th>取舍</th></tr>
+<tr>
+  <td><b>① 把 FPC1 加回来</b><br><span class="muted">推荐</span></td>
+  <td>FPC 座 24P / 0.5mm 卧贴</td>
+  <td>排线软、能拐弯、接头带锁扣不易脱 —— 正好解决"摄像头要伸进盅里"这个需求。
+      唯一麻烦是手焊 0.5mm 间距吃力，最好让嘉立创 SMT 贴这一颗</td>
+</tr>
+<tr>
+  <td>② 换 2.54 排针版摄像头</td>
+  <td>两排 1×9 排母</td>
+  <td>好焊，但 18 根线裸飞在板外，SIOD/SIOC 那两根 I²C 特别怕干扰，画面会出横纹</td>
+</tr>
+<tr>
+  <td>③ 不画，摄像头单独飞线</td>
+  <td>只留焊盘</td>
+  <td>原型能做，成品不能这么交出去</td>
+</tr>
+</table>
+
+<h3>2. 稳压换 SY8089 —— 见上面那个红框</h3>
+
+<h3>3. 主控的 USB：走 S3 原生，省掉 CH343</h3>
+<p>
+你现在这块小板用的是 <b>CH343 USB 转串口芯片</b>（所以电脑上显示 COM8）。自己画板时，
+<b>直接把 Type-C 的 D+ / D- 接到 S3 的 GPIO19 / GPIO20</b> 就行，一颗芯片都省了 ——
+下载程序、看串口日志、供电，一根线全包，而且原生 USB-JTAG 不受 DTR/RTS 干扰。
+</p>
+<div class="box warn">
+⚠️ <b>换原生 USB 的代价要提前知道</b>：烧录脚本里的端口会变。现在是 COM8（CH343），
+换成原生后会像 C6 那样显示成 <code>USB-Serial-JTAG</code>，COM 号会跳到别的数字。
+到时候我扫一下就知道，不用你操心。另外 <b>GPIO19 / GPIO20 从此不能再给别人用</b>。
+</div>
+
+<h2>二、41 个脚位怎么排（照这张表画）</h2>
+
+<p>这张表是<b>已经跑通的那套固件</b>反推出来的，不是新设计 —— 按它画，烧进去就能用，一行业务代码都不用改。</p>
+
+<table>
+<tr><th style="width:16%">干什么用</th><th style="width:15%">S3 引脚</th><th style="width:12%">S3 模组脚号</th><th>接到哪 / 注意什么</th></tr>
+
+<tr><td><b>供电 3V3</b></td><td>3V3</td><td>2</td><td>SY8089 输出，每对电源脚配 0.1uF + 10uF</td></tr>
+<tr><td><b>地</b></td><td>GND</td><td>1 / 40 / 41</td><td>脚 41 是底部大焊盘，<b>必须焊、必须打至少 9 个过孔到地</b></td></tr>
+
+<tr><td rowspan="2"><b>摄像头 I²C</b><br><span class="muted">配置用，慢速</span></td>
+    <td>GPIO4</td><td>4</td><td>SIOD → OV2640 的 SDA，配 4.7k 上拉到 3V3</td></tr>
+<tr><td>GPIO5</td><td>5</td><td>SIOC → OV2640 的 SCL，配 4.7k 上拉到 3V3</td></tr>
+
+<tr><td><b>摄像头时钟</b></td><td>GPIO15</td><td>8</td><td>XCLK → OV2640 的 XCLK（20MHz 主时钟）</td></tr>
+<tr><td><b>摄像头同步</b></td><td>GPIO6</td><td>12</td><td>VSYNC</td></tr>
+<tr><td><b>摄像头同步</b></td><td>GPIO7</td><td>13</td><td>HREF</td></tr>
+<tr><td><b>摄像头像素时钟</b></td><td>GPIO13</td><td>16</td><td>PCLK　<b>这根别和别的信号并排走</b>，最快的线</td></tr>
+
+<tr><td rowspan="8"><b>摄像头 8 位数据</b><br><span class="muted">D9→D2</span></td>
+    <td>GPIO16</td><td>9</td><td>D9</td></tr>
+<tr><td>GPIO17</td><td>10</td><td>D8</td></tr>
+<tr><td>GPIO18</td><td>11</td><td>D7</td></tr>
+<tr><td>GPIO12</td><td>14</td><td>D6</td></tr>
+<tr><td>GPIO10</td><td>19</td><td>D5</td></tr>
+<tr><td>GPIO8</td><td>21</td><td>D4</td></tr>
+<tr><td>GPIO9</td><td>22</td><td>D3</td></tr>
+<tr><td>GPIO11</td><td>23</td><td>D2</td></tr>
+
+<tr><td><b>MPU 的 I²C</b></td><td>GPIO47</td><td>25</td><td>SDA，4.7k 上拉。<b>AD0 接 GND → 地址 0x68</b></td></tr>
+<tr><td><b>MPU 的 I²C</b></td><td><b>GPIO14</b></td><td>7</td><td>SCL，4.7k 上拉。<b>★ 绝对不要用 GPIO48</b>，理由见下</td></tr>
+
+<tr><td><b>光敏（数字）</b></td><td>GPIO1</td><td>3</td><td>LM393 的 DO 输出。开内部下拉，不用外部电阻</td></tr>
+<tr><td><b>补光灯</b></td><td>GPIO48</td><td>6</td><td>WS2812B 的 DIN，<b>串 330Ω</b>。这一根只归灯用</td></tr>
+
+<tr><td><b>USB D+</b></td><td>GPIO20</td><td>26</td><td>Type-C 的 DP1 / DP2</td></tr>
+<tr><td><b>USB D-</b></td><td>GPIO19</td><td>24</td><td>Type-C 的 DN1 / DN2</td></tr>
+
+<tr><td><b>调试串口</b></td><td>GPIO43 / GPIO44</td><td>36 / 35</td><td>U0TXD / U0RXD，引 1×4 排针出来（TX RX GND 3V3），备用</td></tr>
+
+<tr><td><b>复位</b></td><td>EN</td><td>3</td><td>10k 上拉 + 1uF 到地 + 轻触键到地</td></tr>
+<tr><td><b>下载模式</b></td><td>GPIO0</td><td>27</td><td>10k 上拉 + 轻触键到地（BOOT）</td></tr>
+</table>
+
+<div class="box bad">
+<b>★ GPIO48 这根，是你今天踩过的坑，画板时最容易重犯。</b><br>
+你现在这块 S3 小板上，<b>板载 WS2812B 补光灯和 MPU 的 SCL 都接在 GPIO48 上</b>。
+结果是：你越读 MPU，补光灯就攒越多"数据位"，凑够 24 位就锁存成一帧随机颜色，<b>然后一直亮着</b>，
+程序里怎么关都关不掉 —— 因为那根线在为它输入数据。<br><br>
+今天是把 SCL 从 GPIO48 挪到 GPIO14 才解决的。<b>画板时一开始就要分家</b>：
+<ul style="margin:8px 0 0 0">
+<li><b>GPIO48 → 只给 WS2812B 的 DIN</b></li>
+<li><b>GPIO14 → 只给 MPU 的 SCL</b></li>
+</ul>
+</div>
+
+<h3>六个别碰的脚</h3>
+<table>
+<tr><th style="width:22%">引脚</th><th style="width:16%">脚号</th><th>为什么不能碰</th></tr>
+<tr><td>GPIO35 / 36 / 37</td><td>28 / 29 / 30</td><td><b>N16R8 的 8MB Octal PSRAM 内部占用了</b>。接了外设直接启动失败，而且报错很难看懂</td></tr>
+<tr><td>GPIO45</td><td>31</td><td>strapping（上电电平决定启动模式），拉低会进异常模式</td></tr>
+<tr><td>GPIO46</td><td>32</td><td>strapping，而且<b>只能输入不能输出</b></td></tr>
+<tr><td>GPIO3</td><td>15</td><td>strapping，JTAG 选择脚</td></tr>
+</table>
+
+<h2>三、物料表</h2>
+
+<div class="box info">
+<b>怎么用</b>：立创 EDA 里放元件有两种方式 ——
+① 直接搜<b>商品编号</b>（<span class="cno">C2913202</span> 这种，最准，直接带封装）；
+② 搜<b>型号名</b>。下面每行都给了这两样。<br>
+<span class="t-keep">现用</span> 已经在跑 · <span class="t-new">新增</span> 画板要加的 ·
+<span class="t-must">必改</span> 不改会出事 · <span class="t-del">删掉</span>
+</div>
+
+<h3>3.1 主控</h3>
+<table>
+<tr><th style="width:22%">用途</th><th style="width:26%">立创搜这个</th><th style="width:13%">商品编号</th><th>封装 / 要点</th></tr>
+<tr>
+  <td><b>主控模组</b><br><span class="t-keep">现用</span></td>
+  <td>ESP32-S3-WROOM-1-N16R8<br><span class="muted">乐鑫 ESPRESSIF</span></td>
+  <td><span class="cno">C2913202</span></td>
+  <td>SMD 25.5×18mm · 16MB Flash + 8MB PSRAM · 3.0~3.6V<br>
+      发送 355mA / 接收 95mA · ¥36 起（1 颗），100 颗 ¥25.31</td>
+</tr>
+<tr>
+  <td>主控（外接天线版）<br><span class="muted">备选</span></td>
+  <td>ESP32-S3-WROOM-1U-N16R8</td>
+  <td><span class="cno">C3013946</span></td>
+  <td>SMD 19.2×18mm · <b>比上面窄 6.3mm，但没有板载天线</b>，
+      要外接 IPEX 天线。<b>如果是金属盅，走这个</b> —— 天线能引出盅外</td>
+</tr>
+<tr>
+  <td>原 ESP32-CAM<br><span class="t-del">删</span></td>
+  <td><del>ESP32-CAM</del></td>
+  <td><del>—</del></td>
+  <td>成品整板，不能当元件贴到自己板上。已定回 S3</td>
+</tr>
+<tr>
+  <td>显示端<br><span class="muted">不画板</span></td>
+  <td>微雪 ESP32-C6-LCD-1.3</td>
+  <td><span class="muted">成品模块</span></td>
+  <td>买现成的就行，1.3″ 240×240 ST7789，板载 Type-C。这块<b>不用画进你的板</b></td>
+</tr>
+</table>
+
+<h3>3.2 传感器</h3>
+<table>
+<tr><th style="width:22%">用途</th><th style="width:26%">立创搜这个</th><th style="width:13%">商品编号</th><th>封装 / 要点</th></tr>
+<tr>
+  <td><b>六轴 IMU</b><br><span class="t-must">换型号</span></td>
+  <td>MPU-6500<br><span class="muted">TDK InvenSense 原厂</span></td>
+  <td><span class="cno">C50278</span></td>
+  <td>QFN-24-EP (3×3mm) · 1.71~3.45V · I²C/SPI · 待机 6uA<br>
+      <b>你手上模块实测 WHO_AM_I=0x70，就是这颗</b>，不是 MPU-6050 的 0x68</td>
+</tr>
+<tr>
+  <td>（上一版推荐）<br><span class="t-del">不用</span></td>
+  <td><del>MPU-6050</del></td>
+  <td><del>C24112</del></td>
+  <td>原厂早停产，市面多是兼容片，WHO_AM_I 对不上就会调半天。
+      既然实测是 0x70 的家族，就直接按 MPU-6500 买</td>
+</tr>
+<tr>
+  <td><b>光敏电阻</b><br><span class="t-keep">现用</span></td>
+  <td>GL5506(4-7K)<br><span class="muted">晶创和立 JCHL</span></td>
+  <td><span class="cno">C11299</span></td>
+  <td>插件 · 脚距 3mm · 亮阻 4~7kΩ / 暗阻 500kΩ · 峰值 540nm<br>
+      这就是你图上那个 R2（标 GL5506(4-7K)）</td>
+</tr>
+<tr>
+  <td><b>比较器</b><br><span class="t-keep">现用</span></td>
+  <td>LM393DR2G<br><span class="muted">安森美 onsemi</span></td>
+  <td><span class="cno">C7955</span></td>
+  <td>SOIC-8 · 单电源 2~36V · 开漏输出 · <b>基础库，SMT 不加钱</b><br>
+      你现在那个 3 针模块的核心就是它</td>
+</tr>
+<tr>
+  <td><b>补光灯</b><br><span class="t-keep">现用</span></td>
+  <td>XL-5050RGBC-2812B<br><span class="muted">成兴光 XINGLIGHT</span></td>
+  <td><span class="cno">C2843785</span></td>
+  <td>SMD-4P 5×5×1.6mm · 内置驱动 IC · 库存 65 万+<br>
+      <b>规格书标 3.5~5.5V，用 3V3 供属于超下限</b>。实测能亮（颜色偏暗、蓝色弱），
+      能接受就 3V3 直供；要亮就单独从 5V 经过一颗小 MOS 开关供</td>
+</tr>
+</table>
+
+<h3>3.3 摄像头</h3>
+<table>
+<tr><th style="width:22%">用途</th><th style="width:26%">立创搜这个</th><th style="width:13%">商品编号</th><th>封装 / 要点</th></tr>
+<tr>
+  <td><b>摄像头模组</b></td>
+  <td>OV2640 Camera Board<br><span class="muted">微雪 Waveshare</span></td>
+  <td><span class="cno">C359962</span></td>
+  <td>200 万像素 · 3.3V · 35.7×23.9mm · <b>24 针 0.5mm FPC 排线接口</b></td>
+</tr>
+<tr>
+  <td><b>FPC 座</b><br><span class="t-must">加回来</span></td>
+  <td>FPC 连接器 24P / 0.5mm<br><span class="muted">卧贴、下接或上接看排线方向</span></td>
+  <td><span class="muted">按 EDA 里选</span></td>
+  <td>就是你原来那颗 FPC1。加了它这颗模组才有地方插</td>
+</tr>
+</table>
+
+<div class="box warn">
+<b>摄像头不能自己画进板。</b> 有人会想"既然都画板了，干脆把 OV2640 芯片直接焊上"——
+不行。传感器上面要压一个<b>镜头座 + 对焦环</b>，还需要精确的光学中心对位，手工做不出来，
+做出来也是糊的。<b>必须用成品模组。</b>
+</div>
+
+<h3>3.4 电源（这块改动最大）</h3>
+
+<p>先说清楚为什么不能照你图上现有的画。你图上有 Type-C、DW01A、FS8205A、电池座、2.2uH 电感（保护那块今天定了换 DW03，见下表）——
+这些都对，但<b>缺两颗、错一颗</b>：</p>
+
+<table>
+<tr><th style="width:22%">用途</th><th style="width:26%">立创搜这个</th><th style="width:13%">商品编号</th><th>封装 / 要点</th></tr>
+<tr>
+  <td><b>充电管理</b><br><span class="t-must">缺这颗</span></td>
+  <td>TP4056<br><span class="muted">友台 UMW</span></td>
+  <td><span class="cno">C725790</span></td>
+  <td>ESOP-8 · 输入 4~6.5V · 最大 1A · 充满 4.2V · 库存 54 万+<br>
+      <b>充电电流由 PROG 脚上的电阻定</b>：<code>I = 1200 / R</code>。
+      500mAh 电池取 400mA → <b>3kΩ</b>（2.4k~3k 都行）</td>
+</tr>
+<tr>
+  <td><b>锂电保护</b><br><span class="t-new">换成 DW03</span></td>
+  <td>DW03<br><span class="muted">HX 恒佳兴</span></td>
+  <td><span class="cno">C7462836</span></td>
+  <td>SOT23-5 · <b>内置 48mΩ MOSFET</b> · 持续放电 <b>2.0A</b> · 过充 4.30V / 过放 2.45V<br>
+      内置过温 155°C · 静态 1.4μA / 休眠 0.3μA · 支持 0V 电池充电、耐 9V 充电器<br>
+      <b>一颗顶掉原来 DW01A + FS8205A 两颗</b>，外围只要 1 颗 0.1μF + 1 颗 100Ω</td>
+</tr>
+<tr>
+  <td><b>3.3V 稳压</b><br><span class="t-must">必换</span></td>
+  <td>SY8089AAAC<br><span class="muted">矽力杰 Silergy</span></td>
+  <td><span class="cno">C78988</span></td>
+  <td>SOT-23-5 · 输入 2.7~5.5V · <b>输出 2A</b> · 1MHz · 同步整流 · 静态 55uA<br>
+      <b>可调输出</b>，FB 基准 0.6V → 要 3.3V 取 <code>R1=100k / R2=22k</code></td>
+</tr>
+<tr>
+  <td>储能电感</td>
+  <td>功率电感 2.2uH<br><span class="muted">饱和电流 ≥2A</span></td>
+  <td><span class="t-keep">图上 L1 直接用</span></td>
+  <td>SY8089 跑 1MHz，2.2uH 正合适。<b>原来打算给 IP5306 用的，现在给 SY8089 用，不白买</b></td>
+</tr>
+<tr>
+  <td>（上一版推荐）<br><span class="t-del">不用</span></td>
+  <td><del>ME6211C33M5G-N</del></td>
+  <td><del>C82942</del></td>
+  <td>500mA 兜不住 570mA 峰值。<b>只有当外设砍到极简（不接摄像头）时才考虑</b></td>
+</tr>
+<tr>
+  <td>（上一版推荐）<br><span class="t-del">不用</span></td>
+  <td><del>IP5306</del></td>
+  <td><del>C181692</del></td>
+  <td>有"输出 &lt;45mA 持续 32 秒自动关机"，你这道具大部分时间待机，会被误判断电</td>
+</tr>
+<tr>
+  <td><b>Type-C 母座</b><br><span class="t-keep">图上已有</span></td>
+  <td>KH-TYPE-C-16P<br><span class="muted">金航标 kinghelm</span></td>
+  <td><span class="cno">C709357</span></td>
+  <td>SMD 卧贴 · 16P · 体长 7.81mm · 库存 27 万+ · ¥0.47/颗起</td>
+</tr>
+</table>
+
+<div class="box ok">
+<b>为什么把 DW01A + FS8205A 换成一颗 DW03。</b><br><br>
+
+<b>1. 电流够用，而且余量很大。</b>
+你拍照那一刻的峰值是 <b>570mA</b>，DW03 的持续放电能力是 <b>2.0A</b>——3.5 倍余量。
+按 48mΩ 算，570mA 下它只发热 <b>15mW</b>，摸都摸不出来，盅里闷着也不怕。<br><br>
+
+<b>2. 省一颗料、省面积、省一个难焊的封装。</b>
+FS8205A 是 <b>TSSOP-8</b>，0.65mm 脚间距，手焊比 SOT23-5 难受得多。
+换成 DW03 之后这块面积从约 <b>14mm² 降到 8mm²</b>，φ56 的板子上这是实打实的收益。<br><br>
+
+<b>3. 待机更省电。</b>
+DW03 静态 <b>1.4μA</b>，DW01A 是 4~5μA 级别。你这道具大部分时间在待机，
+这一项直接影响能放多久不用充。<br><br>
+
+<b>4. 自带过温保护，DW01A 没有。</b>
+155°C 检测 / 120°C 释放。盅里是封闭空间，这一条是白送的保险。<br><br>
+
+<b>5. 外围只要两颗。</b>
+一个 0.1μF + 一个 100Ω，就这些。DW01A 那边还要 VDD 上拉电阻、CS 电阻、好几颗电容。
+</div>
+
+<div class="box warn">
+<b>什么时候才该反过来选 DW01A + 8205A？</b><br>
+只有一种情况：<b>以后要接更大的电流负载</b>（比如往这块板上加舵机、加热片）。
+分立方案的 8205A 能换成更大电流的 MOS，DW03 是封死的 2A。<br>
+<b>你现在不用管这个</b>——峰值 570mA，离 2A 差得远。真到那天，改板子比改芯片贵。
+</div>
+
+<div class="box bad">
+<b>买 DW03 有一个坑：立创上搜出来一堆变体。</b><br>
+DW03、DW03A、DW03D、DW03S……<b>有的内置 MOS，有的不带</b>。<br>
+认准参数表里这两行：<b>「内置 48mΩ MOSFET」</b>和「SOT23-5」。
+C7462836 这颗是对得上的。<br>
+另外 <b>DW03A（C49125070）</b>是 4A 版本，参数更好，但标着「私有库」，<b>不一定能直接下单</b>——先看库存。
+</div>
+
+<div class="box info">
+<b>那个开源工程里，同一套电路画了两遍，只是保护部分不同。</b><br>
+「图页」面板里的树，一行一行对应如下 —— <b>文件名不说明任何事，看它在哪个分支下面才算数</b>：
+
+<table style="margin:10px 0 12px">
+<tr><th style="width:34%">分支（自己起的名）</th><th style="width:30%">原理图文件名</th><th>PCB 文件名</th></tr>
+<tr><td><b>DW03</b> ← 要用的这个</td><td><code>Schematic1</code></td><td><code>PCB1</code></td></tr>
+<tr><td>DW01A+8205A ← 不用</td><td><span class="del"><code>Schematic1_1</code></span></td><td><span class="del"><code>PCB1_1</code></span></td></tr>
+</table>
+
+所以 <code>Schematic1_1</code> 不是「第二版原理图」，它是<b>旧方案那一路的原理图</b>。<br><br>
+
+<b>但别去删作者的文件。</b>正确做法是<b>只把 <code>Schematic1</code> / <code>PCB1</code> 这一支复制到自己工程里</b>，
+原工程留着当对照。<br>
+真要是两份都复制进你自己的工程，BOM 里会出现两套保护元件，<b>板子上并联会互相打架</b>。
+</div>
+
+<h3>3.5 开关、按键、连接器</h3>
+<table>
+<tr><th style="width:22%">用途</th><th style="width:26%">立创搜这个</th><th style="width:13%">商品编号</th><th>要点</th></tr>
+<tr>
+  <td><b>电源开关</b></td>
+  <td>SS12D00G3<br><span class="muted">小型拨动开关</span></td>
+  <td><span class="muted">搜型号</span></td>
+  <td>柄长 3mm，有小/中/大三种。<b>串在电池正极</b>（BAT+ 与 SY8089 输入之间），别串负极</td>
+</tr>
+<tr>
+  <td><b>BOOT / RST / 快门</b></td>
+  <td>TS-1187A<br><span class="muted">3×4×2 轻触开关</span></td>
+  <td><span class="muted">搜型号</span></td>
+  <td>贴片小按键。要手感大的用 6×6×5 直插</td>
+</tr>
+<tr>
+  <td><b>电池座</b><br><span class="muted">你之前删了</span></td>
+  <td>PH2.0-2P 卧贴 或 XH2.54-2P</td>
+  <td><span class="muted">搜型号</span></td>
+  <td>看你买的电池带哪种插头。<b>建议加回来</b>：成品要换电池时拔一下就行，
+      焊片电池换一次要动烙铁</td>
+</tr>
+<tr>
+  <td>调试排针</td>
+  <td>排针 1×4P / 2.54mm</td>
+  <td><span class="muted">搜型号</span></td>
+  <td>引 U0TXD / U0RXD / GND / 3V3。原生 USB 也能烧，这个是后手</td>
+</tr>
+</table>
+
+<h3>3.6 被动件（画的时候一起放）</h3>
+<table>
+<tr><th style="width:20%">元件</th><th style="width:20%">规格</th><th style="width:14%">数量</th><th>用在哪</th></tr>
+<tr><td>电阻</td><td>5.1kΩ 0603</td><td>2</td><td><b>Type-C 的 CC1 / CC2 各一颗下拉到地</b>。<b>不接充电器就不供电</b>，千万别省</td></tr>
+<tr><td>电阻</td><td>4.7kΩ 0603</td><td>4</td><td>摄像头 I²C 两根 + MPU I²C 两根，各上拉到 3V3</td></tr>
+<tr><td>电阻</td><td>3kΩ 0603</td><td>1</td><td>TP4056 的 PROG（设成 400mA 充电）</td></tr>
+<tr><td>电阻</td><td>100k / 22k 0603</td><td>各 1</td><td>SY8089 的 FB 分压，出 3.3V</td></tr>
+<tr><td>电阻</td><td>100Ω 0603</td><td>1</td><td>保护 IC 的 VDD 串一颗，配 0.1uF 滤电源</td></tr>
+<tr><td>电阻</td><td>330Ω 0603</td><td>1</td><td>WS2812B 的 DIN 串一颗</td></tr>
+<tr><td>电阻</td><td>10kΩ 0603</td><td>3</td><td>EN 上拉、IO0 上拉、TP4056 的 TEMP 分压（见下）</td></tr>
+<tr><td>电容</td><td>10uF / 22uF 0805</td><td>各 2</td><td>SY8089 输入 10uF、输出 22uF；TP4056 输入 10uF</td></tr>
+<tr><td>电容</td><td>1uF 0603</td><td>1</td><td>EN 脚 RC 延时</td></tr>
+<tr><td>电容</td><td>0.1uF 0603</td><td>8~10</td><td><b>每个电源脚旁一颗</b>，S3 模组本身要 3 颗</td></tr>
+<tr><td>电容</td><td>0.1uF 0402</td><td>2</td><td>保护 IC 的 VDD 滤电源、TP4056 的 VCC</td></tr>
+</table>
+
+<h2>四、电源链怎么画（照着连）</h2>
+
+<pre>【1 充电段】Type-C 5V  →  TP4056
+
+   TP4056 VCC   ←  Type-C 的 VBUS（A4/B4/A9/B9 四根都要连）
+   TP4056 BAT   →  电池正极 B+
+   TP4056 PROG  →  3kΩ  →  GND          定 400mA 充电电流
+   TP4056 TEMP  →  10k / 10k 分压到 GND  ← 不能直接接地！
+   TP4056 GND   →  负载地 P-             ← 注意不是 B-
+
+【2 保护段】DW03（SOT23-5，内置双 MOS）
+
+   DW03  VSS   →  电池负极 B-
+   DW03  VM    →  负载地 P-
+   DW03  VDD   →  100Ω  →  电池正极 B+
+   DW03  VDD ~ VSS  →  0.1μF
+
+   注意：B- 和 P- 必须是两个不同的网络名，中间只有 DW03 内部连着。
+     画成同一个"地" = 保护电路白做（过放时 MOS 断了，负载还挂在电芯上照放）
+
+【3 供电段】电池正极 B+  →  拨动开关  →  SY8089
+
+   SY8089 IN    ←  拨动开关之后（VBAT）
+   SY8089 FB    ←  100k 到 3V3 ／ 22k 到 GND   分压出 3.3V
+   SY8089 LX    →  2.2μH  →  3V3
+   去耦：输入 10μF ／ 输出 22μF
+
+   3V3  →  S3 模组 / 摄像头 / MPU / WS2812B / LM393</pre>
+
+<h3>三个最容易画错的地方</h3>
+
+<div class="box bad">
+<b>① P- 和 B- 是两个不同的网络，不是同一个"地"。</b><br>
+电池负极 = <b>B-</b>；系统所有的地 = <b>P-</b>。这两个在原理图上必须用两个不同的网络名，
+中间只经过 <b>DW03 内部的两个 MOS</b> 连通（VM 脚 = P-，VSS 脚 = B-）。<br>
+<b>画成一个网络 = 保护电路白装</b>：短路、过放时 MOS 断开了，可你的负载还挂在电池负极上，照放不误。
+很多人在这一步翻车，CC 上有个很典型的例子就是"闭合开关后锂电池一直放电"。
+</div>
+
+<div class="box bad">
+<b>② TP4056 的 TEMP 脚不能直接接地。</b><br>
+TEMP 的判定窗口是 VCC 的 45%~80%。<b>接地 → 低于 45% → 芯片认定温度异常 → 直接不充电</b>，
+你会在"插上充电器灯不亮"这一步卡很久。<br>
+不装 NTC 的话，用<b>两颗 10k 分压到 VCC/2</b>，或者串一颗 10k 到地再配一颗 10k 到 VCC。
+</div>
+
+<div class="box warn">
+<b>③ SY8089 有一颗 SY8089 和一颗 SY8089A，保护行为不一样。</b><br>
+短路时 <b>SY8089 是锁死</b>（要断电才能恢复），<b>SY8089A 是打嗝模式</b>（自己会重试）。
+道具这种东西，<b>选 A（打嗝）</b> —— 万一现场碰短路了，松手就能自己恢复，不用拆壳断电。
+</div>
+
+<h3>电池怎么选</h3>
+<table>
+<tr><th style="width:20%">容量</th><th style="width:16%">尺寸约</th><th style="width:18%">预估续航</th><th>说明</th></tr>
+<tr><td>200mAh</td><td>30×20×6mm</td><td><b>1~1.3 小时</b></td><td>你图上 U4 就是这个。<b>太小了</b>，充一次拍一小时，交不出去</td></tr>
+<tr><td><b>500mAh</b></td><td>40×25×6mm</td><td>约 3 小时</td><td><b>建议这个</b>。φ56 的板背面放得下</td></tr>
+<tr><td>1000mAh</td><td>50×34×8mm</td><td>约 6 小时</td><td>厚到 8mm，总厚会到 13mm，看盅内高够不够</td></tr>
+</table>
+<p class="muted">
+续航是按 S3 接收 95mA + 摄像头 + LDO 损耗估的，实际因为拍照是间歇动作会更长。
+<b>电池一定要买带保护板的</b>（虽然板上已经有 DW03，双保险不亏）。
+</p>
+
+<h2>五、BOM 快查表（下单就照这张）</h2>
+
+<table>
+<tr><th style="width:30%">元件</th><th style="width:15%">编号</th><th style="width:12%">数量</th><th>备注</th></tr>
+<tr><td>ESP32-S3-WROOM-1-N16R8</td><td><span class="cno">C2913202</span></td><td>1</td><td>主控，¥36</td></tr>
+<tr><td>OV2640 Camera Board（微雪）</td><td><span class="cno">C359962</span></td><td>1</td><td>摄像头模组</td></tr>
+<tr><td>MPU-6500</td><td><span class="cno">C50278</span></td><td>1</td><td>六轴，QFN-24</td></tr>
+<tr><td>GL5506(4-7K)</td><td><span class="cno">C11299</span></td><td>1</td><td>光敏电阻</td></tr>
+<tr><td>LM393DR2G</td><td><span class="cno">C7955</span></td><td>1</td><td>比较器，SOIC-8</td></tr>
+<tr><td>XL-5050RGBC-2812B</td><td><span class="cno">C2843785</span></td><td>1~2</td><td>补光灯</td></tr>
+<tr><td>TP4056</td><td><span class="cno">C725790</span></td><td>1</td><td>充电管理</td></tr>
+<tr><td><b>DW03</b>（保护 IC + 双 MOS 二合一）</td><td><span class="cno">C7462836</span></td><td>1</td><td>内置 48mΩ MOS，持续 2.0A</td></tr>
+<tr><td><b>SY8089AAAC</b></td><td><span class="cno">C78988</span></td><td>1</td><td><b>3.3V 主稳压，2A</b></td></tr>
+<tr><td>KH-TYPE-C-16P</td><td><span class="cno">C709357</span></td><td>1</td><td>Type-C 母座</td></tr>
+<tr><td>FPC 座 24P / 0.5mm</td><td><span class="muted">EDA 里选</span></td><td>1</td><td>摄像头接口</td></tr>
+<tr><td>2.2uH 功率电感</td><td><span class="muted">已有 L1</span></td><td>1</td><td>SY8089 储能</td></tr>
+<tr><td>拨动开关 SS12D00G3</td><td><span class="muted">搜型号</span></td><td>1</td><td>电源开关</td></tr>
+<tr><td>轻触开关 TS-1187A</td><td><span class="muted">搜型号</span></td><td>3</td><td>BOOT / RST / 快门</td></tr>
+<tr><td>PH2.0-2P 电池座</td><td><span class="muted">搜型号</span></td><td>1</td><td>建议加回来</td></tr>
+<tr><td>电阻电容</td><td><span class="muted">见 3.6</span></td><td>—</td><td>5.1k×2 / 4.7k×4 / 3k / 100k / 22k / 100Ω / 330Ω / 10k×3 / 10uF / 22uF / 1uF / 0.1uF×10</td></tr>
+</table>
+
+<h2>六、开源广场里能抄哪些</h2>
+
+<p>
+今天在立创开源广场（oshwhub.com）按料号逐个搜了一遍。<b>11 件物料里 10 件有现成工程</b>，
+而且三个工程的 BOM 里，芯片编号跟我给你的清单<b>完全一致</b>——这份料单不是编的。
+</p>
+
+<div class="box ok">
+<b>一句话原则：模块级电路可以整段抄，主控+摄像头这一块只能抄局部。</b><br>
+电源、保护、传感器外围，这些都是<b>原厂标准电路</b>，谁画都是那几根线，抄没有风险；
+但主控和摄像头的引脚分配，每个工程都不一样（因为人家的外设不同），抄了会跟你的固件对不上。
+</div>
+
+<h3>6.0 先认版本：标准版还是专业版</h3>
+
+<div class="box bad">
+<b>这是整节的前提，认错版本，后面的活儿全白干。</b><br><br>
+
+<b>唯一可靠的方法：打开工程页面，标题正下方那一行小字。</b><br>
+那里原样写着 <b>「标准版」</b> 或 <b>「专业版」</b>，位置在工程名和标签之间。<br><br>
+
+<b>为什么这个必须认：</b>两个版本的数据<b>不互通</b>，且只有单向——<b>专业版能导入标准版，标准版打不开专业版</b>。<br>
+标准版客户端遇到专业版工程，就是打不开或者只能看，<b>不能编辑、不能复制</b>。<br><br>
+
+<b>辅助规律</b>（只能当参考，不能当依据）：<b>2023 年及以前</b>建的工程基本都是标准版；
+<b>2025 年以后</b>新建的工程绝大多数是专业版。跨界那一两年要自己看一眼。
+</div>
+
+<div class="box warn">
+<b>还有一个比版本更容易踩的坑：开源工程默认是只读的。</b><br>
+打开时编辑器顶部会有一条橙色提示：「该工程是开源工程，如果需要编辑，<b>请另存为新工程后继续</b>」。<br><br>
+<b>正确顺序：</b><br>
+① 先「文件 → 另存为」，生成自己的副本<br>
+② <b>在自己的副本里</b>编辑、删图页<br>
+③ 要搬进已有的工程 → 专业版在左侧<b>图页面板右键 → 克隆</b>，选目标工程
+<span class="muted">（比 Ctrl+C/V 稳；Ctrl+C/V 要求两个工程开在同一个窗口里，跨窗口经常粘不上）</span>
+</div>
+
+<div class="box ok">
+<b>已经逐个核实过版本、确认是标准版的三个工程——正好补齐你最缺的三块：</b>
+<table style="margin:10px 0 6px">
+<tr><th style="width:38%">工程</th><th style="width:12%">版本</th><th>补你哪一块</th></tr>
+<tr>
+  <td><b>ESP32-S3-OPENMV</b><br>
+  <a href="https://oshwhub.com/remige/ESP32-S3-OPENMV">oshwhub.com/remige/ESP32-S3-OPENMV</a></td>
+  <td><span style="display:inline-block;font-size:11px;padding:0 6px;border-radius:3px;background:#E9F6EE;color:#2E7D4F;border:1px solid #BFE3CB">标准版</span></td>
+  <td>S3 主控 + 24P 摄像头座 + <b>子母板分离结构</b>。GPL 3.0，2023 年建</td>
+</tr>
+<tr>
+  <td><b>openmv 摄像头子板</b><br>
+  <a href="https://oshwhub.com/remige/m12len_board">oshwhub.com/remige/m12len_board</a></td>
+  <td><span style="display:inline-block;font-size:11px;padding:0 6px;border-radius:3px;background:#E9F6EE;color:#2E7D4F;border:1px solid #BFE3CB">标准版</span></td>
+  <td>24P FPC 摄像头小板、M12 镜头座。<b>MIT 协议，最宽松</b></td>
+</tr>
+<tr>
+  <td><b>MPU6500-6axis-CertifiBoard</b><br>
+  <a href="https://oshwhub.com/dmg_sstu/MPU6500-6axis-CertifiBoard">oshwhub.com/dmg_sstu/MPU6500-6axis-CertifiBoard</a></td>
+  <td><span style="display:inline-block;font-size:11px;padding:0 6px;border-radius:3px;background:#E9F6EE;color:#2E7D4F;border:1px solid #BFE3CB">标准版</span></td>
+  <td>MPU6500 QFN-24 外围，编号 C50278。<b>Public Domain，随便用</b></td>
+</tr>
+</table>
+<b>充电那块没找到标准版的好料</b>——不过 TP4056 + DW03 就那几根线，照第四节照着连，
+比翻工程还快。<b>电源是最不该抄的一块</b>，抄错了你都不知道错在哪。
+</div>
+
+<h3>6.1 能整段抄的（省一半时间）</h3>
+
+<table>
+<tr><th style="width:22%">抄什么</th><th style="width:36%">工程</th><th style="width:14%">抄哪一块</th><th>为什么值得抄</th></tr>
+
+<tr>
+<td><b>电源链</b><br>TP4056 + DW03</td>
+<td><b>经典单节锂电池充电方案</b> <span style="display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:3px;background:#FDECEC;color:#B03030;border:1px solid #F3C9C9;vertical-align:middle">专业版</span><br>
+<a href="https://oshwhub.com/borloth/project_dpcnklya">oshwhub.com/borloth/project_dpcnklya</a></td>
+<td><b>整段</b></td>
+<td>BOM 里 TP4056 就是 <span class="cno">C725790</span>，Type-C 用的 6P 座。作者特意加了 0Ω 电阻，方便跳过冗余保护——<b>这个细节正好对上你"电池自带保护板"的情况</b></td>
+</tr>
+
+<tr>
+<td>同上，备选</td>
+<td><b>TP4056充电模块（带电池保护）</b> <span style="display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:3px;background:#FDECEC;color:#B03030;border:1px solid #F3C9C9;vertical-align:middle">专业版</span><br>
+<a href="https://oshwhub.com/qq2711185814/tp4056-chong-dian-mo-kuai">oshwhub.com/qq2711185814/tp4056-chong-dian-mo-kuai</a></td>
+<td>整段</td>
+<td>带实物图，接线一眼看懂。适合当"对不对"的对照，不适合直接抄（它用的是插件 Type-C，你要贴片的）</td>
+</tr>
+
+<tr>
+<td><b>MPU6500</b><br>QFN-24 外围</td>
+<td><b>MPU6500-6axis-CertifiBoard</b> <span style="display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:3px;background:#E9F6EE;color:#2E7D4F;border:1px solid #BFE3CB;vertical-align:middle">标准版</span><br>
+<a href="https://oshwhub.com/dmg_sstu/MPU6500-6axis-CertifiBoard">oshwhub.com/dmg_sstu/MPU6500-6axis-CertifiBoard</a></td>
+<td><b>整块</b></td>
+<td><b>最值的一个。</b>作者在简介里直接写了"立创商城编号 C50278"——跟你要买的是<b>同一颗</b>。QFN-24 封装、去耦电容、I²C 上拉全齐，抄完不用自己算</td>
+</tr>
+
+<tr>
+<td><b>WS2812B</b><br>补光灯</td>
+<td><b>WS2812小夜灯</b> <span style="display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:3px;background:#F2F3F5;color:#6B7280;border:1px solid #DDE0E5;vertical-align:middle">未核</span><br>
+<a href="https://oshwhub.com/nisekana/ws2812-xiao-ye-deng">oshwhub.com/nisekana/ws2812-xiao-ye-deng</a></td>
+<td>灯珠 + 去耦</td>
+<td>BOM 里就是 <span class="cno">C2843785</span>，跟清单一致。关键信息：<b>一颗灯珠配一颗 100nF</b>，别省</td>
+</tr>
+</table>
+
+<h3>6.2 只能抄局部的（引脚别照抄）</h3>
+
+<table>
+<tr><th style="width:22%">抄什么</th><th style="width:36%">工程</th><th style="width:14%">抄哪一块</th><th>注意</th></tr>
+
+<tr>
+<td><b>主控 + 摄像头</b><br>的组合方式</td>
+<td><b>ESP32-S3 OV2640 ST7789 摄像头实时预览</b> <span style="display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:3px;background:#F2F3F5;color:#6B7280;border:1px solid #DDE0E5;vertical-align:middle">未核</span><br>
+<a href="https://oshwhub.com/eda_ivmvqfqgx/project_qmcmqhup">oshwhub.com/eda_ivmvqfqgx/project_qmcmqhup</a></td>
+<td>去耦 / XCLK / 避坑脚</td>
+<td><b>配置跟你几乎一模一样</b>：N16R8、OV2640、240×240 RGB565。它明确写了"摄像头与 LCD 引脚完全错开，绕开 Flash/PSRAM/USB/strapping"，<b>XCLK 用 GPIO15</b>——跟我给你的表一致，算是交叉验证过了。<br>
+<span style="color:#B03030">但它带一块 ST7789 屏，SPI 那一排脚被占了；你不用屏，不要照抄那几根</span></td>
+</tr>
+
+<tr>
+<td><b>24P FPC 座</b><br>+ 摄像头供电</td>
+<td><b>【模块】AI视觉/声觉模块</b> <span style="display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:3px;background:#F2F3F5;color:#6B7280;border:1px solid #DDE0E5;vertical-align:middle">未核</span><br>
+<a href="https://oshwhub.com/zk272761180/ai-vision">oshwhub.com/zk272761180/ai-vision</a></td>
+<td><b>摄像头那一段</b></td>
+<td><b>这个解决了一个你还没踩到的坑</b>，见下面 6.3。座子是 24PIN 2.54 翻盖下接，模拟数字分开走线、底座铺铜散热</td>
+</tr>
+
+<tr>
+<td><b>摄像头分体结构</b></td>
+<td><b>ESP32-S3-OPENMV</b>（母板） <span style="display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:3px;background:#E9F6EE;color:#2E7D4F;border:1px solid #BFE3CB;vertical-align:middle">标准版</span><br>
+<a href="https://oshwhub.com/remige/ESP32-S3-OPENMV">oshwhub.com/remige/ESP32-S3-OPENMV</a><br>
++ <b>摄像头子板</b>
+<a href="https://oshwhub.com/remige/m12len_board">oshwhub.com/remige/m12len_board</a></td>
+<td><b>结构思路</b></td>
+<td>作者的做法："摄像头<b>不再固定在母板上</b>，而是固定在独立子板，母板用两颗 M2 铜柱连过去"。<br>
+<b>这不就是你要的"摄像头伸进盅里、主板在外面"吗。</b>直接照这个思路做，比你想的省事</td>
+</tr>
+
+<tr>
+<td>整体形态参考</td>
+<td><b>EDA-Camera 照相机</b>（官方教程工程） <span style="display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:3px;background:#FDECEC;color:#B03030;border:1px solid #F3C9C9;vertical-align:middle">专业版</span><br>
+<a href="https://www.oshwhub.com/course-examples/camera">oshwhub.com/course-examples/camera</a></td>
+<td>整机结构</td>
+<td>ESP32S3R8N8 + OV2640/OV5640 可选，<b>阻容全用 0805，明确写了"适合初学者焊接"</b>。资料最全，适合当整机参考</td>
+</tr>
+</table>
+
+<h3>6.3 顺手挖出来的一个坑：OV2640 可能不是 3.3V 直供就行</h3>
+
+<div class="box warn">
+<b>你买的摄像头是"模组板"还是"裸模组"？这决定电源怎么画。</b><br><br>
+
+<b>情况一：模组板</b>（微雪那种，板上有 LDO、有排针或 FPC 座）<br>
+→ 给它 <b>3.3V</b> 就行，模组自己转出 2.8V/1.5V。C359962 就是这种。<b>最省事</b>。<br><br>
+
+<b>情况二：裸模组 / 24P 排线直连传感器</b><br>
+→ 它需要 <b>两路独立电源</b>：AVDD <b>2.8V</b>、DVDD <b>1.5V</b>，一路 3.3V 进去是不出图的（或出花屏/彩色横纹）。<br>
+要自己挂两颗 LDO（AI视觉那个工程用的是 ME6211 系列），模拟和数字分开走线。<b>这块比主控还难画。</b>
+</div>
+
+<p class="muted">
+所以买之前一定要看模组照片上有没有 LDO 和稳压丝印。<b>如果没把握，就买带 LDO 的模组板</b>，
+多花几块钱，省掉一整块电源电路和一堆调试。
+</p>
+
+<h3>6.4 怎么把参考工程搬到自己板上</h3>
+
+<pre>方法一（最稳）：先把参考工程「另存为」成自己的副本
+    文件 → 另存为 → 起个名 → 在自己的副本里删掉不要的图页
+
+方法二（要并进已有工程）：用「克隆」，不要用 Ctrl+C/V
+    专业版：左侧「图页」面板 → 右键要搬的文档 → 克隆 → 选目标工程
+    标准版：两个工程的原理图开在同一个窗口 → 全选 → Ctrl+C → 切过去 Ctrl+V
+    （跨窗口复制经常粘不上，这不是你操作错，是它本来就这样）
+
+方法三：看懂原理，在自己工程里重新画一遍
+    —— 慢，但网络名、位号、封装全是你自己的，不会带进一堆垃圾</pre>
+
+<div class="box warn">
+<b>关于「复制不过去」，两个原因分开看：</b><br>
+① <b>版本不对</b> —— 标准版客户端打不开专业版工程，工程页面标题下面那行字自己看（见 6.0）<br>
+② <b>没先另存为</b> —— 开源工程是只读的，直接改、直接复制都会失败，
+必须先生成自己的副本。这条比版本那条更容易踩。
+</div>
+
+<div class="box info">
+<b>协议这件事，你既然要做产品卖，得知道界限在哪。</b><br><br>
+开源广场上的工程协议不统一：有 GPL 3.0（有传染性）、CC BY-NC-SA（<b>禁止商用</b>）、也有 Public Domain。<br><br>
+<b>但是：电路拓扑本身不受版权保护。</b>"TP4056 的 PROG 脚接 1.2k 到地"这种事实，谁都可以用，你照着自己重画一遍完全没问题。<br>
+<b>不能做的是</b>把别人的 PCB 文件（Gerber / 工程文件）直接下载去打样、做成成品卖——那是抄图纸，不是抄电路。<br><br>
+所以只要你是<b>看懂原理、在自己工程里重新画</b>，就没事。<b>别直接下载 Gerber 去下单。</b>
+</div>
+
+<h2>七、动线之前，30 秒核对</h2>
+
+<div class="box ok">
+☐ 主控只留 S3 模组一个（ESP32-CAM 删了）<br>
+☐ <b>FPC1 那个 24P 座加回来了</b>（不然摄像头没处插）<br>
+☐ <b>摄像头模组自带 LDO</b>（裸模组要 2.8V + 1.5V 双路，见 6.3）<br>
+☐ <b>稳压是 SY8089，不是 ME6211</b>（500mA 兜不住 570mA）<br>
+☐ <b>MPU 的 SCL 在 GPIO14，WS2812B 的 DIN 在 GPIO48</b>，两根彻底分开<br>
+☐ Type-C 的 CC1 / CC2 各有一颗 5.1k 到地<br>
+☐ TP4056 的 TEMP 不是直接接地（两颗 10k 分压）<br>
+☐ <b>P- 和 B- 是两个不同的网络</b>，只在 DW03 的 VSS / VM 两脚之间连通<br>
+☐ 摄像头 I²C 有 4.7k 上拉，MPU I²C 也有 4.7k 上拉（<b>自绘板没有模块自带的上拉了</b>）<br>
+☐ EN 有 10k + 1uF + 复位键，IO0 有 10k + BOOT 键<br>
+☐ GPIO35 / 36 / 37 / 45 / 46 / 3 全空着<br>
+☐ S3 模组<b>天线那一端，四周 15mm 内没有铜、没有走线、没有电池</b><br>
+☐ 模组底部 41 号大焊盘焊了，且打了 ≥9 个过孔到地<br>
+☐ <b>还没下单</b> —— 先把上面这些在图上确认完
+</div>
+
+<div class="box info">
+<b>还有一件事没定：两块板分开，还是合成一块？</b><br>
+我的建议是<b>分开</b>。S3 那块做成 φ56 的圆板塞盅里，C6 那块直接用微雪成品模块摆在旁边。
+理由：① C6 不用画，省一整块板的设计和调试；② 两颗 2.4G 天线离太近会互相压制，
+你还要给 S3 留 15mm 净空，一块板上塞两个模组很难同时满足；③ 坏了单独换。<br>
+真要合，天线那块的布局得找人看一眼，不是自己拍脑袋能定的。
+</div>
+
+<footer>
+2026-10-19 · 商品编号在立创商城按型号逐条比对核过，价格随行情变动以商城实时为准<br>
+对应固件：S3 <code>s3cam_streamer_v12.py</code>（VIB_THR=1500）· C6 <code>esp32c6_viewer_v8.py</code><br>
+同目录相关文档：<code>原理图核查与连线清单_20261016.html</code> · <code>色盅内装机_尺寸预算_20261016.html</code><br>
+开源工程链接于 2026-10-19 在 oshwhub.com 实搜所得，工程内容归原作者所有，复刻前请自行核对协议
+</footer>
+
+</div>
+</body>
+</html>

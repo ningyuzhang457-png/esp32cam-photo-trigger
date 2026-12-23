@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅拍照 · 接线图（ESP32-S3-CAM 16针小板 · 终稿）</title>
+<style>
+  body{font-family:"Microsoft YaHei",-apple-system,sans-serif;max-width:1080px;margin:0 auto;padding:28px 20px;color:#1f2733;line-height:1.65;background:#f8fafc;}
+  h1{font-size:23px;border-bottom:3px solid #2563eb;padding-bottom:10px;}
+  h2{font-size:19px;margin-top:34px;border-left:5px solid #2563eb;padding-left:10px;}
+  h3{font-size:16px;margin-top:22px;}
+  table{border-collapse:collapse;width:100%;margin:14px 0;background:#fff;font-size:14px;}
+  th,td{border:1px solid #cbd5e1;padding:7px 10px;text-align:left;vertical-align:top;}
+  th{background:#eff6ff;}
+  code{background:#eef2ff;padding:1px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:13px;color:#3730a3;}
+  .card{border-radius:10px;padding:14px 18px;margin:16px 0;}
+  .ok{background:#f0fdf4;border:1px solid #86efac;}
+  .warn{background:#fffbeb;border:1px solid #fcd34d;}
+  .danger{background:#fef2f2;border:1px solid #fca5a5;}
+  .card h3{margin:0 0 8px;}
+  .fig{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:14px 0;text-align:center;}
+  .legend{font-size:13px;color:#475569;margin-top:6px;}
+  .steps li{margin:7px 0;}
+  .foot{margin-top:40px;font-size:12px;color:#94a3b8;text-align:center;}
+</style>
+</head>
+<body>
+
+<h1>色盅拍照 · 接线图（ESP32-S3-CAM 16 针小板 · 终稿）</h1>
+
+<div class="card danger">
+  <h3>⚠ 本文档已部分过时（2026-09-16 21:40 挂）</h3>
+  <p><b>1. 「GPIO14 = 板载补光灯」是错的，作废。</b>板上 <code>GPIO14</code> 根本没焊灯，它只是个普通空闲 IO。板上唯一可控的灯是 <b><code>GPIO48</code> 的 WS2812B 可寻址 RGB</b>（原因：48 原来分给 MPU 当 SCL，第一版砍掉 MPU 后空出来，正好归补光灯）。之前三版固件把补光押在 14 上，所以按复位"完全不亮"。</p>
+  <p><b>2. MPU / 光敏的接线第一版不用接了。</b>纯手动版链路只剩 <b>供电 + 板载灯</b>，接线量 = 零。</p>
+  <p>最新口径一律看：<code>F:\WorkBuddy\项目\色盅自动拍照_项目文档_v1.html</code>。本文档保留，只为查 16 针的物理位置和摄像头内部接线。</p>
+</div>
+
+<div class="card ok">
+  <h3>✔ 板型：以张大师实物照片为准（2026-09-16 18:21）</h3>
+  <p><b>ESP32-S3-CAM 小尺寸版</b>：16 针排针（上 8 + 下 8）· Micro-USB（CH340）· RST / IO0 两颗键 · 正面白色闪光灯 1 颗 · OV2640 排线直连 · SD 卡槽。</p>
+  <p>⚠ <code>G:\ESP32-S3 CAM参考资料</code> 是 <b>Freenove 2×20 套件板</b>的资料包，<b>排针定义与本板不符，勿按它接线</b>。只有摄像头内部接线可参考（行业通用）：XCLK=15 / SIOD=4 / SIOC=5 / Y2-Y9=11,9,8,10,12,18,17,16 / VSYNC=6 / HREF=7 / PCLK=13。</p>
+</div>
+
+<h2>一、16 针排针定义（emakefun 官方文档，与本板外观一致）</h2>
+<div class="fig">
+<svg viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Microsoft YaHei,sans-serif">
+  <!-- 板体 -->
+  <rect x="250" y="30" width="400" height="360" rx="14" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <text x="450" y="200" text-anchor="middle" font-size="20" font-weight="700" fill="#f9fafb" transform="rotate(90 450 200)">ESP32-S3-CAM</text>
+  <!-- 摄像头/闪光灯示意 -->
+  <rect x="290" y="60" width="90" height="60" rx="6" fill="#1f2937" stroke="#4b5563"/>
+  <text x="335" y="95" text-anchor="middle" font-size="11" fill="#9ca3af">OV2640</text>
+  <circle cx="600" cy="80" r="10" fill="#fef9c3" stroke="#eab308"/>
+  <text x="600" y="112" text-anchor="middle" font-size="10.5" fill="#eab308">白色闪光灯</text>
+  <!-- USB -->
+  <rect x="640" y="180" width="24" height="46" rx="4" fill="#374151" stroke="#6b7280"/>
+  <text x="680" y="208" font-size="11" fill="#9ca3af">Micro-USB</text>
+  <!-- 上排针（8） -->
+  <g>
+    <rect x="290" y="20" width="300" height="22" fill="#1f2937"/>
+    <g font-size="11.5" fill="#e5e7eb" text-anchor="middle">
+      <text x="308" y="14" >GPIO0</text>
+      <text x="350" y="14" fill="#fca5a5" font-weight="700">GPIO14 ★</text>
+      <text x="392" y="14" fill="#a5b4fc" font-weight="700">GPIO47 ★</text>
+      <text x="428" y="14">NC</text>
+      <text x="464" y="14" fill="#a5b4fc" font-weight="700">GPIO48 ★</text>
+      <text x="506" y="14" fill="#c4b5fd" font-weight="700">GPIO1 ★</text>
+      <text x="544" y="14">GND</text>
+      <text x="578" y="14">5V</text>
+    </g>
+  </g>
+  <!-- 下排针（8） -->
+  <g>
+    <rect x="290" y="378" width="300" height="22" fill="#1f2937"/>
+    <g font-size="11.5" fill="#e5e7eb" text-anchor="middle">
+      <text x="308" y="418">RST</text>
+      <text x="352" y="418">GPIO44 RX</text>
+      <text x="398" y="418">GPIO43 TX</text>
+      <text x="444" y="418">GPIO42</text>
+      <text x="490" y="418">GPIO41</text>
+      <text x="536" y="418">GPIO46</text>
+      <text x="572" y="418">GND</text>
+      <text x="604" y="418">3V3</text>
+    </g>
+  </g>
+  <!-- 按钮 -->
+  <circle cx="620" cy="40" r="9" fill="#334155" stroke="#94a3b8"/>
+  <text x="648" y="44" font-size="11" fill="#9ca3af">RST</text>
+  <circle cx="620" cy="380" r="9" fill="#334155" stroke="#94a3b8"/>
+  <text x="648" y="384" font-size="11" fill="#9ca3af">IO0</text>
+  <!-- 注释 -->
+  <g font-size="12" fill="#475569">
+    <text x="40" y="60" font-weight="700" fill="#7c3aed">★ = 本项目用</text>
+    <text x="40" y="84">GPIO1  → 光敏（ADC1）</text>
+    <text x="40" y="106">GPIO14 → 补光灯 HW-269</text>
+    <text x="40" y="128">GPIO47/48 → MPU6050 软 I2C</text>
+    <text x="40" y="156" fill="#b91c1c">别碰：GPIO0/46(Strapping)</text>
+    <text x="40" y="178" fill="#b91c1c">GPIO43/44(串口)</text>
+  </g>
+</svg>
+</div>
+<p class="legend">⚠ 排针顺序按 emakefun 官方文档整理，<b>接前务必对一眼板上丝印</b>；找不到丝印就先跑 <code>probe_adc.py</code> / <code>probe_i2c.py</code> 让板子自己报脚。锚点：<b>USB 口朝右，3V3 在右下</b>，GPIO1 在上排倒数第 3 位（5V 上面隔一个 GND）。</p>
+
+<h2>二、接线表</h2>
+<table>
+  <thead><tr><th style="width:17%">器件</th><th style="width:14%">引脚</th><th style="width:24%">接到</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="5"><b>MPU-6050</b><br>震动裁判</td><td>VCC</td><td><code>3V3</code>（下排最右）</td><td>别接 5V</td></tr>
+    <tr><td>GND</td><td>GND</td><td>共地</td></tr>
+    <tr><td>SDA</td><td><code>GPIO47</code></td><td>软 I2C：<code>SoftI2C(scl=Pin(48), sda=Pin(47))</code></td></tr>
+    <tr><td>SCL</td><td><code>GPIO48</code></td><td>GPIO4/5 是摄像头 SCCB 但<b>没引到排针</b>，只能走 47/48</td></tr>
+    <tr><td>AD0</td><td>GND</td><td>地址 = <code>0x68</code></td></tr>
+
+    <tr><td rowspan="3"><b>光敏 LDR</b><br>总闸（2脚）</td><td>脚 1</td><td><code>3V3</code></td><td>不分极性</td></tr>
+    <tr><td>脚 2</td><td><code>GPIO1</code> + 10kΩ 一端</td><td><b>三样同一节点</b>（上排倒数第 3 位）</td></tr>
+    <tr><td>10kΩ 另一端</td><td>GND</td><td>光越强 → GPIO1 电压越高</td></tr>
+
+    <tr><td rowspan="3"><b>HW-269</b><br>补光灯 3W</td><td>VCC</td><td><b>独立 5V</b></td><td>≈600mA，别从板子 5V 脚抠</td></tr>
+    <tr><td>GND</td><td>GND 轨</td><td><b>必须共地</b></td></tr>
+    <tr><td>S</td><td><code>GPIO14</code>（串 1kΩ）</td><td>上排第 2 位。<b>先万用表二极管档量 S↔GND</b>：像二极管 → 挂 IRLZ44N；开路 → 可直连</td></tr>
+
+    <tr><td rowspan="2"><b>板载白灯</b><br>（可先试）</td><td>—</td><td>不用接线</td><td>试 <code>camera.flashlamp(True)</code>；亮且够用 → HW-269 暂时不用接</td></tr>
+    <tr><td colspan="3">⚠ 咱们固件是 mpy_cam，<b>不保证有 flashlamp API</b>——探测脚本跑一下就知道</td></tr>
+
+    <tr><td><b>C6-LCD</b></td><td>—</td><td>WiFi 收图</td><td>连热点 <code>BaconESP32-CAM</code>/<code>12345678</code>，TCP 8888</td></tr>
+    <tr><td><b>S3 供电</b></td><td>—</td><td><b>Micro-USB 直插</b></td><td>CH340 → COM5，供电+烧录+看串口一根线全包</td></tr>
+  </tbody>
+</table>
+
+<h2>三、代码状态（不用重写）</h2>
+<div class="card ok">
+  <h3>✔ v2 已在板上跑通（2026-09-16 18:16 实测）</h3>
+  <p>main.py = <code>s3cam_streamer_v2.py</code>（9063 字节）已写入。重启实测：AP <code>BaconESP32-CAM</code>/12345678 @192.168.4.1 · camera 240×240 RGB565 · 补光 GPIO14 就绪 · 光敏 GPIO1 ADC 就绪 · TCP 8888 监听中。</p>
+  <p>摄像头引脚是<b>芯片内部接线</b>，和排针无关，16 针/40 针板通吃。<b>这板换错了也不影响已写好的代码。</b></p>
+</div>
+
+<h2>四、搭建步骤（一个一个来）</h2>
+<ol class="steps">
+  <li><b>单测光敏</b>：接 LDR 分压 → 跑 <code>probe_adc.py</code>（或直接读 ADC），手遮/放光看数值跳变；记"亮 / 盅扣住"两个数。</li>
+  <li><b>单测 MPU</b>：接 5 根线 → 跑 <code>probe_i2c.py</code>，扫到 <code>0x68</code>，摇一摇看波动。</li>
+  <li><b>单测补光</b>：先试板载白灯（<code>probe_led.py</code>）；不够亮再接 HW-269（S 脚万用表验过后再连 GPIO14）。</li>
+  <li><b>两两联调</b>：光敏 + MPU 跑状态机（不拍照），串口打印 <code>ARMED / SHOT#1..#3 / LOCKED</code>。</li>
+  <li><b>全链路</b>：判定 → 短脉冲补光 → 连拍 3 张存 PSRAM → 依次推 C6。</li>
+</ol>
+
+<h2>五、别碰清单</h2>
+<table>
+  <thead><tr><th style="width:30%">引脚</th><th>原因</th></tr></thead>
+  <tbody>
+    <tr><td><code>GPIO0</code></td><td>Strapping + IO0 键，外接器件会导致启动/烧录失败</td></tr>
+    <tr><td><code>GPIO46</code></td><td>Strapping（LOG）</td></tr>
+    <tr><td><code>GPIO43/44</code></td><td>U0TXD/U0RXD——CH340 烧录和串口打印全走它</td></tr>
+    <tr><td><code>GPIO4/5/6/7/11/12/13/15/16/17/18</code></td><td>摄像头专用（部分未引出，引出的也别碰）</td></tr>
+    <tr><td>ADC2 全部（GPIO11~20 里的模拟脚）</td><td>WiFi 常开时被驱动独占 → 光敏只能用 <b>GPIO1（ADC1_CH0）</b></td></tr>
+  </tbody>
+</table>
+
+<p class="foot">项目四《摄像头触发拍照》 · 2026-09-16 18:22 · 板型以实物照片为准（16 针小板），此前 Freenove 40 针版作废</p>
+</body>
+</html>

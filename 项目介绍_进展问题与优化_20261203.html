@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>色盅拍照装置 · 项目介绍（2026-12-03）</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --ink2:#4a4a4a; --ink3:#7a7a7a;
+    --line:#e3e3e3; --bg:#fafafa; --card:#fff;
+    --blue:#2563eb; --green:#16803c; --amber:#b45309; --red:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:40px 24px 80px;
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.75;
+  }
+  .wrap{max-width:860px; margin:0 auto}
+  header{margin-bottom:36px; padding-bottom:20px; border-bottom:2px solid var(--ink)}
+  h1{font-size:26px; margin:0 0 8px; letter-spacing:.5px}
+  .sub{color:var(--ink3); font-size:13px}
+  h2{
+    font-size:18px; margin:44px 0 16px; padding-left:12px;
+    border-left:4px solid var(--blue); line-height:1.2;
+  }
+  h2 .no{color:var(--blue); font-weight:700; margin-right:8px}
+  h3{font-size:15px; margin:24px 0 8px; color:var(--ink)}
+  p{margin:10px 0}
+  .lede{font-size:16px; color:var(--ink2)}
+  table{width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; background:var(--card)}
+  th,td{border:1px solid var(--line); padding:9px 12px; text-align:left; vertical-align:top}
+  th{background:#f4f6f8; font-weight:600; color:var(--ink2); white-space:nowrap}
+  td.n{white-space:nowrap; color:var(--ink2)}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin:14px 0}
+  .tag{display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; margin-right:6px; font-weight:600}
+  .t-ok{background:#e7f5ec; color:var(--green)}
+  .t-p0{background:#fde8e8; color:var(--red)}
+  .t-p1{background:#fdf1e0; color:var(--amber)}
+  .t-p2{background:#eef2f7; color:#3c4a5a}
+  ul{margin:10px 0; padding-left:22px}
+  li{margin:6px 0}
+  code{background:#f0f2f5; padding:1px 6px; border-radius:4px; font-size:13px; font-family:ui-monospace,Consolas,monospace}
+  .flow{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:18px 0}
+  .box{flex:1; min-width:150px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; text-align:center}
+  .box b{display:block; font-size:14px; margin-bottom:2px}
+  .box span{font-size:12px; color:var(--ink3)}
+  .arrow{color:var(--ink3); font-size:13px; white-space:nowrap}
+  .note{border-left:3px solid var(--amber); background:#fffbf2; padding:10px 16px; margin:14px 0; font-size:14px}
+  .ok{border-left:3px solid var(--green); background:#f5fbf7; padding:10px 16px; margin:14px 0; font-size:14px}
+  footer{margin-top:56px; padding-top:16px; border-top:1px solid var(--line); font-size:12px; color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>色盅拍照装置 · 项目介绍</h1>
+  <div class="sub">进展 · 问题 · 优化方案　|　2026-12-03</div>
+</header>
+
+<p class="lede">
+一台能在扣盅之后自动拍下盅内结果的装置：拍照端藏在盅里，接收端是一块 2.4 寸小屏，
+两者走 WiFi 直连，不用路由器、不用手机。目标是把「揭盅那一刻的画面」完整留下来。
+</p>
+
+<h2><span class="no">01</span>系统组成</h2>
+
+<div class="flow">
+  <div class="box"><b>拍照端</b><span>ESP32-CAM · OV3660<br>开热点 + 当服务器</span></div>
+  <div class="arrow">— WiFi 直连 —▶</div>
+  <div class="box"><b>接收端</b><span>ESP32-C3 + 2.4" 屏<br>连热点 + 显示 + 控菜单</span></div>
+</div>
+
+<table>
+  <tr><th>部件</th><th>型号 / 规格</th><th>职责</th></tr>
+  <tr><td class="n">拍照端主控</td><td>ESP32-CAM（OV3660 摄像头）</td><td>开 WiFi 热点、拍照、推图、跑自动触发状态机</td></tr>
+  <tr><td class="n">接收端主控</td><td>ESP32-C3 SuperMini</td><td>连热点、收图、驱动屏幕、按键与菜单</td></tr>
+  <tr><td class="n">显示</td><td>ST7789 240×240</td><td>实时画面、状态条、底部按键提示</td></tr>
+  <tr><td class="n">自动触发</td><td>光敏模块（DO）+ MPU-6050</td><td>判断「扣盅变暗」和「摇晃停止」两个条件</td></tr>
+  <tr><td class="n">供电</td><td>3.7V 500mAh 锂电 + 充电板 + 升压模块</td><td>电池升压到 5V 供拍照端</td></tr>
+</table>
+
+<h3>两种拍照方式</h3>
+<table>
+  <tr><th></th><th>按键拍照</th><th>自动拍照</th></tr>
+  <tr><td class="n">触发</td><td>屏上按 A 键</td><td>扣盅（变暗）→ 摇完 → 静止满 2 秒</td></tr>
+  <tr><td class="n">判定</td><td>人来决定</td><td>光敏 + 陀螺仪双条件，缺一不拍</td></tr>
+  <tr><td class="n">产出</td><td>单张</td><td>连拍 3 张，拍完锁定，揭盅见光解锁</td></tr>
+</table>
+
+<h2><span class="no">02</span>当前进展</h2>
+
+<p>软件侧基本可用，硬件侧刚把一个隐藏故障挖出来。</p>
+
+<table>
+  <tr><th>模块</th><th>状态</th><th>说明</th></tr>
+  <tr>
+    <td class="n">连接逻辑</td>
+    <td><span class="tag t-ok">已加固</span></td>
+    <td>WiFi 全程只激活一次；扫描当探针、扫不到就不硬连；握手期只等不打断；
+        连败退避 + 射频重启兜底。五条规矩都是真机踩出来的。</td>
+  </tr>
+  <tr>
+    <td class="n">开机速度</td>
+    <td><span class="tag t-ok">已优化</span></td>
+    <td>从 11 秒降到 <b>1.7 秒</b>（屏 0.95 秒点亮）。主要靠把字库索引从 Python 字典
+        换成 9KB 二进制文件，这一项就省了 3 秒多。</td>
+  </tr>
+  <tr>
+    <td class="n">黑屏问题</td>
+    <td><span class="tag t-ok">已修复</span></td>
+    <td>原来把网络预连排在点屏之前，连不上就一直是黑的。现在定死顺序：
+        <b>先点亮屏幕，再折腾网络</b>。</td>
+  </tr>
+  <tr>
+    <td class="n">界面与菜单</td>
+    <td><span class="tag t-ok">可用</span></td>
+    <td>亮度、拍照方式、闪光灯三档可调，设置存本地，离线也能改，连上后自动补发。</td>
+  </tr>
+  <tr>
+    <td class="n">自动拍照</td>
+    <td><span class="tag t-p1">已定位</span></td>
+    <td>此前完全无反应，定位为<b>传感器地线断路</b>（详见下方问题 3）。
+        <b>目前仅用跳线临时点通验证有效，线还没真正接回去 —— 不算修好。</b></td>
+  </tr>
+  <tr>
+    <td class="n">供电</td>
+    <td><span class="tag t-p0">阻塞</span></td>
+    <td>电池供电时连不上相机，USB 供电正常。已完成定性（问题 1）。</td>
+  </tr>
+</table>
+
+<h2><span class="no">03</span>当前问题</h2>
+
+<h3><span class="tag t-p0">P0</span>电池供电连不上相机</h3>
+<p>
+  <b>现象</b>：用电池时接收端间歇性连不上；插 USB 供电就正常。<br>
+  <b>定性</b>：同一套设备、同一位置、同一套固件，只换供电方式结果就不同 —— 变量锁定在供电，
+  与天线、距离、信号强度、接收端程序均无关。
+</p>
+<div class="card">
+  <p><b>为什么表现成「连不上」而不是「开不了机」</b></p>
+  <ul>
+    <li><b>扫描、待机</b>是「收听」，电流小 —— 所以能扫到相机热点，一切看起来正常</li>
+    <li><b>连接握手、传图</b>要「发射」，瞬间电流脉冲 300~500mA —— 电压被拉塌，射频失败</li>
+  </ul>
+  <p style="margin-bottom:0">于是出现最迷惑人的现象：<b>看得到热点，但连不上、连一会就断</b>。</p>
+</div>
+<p>
+  <b>成因</b>：电池这一路每一段都有内阻 —— 500mAh 小电池（实测 3.49V，本已低电）→ 保护板 → 升压模块 → 细导线，
+  脉冲一来逐级掉压，到芯片端已经不够 WiFi 发射用。
+</p>
+
+<h3><span class="tag t-p1">P1</span>电池容量与充电电流不匹配</h3>
+<p>
+  电池只有 <b>500mAh</b>，而充电板默认 <b>1A</b> 充电 —— 相当于 2C，是电池推荐上限（0.5C）的 4 倍。
+  后果有两个：充电时板子很烫；电池长期被大电流折腾，寿命和安全性都打折。
+</p>
+
+<h3><span class="tag t-p1">P1</span>传感器地线断路（已定位，待修复）</h3>
+<p>
+  <b>现象</b>：自动拍照完全无反应，扣盅不拍，只能按键。<br>
+  <b>根因</b>：光敏与陀螺仪共用的地线断路。板端 3.3V 正常，模块端为 0V。
+</p>
+<div class="note">
+  <b>当前状态</b>：用一根跳线临时点通后，模块已能工作，问题定性成立。
+  <b>但地线本身还没接回去</b>，这根跳线只是验证手段，不能算修复 ——
+  正式处理要重新压线或补焊，作振动下会再次断开。
+</div>
+<div class="note">
+  <b>为什么这根线值得单独记一笔</b>：地一断，模块就不工作，信号脚悬空；
+  ESP32 该脚有内部上拉，于是恒读高电平；程序据此判断「环境一直很亮」，
+  而自动拍照要求「先见亮、再见暗」才启动 —— 永远等不到暗，永远不拍。
+  <b>表现出来像功能没做，实际是供电回路缺失。</b>
+</div>
+
+<h3><span class="tag t-p2">P2</span>发热：两级转换，一半的电变成热</h3>
+<p>
+  当前供电是「升压 + 线性稳压」两级串联：
+</p>
+<div class="flow">
+  <div class="box"><b>电池 3.7V</b><span>—</span></div>
+  <div class="arrow">升压 5V（损耗 ~15%）▶</div>
+  <div class="box"><b>LDO 3.3V</b><span>压差 1.7V × 0.5A<br>≈ 0.85W 全变热</span></div>
+  <div class="arrow">▶</div>
+  <div class="box"><b>主控</b><span>—</span></div>
+</div>
+<p style="margin-top:0">
+  <b>总效率约 56%</b>，接近一半的电没进芯片，全变成了热。发热和续航短，是同一个问题的两面。
+</p>
+<p><b>正常温度参考</b>：摸得住（60°C 以下）属正常；一碰就缩手（80°C 以上）需处理。
+<b>唯一不能烫的是电池本身</b> —— 电池发烫或鼓包，立即停用。</p>
+
+<h2><span class="no">04</span>优化方案</h2>
+
+<table>
+  <tr><th>优先级</th><th>措施</th><th>成本</th><th>预期效果</th></tr>
+  <tr>
+    <td class="n"><span class="tag t-p0">第一步</span></td>
+    <td>电池充满到 4.2V 再测一次</td>
+    <td>0 元</td>
+    <td>验证「只是电量不足」还是「带载能力不够」，决定后面要不要花钱</td>
+  </tr>
+  <tr>
+    <td class="n"><span class="tag t-p1">第二步</span></td>
+    <td>相机 5V/GND 附近并 470~1000µF 电解电容（+0.1µF 陶瓷）</td>
+    <td>几毛</td>
+    <td>缓冲 WiFi 发射的电流脉冲，成本最低的稳压手段</td>
+  </tr>
+  <tr>
+    <td class="n"><span class="tag t-p1">并行</span></td>
+    <td>充电板 PROG 电阻 1.2kΩ → 4.7kΩ</td>
+    <td>几毛</td>
+    <td>充电电流 1A 降到 250mA，发热和电池压力同时下降</td>
+  </tr>
+  <tr>
+    <td class="n"><span class="tag t-p2">第三步</span></td>
+    <td>电池换 2000mAh 以上</td>
+    <td>十几元</td>
+    <td>内阻更小、放电更稳，续航从 1 小时量级提到半天量级</td>
+  </tr>
+  <tr>
+    <td class="n"><span class="tag t-p2">结构级</span></td>
+    <td>去掉升压 + LDO，改单级降压（buck）到 3.3V 直供</td>
+    <td>十几元 + 改动</td>
+    <td>效率 56% → 90%，发热减半、续航翻倍，且输出电压更稳</td>
+  </tr>
+</table>
+
+<div class="ok">
+  <b>建议路径</b>：先做零成本那步 → 不行再并电容（几毛）→ 仍不行才换电池。
+  三级台阶走下来，每一级都能明确告诉我们是哪一环不够，不必一次买一堆。
+</div>
+
+<h3>验收标准</h3>
+<p>
+  <b>连续工作 30 分钟不掉线。</b>「连上又断」不算通过 —— 之前正是栽在这个假象上。
+</p>
+
+<h2><span class="no">05</span>需要拍板的事</h2>
+<table>
+  <tr><th>事项</th><th>为什么需要你定</th></tr>
+  <tr>
+    <td class="n">要不要换电池</td>
+    <td>涉及十几元采购和外壳空间。技术上 500mAh 明显偏小，但先做完前两步再决定不迟。</td>
+  </tr>
+  <tr>
+    <td class="n">要不要改供电结构</td>
+    <td>buck 直供是根治发热和续航的方案，但要动电路结构。如果只是做样机演示，前三级台阶够用。</td>
+  </tr>
+  <tr>
+    <td class="n">相机端是否还能烧程序</td>
+    <td>目前相机端焊死、不便接串口。后续若要调自动拍照的判定参数，需要保留这条通路。</td>
+  </tr>
+</table>
+
+<footer>
+  色盅拍照装置 · 项目介绍　|　2026-12-03 整理　|　数据均来自本机实测与现场对照实验
+</footer>
+
+</div>
+</body>
+</html>

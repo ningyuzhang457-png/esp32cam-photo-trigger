@@ -1,0 +1,55 @@
+ 12.567s [net] wifi ok ip=192.168.4.2
+ 13.209s [net] tcp ok 212ms
+ 13.415s connected to 192.168.4.1 8888
+ 13.526s 同步板上设置给相机: 方式=按键 亮度=中
+ 13.526s >> 发出: 同步拍照方式 按键
+ 13.526s >> 发出: 同步闪光灯亮度 中
+ 13.526s << 相机确认模式 = 自动
+ 14.880s << 相机确认模式 = 按键
+ 21.257s [net] ack fail x1 OSError(116,)
+ 21.257s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 24.412s stream error: OSError 相机沉默 8s
+ 24.412s [net] stream lost OSError 相机沉默 8s
+ 26.099s [net] wifi ok ip=192.168.4.2
+ 26.718s [net] tcp ok 20ms
+ 27.038s connected to 192.168.4.1 8888
+ 27.246s 同步板上设置给相机: 方式=按键 亮度=中
+ 27.246s >> 发出: 同步拍照方式 按键
+ 27.246s >> 发出: 同步闪光灯亮度 中
+ 34.972s [net] ack fail x1 OSError(116,)
+ 34.972s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 41.021s [net] ack fail x2 OSError(116,)
+ 41.021s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 41.129s stream error: OSError 相机沉默 8s
+ 41.129s [net] stream lost OSError 相机沉默 8s
+ 42.516s [net] wifi ok ip=192.168.4.2
+ 43.153s [net] tcp ok 31ms
+ 43.472s connected to 192.168.4.1 8888
+ 49.508s stream error: OSError 连上但相机不回话
+ 49.508s [net] stream lost OSError 连上但相机不回话
+ 50.893s [net] wifi ok ip=192.168.4.2
+ 51.530s [net] tcp FAIL OSError(104,) 24ms
+ 51.638s [net] tcp FAIL OSError(104,) 39ms
+ 51.638s [net] tcp fail x2 -> relink
+ 54.793s [net] relink ok
+ 54.793s [net] tcp ok 57ms
+ 55.109s connected to 192.168.4.1 8888
+ 55.322s 同步板上设置给相机: 方式=按键 亮度=中
+ 55.322s >> 发出: 同步拍照方式 按键
+ 55.322s >> 发出: 同步闪光灯亮度 中
+ 64.978s [net] ack fail x1 OSError(116,)
+ 64.978s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 65.081s stream error: OSError 相机沉默 8s
+ 65.081s [net] stream lost OSError 相机沉默 8s
+ 66.461s [net] wifi ok ip=192.168.4.2
+ 70.494s [net] tcp FAIL OSError(116,) 3403ms
+ 73.888s [net] tcp FAIL OSError(116,) 3407ms
+ 73.888s [net] tcp fail x2 -> relink
+ 77.130s [net] relink ok
+ 77.130s [net] tcp ok 76ms
+ 77.450s connected to 192.168.4.1 8888
+ 79.546s 同步板上设置给相机: 方式=按键 亮度=中
+ 79.546s >> 发出: 同步拍照方式 按键
+ 79.546s >> 发出: 同步闪光灯亮度 中
+ 88.458s [net] ack fail x1 OSError(116,)
+ 88.458s !! 存活应答失败: [Errno 116] ETIMEDOUT

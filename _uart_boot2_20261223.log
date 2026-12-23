@@ -1,0 +1,42 @@
+import machine; machine.reset()
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4200
+load:0x40078000,len:15236
+load:0x40080400,len:3332
+entry 0x400805a8
+AP ready: BaconESP32-CAM -> ('192.168.4.1', '255.255.255.0', '192.168.4.1', '0.0.0.0')
+补光灯 PWM 就绪：GPIO4 @ 20000Hz · 10bit duty(0~1023)
+--- 补光灯自检（弱 → 中 → 强，GPIO4 @ pwm10）---
+   弱档 duty=128/1023
+   中档 duty=441/1023
+   强档 duty=882/1023
+   自检结束 → 默认停在「中」档
+camera ready: 240x240 RGB565
+--- 光敏自检（DO=GPIO13）---
+光敏 GPIO13 自检 x5: [1, 1, 1, 1, 1] → 暗
+   ⚠ 现在是暗。若环境其实很亮 → 模块电位器阈值调偏，或线接错
+--- 探测 MPU6050（SDA=GPIO14 SCL=GPIO15）---
+  试 I2C: SDA=GPIO14 SCL=GPIO15 ...
+    这侧没应答 → 把 SDA/SCL 对调再试
+  试 I2C: SDA=GPIO15 SCL=GPIO14 ...
+    0x68 ACK  WHO_AM_I=0x70  accel=(-4380,-2484,16612)
+       合矢量 |a| = 17358 / 17219   （静止应≈16384@±2g）
+       → 数据合理，判定可用
+MPU6050 就绪 @0x68  WHO_AM_I=0x70  基线=17162
+========================================================
+ v18 就绪 · ESP32-CAM 双模式
+   摄像头：OK 240x240 RGB565
+   补光灯：pwm10（GPIO4 @ 20000Hz）
+   当前模式：AUTO（C6 屏上可切）
+   当前亮度：中档 duty=441/1023
+   光敏极性：高电平=暗
+   AUTO：扣盅变暗 + 静止 2000ms → 连拍 3 张
+   KEY ：C6 按键 → 拍一张
+   指令：F拍照 M模式 B亮度 K报活
+========================================================
+TCP listening on 8888

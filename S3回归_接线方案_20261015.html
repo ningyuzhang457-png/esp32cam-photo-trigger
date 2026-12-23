@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅自动拍照 · S3 回归版接线方案</title>
+<style>
+  body { font-family: -apple-system, "Microsoft YaHei", sans-serif; background: #F5F6F8;
+         color: #1F2430; margin: 0; padding: 34px 22px 60px; line-height: 1.75; }
+  .wrap { max-width: 860px; margin: 0 auto; background: #FFF; border-radius: 12px;
+          padding: 36px 40px 44px; box-shadow: 0 2px 16px rgba(0,0,0,.07); }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .5px; }
+  .sub { color: #77808F; font-size: 13.5px; margin-bottom: 26px; }
+  h2 { font-size: 18px; margin: 34px 0 12px; padding-left: 11px;
+       border-left: 4px solid #3B6FE0; }
+  h3 { font-size: 15.5px; margin: 22px 0 8px; color: #2B3550; }
+  p { margin: 9px 0; font-size: 14.4px; }
+  table { width: 100%; border-collapse: collapse; margin: 13px 0; font-size: 13.9px; }
+  th, td { border: 1px solid #DFE3EA; padding: 8px 11px; text-align: left; vertical-align: top; }
+  th { background: #F0F3F8; font-weight: 600; }
+  tr:nth-child(even) td { background: #FAFBFD; }
+  code { background: #F0F2F6; padding: 1.5px 5px; border-radius: 4px;
+         font-family: Consolas, Monaco, monospace; font-size: 12.8px; color: #B4325A; }
+  pre { background: #F7F8FA; border: 1px solid #E3E7EE; border-radius: 7px;
+        padding: 12px 14px; font-size: 12.9px; font-family: Consolas, Monaco, monospace;
+        overflow-x: auto; line-height: 1.6; }
+  .box { border-radius: 8px; padding: 13px 16px; margin: 16px 0; font-size: 14.2px; }
+  .ok   { background: #E9F7EF; border-left: 4px solid #2E9E5B; }
+  .warn { background: #FFF7E6; border-left: 4px solid #E8A33D; }
+  .bad  { background: #FDECEC; border-left: 4px solid #D64545; }
+  .info { background: #EAF2FE; border-left: 4px solid #3B6FE0; }
+  .muted { color: #6B7280; font-size: 13.2px; }
+  .pin { display: inline-block; background: #EAF2FE; border: 1px solid #B9CFF7;
+         border-radius: 4px; padding: 0 6px; font-family: Consolas, monospace;
+         font-size: 12.6px; color: #2551A8; }
+  .pin.g { background: #E9F7EF; border-color: #A9DDBF; color: #1E7A46; }
+  .pin.r { background: #FDECEC; border-color: #F3BEBE; color: #B33; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 14px 0; }
+  .step { background: #F3F6FC; border: 1px solid #D3DEF4; border-radius: 7px;
+          padding: 7px 11px; font-size: 13.2px; }
+  .arrow { color: #9AA4B4; font-weight: 700; }
+  footer { margin-top: 34px; padding-top: 14px; border-top: 1px solid #E5E8EE;
+           color: #8A93A2; font-size: 12.6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>色盅自动拍照 · S3 回归版接线方案</h1>
+<div class="sub">2026-10-15 · 硬件平台 ESP32-S3-CAM 16 针小板 + 微雪 ESP32-C6-LCD-1.3</div>
+
+<h2>一、为什么回 S3：这笔账要算清</h2>
+<p>之前从 S3 换到 ESP32-CAM，起因是"<b>小板没法同时插电脑和面包板</b>"。
+换过去之后那堵墙并没消失，只是换了个形状（底板母座被占、串口走杜邦线读不到）。</p>
+<p><b>现在回到 S3 反而更简单</b>：你的 S3 板子<b>自带 Type-C 口</b>，
+那条"没法同时插"的矛盾有现成解法（第四节，不用底板、不用外接电源）；
+而且补光灯焊在板上，<b>从 S3 引到面包板的线只要 5 根</b>。</p>
+
+<table>
+<tr><th style="width:30%">对比项</th><th style="width:35%">ESP32-S3-CAM（16 针小板）</th><th>ESP32-CAM + MB 底板</th></tr>
+<tr><td>补光灯</td><td><b class="ok">胜</b> 板载 WS2812 @ GPIO48，焊在板上，<b>零接线</b></td><td>GPIO4 直驱板载闪光灯，也零接线</td></tr>
+<tr><td>复位脚是否引出</td><td><b class="ok">胜</b> 16 针里有 <b>RST</b>（下排第 1 针）</td><td>16 针里<b>没有 EN</b>，只能手按 IO0 键</td></tr>
+<tr><td>自身 USB 口</td><td><b class="ok">胜</b> 自带 <b>Type-C</b>，一根线包办供电+烧录+串口，<b>不依赖底板</b></td><td>MB 底板自带 USB（CH340）</td></tr>
+<tr><td>空闲脚</td><td>GPIO41 / GPIO42 / GPIO14（3 个）</td><td>IO16 等少量</td></tr>
+<tr><td>光敏可用脚</td><td><b>GPIO1</b>（全板唯一 ADC1，见第三节）</td><td>任意数字脚（GPIO13）</td></tr>
+</table>
+
+<div class="box info">
+<b>一句话</b>：S3 的接线本体比 CAM <b>简单一根线都不用多接</b>（补光焊在板上）；
+难点全在"<b>供电 + 串口怎么同时要</b>"这一件事上 —— 第四节专门解决它。
+</div>
+
+<h2>二、先认脚：16 针长什么样</h2>
+<p><b>认脚姿势</b>：USB 口朝右、排针朝上。此时分上排 8 针 + 下排 8 针。</p>
+
+<table>
+<tr><th style="width:14%">位次</th><th>上排（左 → 右）</th><th>下排（左 → 右）</th></tr>
+<tr>
+  <td><b>1</b></td><td><span class="pin r">GPIO0</span> 别碰</td><td><span class="pin g">RST</span> 复位</td>
+</tr>
+<tr>
+  <td><b>2</b></td><td><span class="pin">GPIO14</span> 空闲备用</td><td><span class="pin r">GPIO44</span> 串口 RX，别碰</td>
+</tr>
+<tr>
+  <td><b>3</b></td><td><span class="pin">GPIO47</span> <b>★ MPU 的 SDA</b></td><td><span class="pin r">GPIO43</span> 串口 TX，别碰</td>
+</tr>
+<tr>
+  <td><b>4</b></td><td><span class="pin">NC</span> 空脚</td><td><span class="pin">GPIO42</span> 空闲备用</td>
+</tr>
+<tr>
+  <td><b>5</b></td><td><span class="pin">GPIO48</span> <b>★ MPU 的 SCL + 板载补光灯</b></td><td><span class="pin">GPIO41</span> 空闲备用</td>
+</tr>
+<tr>
+  <td><b>6</b></td><td><span class="pin">GPIO1</span> <b>★ 光敏</b></td><td><span class="pin r">GPIO46</span> 别碰</td>
+</tr>
+<tr>
+  <td><b>7</b></td><td><span class="pin g">GND</span></td><td><span class="pin g">GND</span></td>
+</tr>
+<tr>
+  <td><b>8</b></td><td><span class="pin r">5V</span> <b>上排最右</b></td><td><span class="pin g">3V3</span> <b>下排最右</b></td>
+</tr>
+</table>
+
+<div class="box ok">
+<b>两个锚点，记住就不会错</b><br>
+① <b>右侧一对</b>：<code>5V</code> 在上排最右，<code>3V3</code> 在它正下方的下排最右。<br>
+② <b>从上排右边往里数</b>：<code>5V</code> → <code>GND</code> → <code>GPIO1</code>（所以 GPIO1 是上排倒数第 3 针）。
+</div>
+
+<div class="box warn">
+<b>⚠ 一条必须作废的旧记录</b>：早期资料里写「<b>GPIO14 = 板载补光灯</b>」—— <b>错的</b>。
+GPIO14 上<b>什么都没焊</b>，它只是个普通空闲 IO。板上唯一可控的灯是 <b>GPIO48 的 WS2812B</b>。
+之前有三版固件把补光押在 14 上，所以按复位"完全不亮"。这条已在 9 月被实测推翻，别再照旧文档接。
+</div>
+
+<h2>三、接线总表（器件 → S3 的针）</h2>
+
+<table>
+<tr><th style="width:20%">器件</th><th style="width:14%">引脚</th><th style="width:26%">接到 S3 的哪根针</th><th>说明</th></tr>
+<tr><td rowspan="5"><b>MPU-6050</b><br><span class="muted">GY-521</span></td>
+    <td>VCC</td><td><span class="pin g">3V3</span>（下排最右）</td><td>别接 5V</td></tr>
+<tr><td>GND</td><td><span class="pin g">GND</span>（下排第 7）</td><td>共地</td></tr>
+<tr><td>SDA</td><td><span class="pin">GPIO47</span>（上排第 3）</td><td>软 I2C：<code>SoftI2C(scl=48, sda=47)</code></td></tr>
+<tr><td>SCL</td><td><span class="pin">GPIO48</span>（上排第 5）</td><td>⚠ 与板载补光灯同脚，见下</td></tr>
+<tr><td>AD0</td><td><span class="pin g">GND</span></td><td>拉低 → I2C 地址 = <code>0x68</code></td></tr>
+
+<tr><td rowspan="3"><b>光敏</b><br><span class="muted">3 针模块</span></td>
+    <td>VCC</td><td><span class="pin g">3V3</span></td><td>别接 5V</td></tr>
+<tr><td>GND</td><td><span class="pin g">GND</span></td><td>共地</td></tr>
+<tr><td>DO</td><td><span class="pin">GPIO1</span>（上排第 6）</td><td>数字量输入，见下</td></tr>
+</table>
+
+<p class="muted">其余脚（XDA / XCL / INT）全部悬空不接。MPU 模块上的电源灯亮 = 3V3 到位。</p>
+<p class="muted">上表是 <b>器件侧</b>的接法；S3 那 16 根针怎么引到面包板上，见第四节（5 根）。</p>
+
+<h3>坑 1 · GPIO48 是"一脚两用"</h3>
+<p>GPIO48 同时挂着两样东西：<b>板载 WS2812 补光灯</b> 和 <b>MPU 的 SCL</b>。
+这在 9 月已经实测验证过 <b>可以共存</b>（<code>test_led_mpu_coexist.py</code>）：
+neopixel 初始化后 I2C 仍能正常读、补光灯快闪 20 次全程 MPU 读数无一次异常。
+原理是 WS2812 用的是突发短脉冲位流，100 kHz 的 I2C 慢速总线扛得住。</p>
+<div class="box warn">
+<b>但前提是接触要好</b>：这一脚上任何一路接触阻抗偏高，都会同时影响灯和 I2C。所以这两根线尽量短、插到底。
+<br><b>万一出现"灯闪花 / MPU 时好时坏"</b>：把补光改成外接白光 LED 接 <code>GPIO14</code>（空闲脚），代码改一行即可，MPU 独占 48。
+</div>
+
+<h3>坑 2 · 光敏只能用 GPIO1</h3>
+<p>ESP32-S3 的模拟脚分 ADC1 和 ADC2 两组，<b>开 WiFi 时 ADC2 全部被射频模块独占失效</b>。
+全板引到排针上的模拟脚只有 <b>GPIO1（ADC1_CH0）</b>，所以光敏只能挂这里。</p>
+<p>你手上这个 <b>3 针模块</b>（VCC / GND / DO）是<b>数字输出</b>，DO 接到 GPIO1 当普通数字脚读即可 ——
+模块自带的 LM393 比较器 + 小电位器已经把模拟量转成了开关量，<b>而且翻转点可调</b>。</p>
+<div class="box ok">
+<b>这正好解决了 S3 时代的一个老问题</b>：当年用裸光敏电阻 + 芯片内部下拉，翻转点被锁死在 LDR≈45 kΩ，
+室内既照不到那么亮、扣盅又没那么黑，读数反复横跳把整条链卡死 —— 后来才因此退回手动版。
+<b>3 针模块的电位器能把这个点调到你的实际环境</b>，这才是正确的器件选择。
+</div>
+
+<h2>四、供电 + 串口：板子有 Type-C，一条线全包</h2>
+
+<div class="box ok">
+<b>已确认：你的 S3 板子自带 Type-C 口。</b>那个"必须插底板才有 USB"的死结，<b>根本不存在</b>。
+</div>
+
+<table>
+<tr><th style="width:26%">需要什么</th><th>从哪来</th></tr>
+<tr><td>供电</td><td><b>Type-C 线 → 电脑</b>（或 5V 充电头）</td></tr>
+<tr><td>烧录程序</td><td>同一条 Type-C 线</td></tr>
+<tr><td>串口日志</td><td>同一条 Type-C 线 → 对应 COM 口</td></tr>
+<tr><td>接传感器</td><td>从 16 针排针引线到面包板（共 5 根，见下）</td></tr>
+</table>
+
+<p>所以 <b>CH340 写入底板这次可以收起来了</b>，也不用外接 5V、不用 MB102 电源模块。</p>
+
+<h3>那"没法同时插电脑和面包板"到底卡在哪</h3>
+<p>卡在 <b>Type-C 插头的方向</b>：它在板子<b>边缘</b>，插头是<b>水平</b>推进去的。
+板子平躺在面包板上时（排针朝下插进面包板），Type-C 口离面包板面只剩板子本身那 1.6 mm 厚度 ——
+<b>插头根本塞不进去</b>。</p>
+<p><b>所以只要让板子离开面包板面，问题就没了。</b>两个做法：</p>
+
+<h3>做法 1 · 5 根母对公杜邦线，把 S3 挪到面包板旁边（推荐）</h3>
+<ul>
+<li>S3 平放在桌上、<b>排针朝上</b>；Type-C 那头完全空着，随便插</li>
+<li>用 <b>母对公</b>杜邦线：<b>母头</b>套住 S3 的排针，<b>公头</b>插进面包板</li>
+<li>需要 5 根，对照表见下</li>
+<li>好处：不用额外零件，S3 完全不碰面包板，跟上面那些接触干扰彻底隔开</li>
+</ul>
+
+<h3>做法 2 · 用两条 8P 排母把 S3 垫高</h3>
+<ul>
+<li>两条 <b>1×8 排母</b>插在面包板上，S3 插进排母里</li>
+<li>板子离面包板面约 8.5 mm，Type-C 插头（约 3 mm 厚）塞得进去</li>
+<li>好处：板子固定在面包板上，不占桌面；缺点：要有两条排母</li>
+</ul>
+
+<h3>引线对照：一共 5 根</h3>
+<table>
+<tr><th style="width:30%">S3 的针</th><th style="width:28%">引到面包板</th><th>给谁用</th></tr>
+<tr><td><span class="pin g">3V3</span>（下排最右）</td><td>正极轨</td><td>MPU 和光敏的 VCC 都从这条轨取</td></tr>
+<tr><td><span class="pin g">GND</span>（上下排各有一根）</td><td>负极轨</td><td>共地</td></tr>
+<tr><td><span class="pin">GPIO47</span>（上排第 3）</td><td>中间任意列</td><td>MPU 的 SDA</td></tr>
+<tr><td><span class="pin">GPIO48</span>（上排第 5）</td><td>中间任意列</td><td>MPU 的 SCL</td></tr>
+<tr><td><span class="pin">GPIO1</span>（上排第 6）</td><td>中间任意列</td><td>光敏的 DO</td></tr>
+</table>
+<p class="muted">比 ESP32-CAM 那套还少 —— 补光灯焊在板上，一根线都不用接。</p>
+
+<div class="box warn">
+<b>注意 Type-C 是原生 USB 还是 CH340 转的</b>：<br>
+① 插上电脑看设备管理器 —— 显示 <b>"USB 串行设备 / USB Serial"</b> = 原生 USB；
+显示 <b>"USB-SERIAL CH340"</b> = 底板上那种传统转接。<br>
+② 如果是<b>原生 USB</b>：<b>绝对不要碰 DTR/RTS</b>（一碰就复位、还搞乱串口），
+复位靠软复位；这一点跟 C6 那块的脾气一样。<br>
+③ 如果是 CH340：按常规对待即可。
+</div>
+
+<h2>五、别碰清单（照着躲就行）</h2>
+<table>
+<tr><th style="width:32%">脚</th><th>为什么别碰</th></tr>
+<tr><td><span class="pin r">GPIO0</span></td><td>Strapping 脚 + 板上 IO0 键。外接器件会导致启动/烧录失败</td></tr>
+<tr><td><span class="pin r">GPIO46</span></td><td>Strapping（LOG 用途）</td></tr>
+<tr><td><span class="pin r">GPIO43 / GPIO44</span></td><td>U0TXD / U0RXD —— 烧录和串口打印全走它，接了别的就没法烧</td></tr>
+<tr><td><span class="pin r">GPIO4 / 5 / 6 / 7 / 11~18</span></td><td>摄像头专用（OV2640 内部接线，部分未引到排针）</td></tr>
+<tr><td>ADC2 全部（GPIO11~20 内的模拟脚）</td><td>开 WiFi 即被射频模块独占失效 → 光敏只能用 GPIO1</td></tr>
+</table>
+
+<h2>六、跟 ESP32-CAM 版比，固件要动这几处</h2>
+<p>S3 板上现在跑的是 <code>v9</code>（纯手动）或 <code>v10</code>（手动 + MPU 状态机，<b>光敏关闭</b>）。
+要跑的完整自动流程，需要以 <b>v10</b> 为基础补四处：</p>
+
+<table>
+<tr><th style="width:8%">#</th><th style="width:30%">要改的</th><th>具体</th></tr>
+<tr><td>1</td><td><b>打开光敏</b></td><td><code>TEST_MODE</code> 从 <code>"NO_LDR"</code> 改成 <code>"NONE"</code>，光敏引脚指向 <b>GPIO1</b></td></tr>
+<tr><td>2</td><td><b>触发判据改版</b></td><td>从"变暗后必须再测到一次晃动"改成 <b>「变暗」与「摇晃停止」两个条件并列、同时成立并保持 2 秒</b>（即 v13 的改法）</td></tr>
+<tr><td>3</td><td><b>光敏极性对准</b></td><td>同一个 3 针模块在 CAM 上实测是 <b>亮=0 / 暗=1</b>；接到 S3 的 GPIO1 后要实测复核一遍，别照搬</td></tr>
+<tr><td>4</td><td><b>推流自愈 + MPU 断线保护</b></td><td>把 v14 那两处防护合并进来（发送失败不锁死、MPU 连续读失败标记失效等重扫）</td></tr>
+</table>
+
+<div class="box info">
+<b>一个好消息</b>：CAM 上那个"帧长差 3840 字节"的坑，<b>在 S3 上不存在</b> ——
+S3 采集出来正好是 <code>240×240×2 = 115200</code> 字节，与接收端一致。所以那处不用管。
+</div>
+
+<h2>七、接线前 30 秒核对</h2>
+<ol>
+<li>MPU：VCC→<b>3V3</b> · GND→GND · SDA→<b>GPIO47</b> · SCL→<b>GPIO48</b> · AD0→GND</li>
+<li>光敏：VCC→<b>3V3</b> · GND→GND · DO→<b>GPIO1</b></li>
+<li>供电：<b>Type-C 线插电脑</b>即可 —— 板子自带口，不用外接电源，也不用底板。
+<b>S3 别直接插在面包板上</b>（会挡住 Type-C 插头，两种做法见第四节）</li>
+<li>面包板上只有 <b>3V3 一条电源轨</b>（从 S3 的 3V3 引过来）；
+<b>别把任何 5V 接到这条轨上</b> —— 传感器是 3.3V 器件，一碰就报废</li>
+<li>C6 插电脑上电，屏是主显示器</li>
+</ol>
+
+<footer>
+目录：<code>F:\WorkBuddy\项目\04_摄像头触发拍照\</code><br>
+依据资料：<code>色盅自动拍照_项目文档_v1.md</code>（2026-09-16 口径）· <code>s3cam_streamer_v10.py</code>（头部接线说明）·
+<code>脚位图_文字版.txt</code>（16 针物理位置，GPIO14 一条已作废）
+</footer>
+
+</div>
+</body>
+</html>

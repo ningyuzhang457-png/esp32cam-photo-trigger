@@ -1,0 +1,32 @@
+  1.405s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 18.938s !! stat send fail: OSError [Errno 104] ECONNRESET
+ 18.938s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 18.938s client lost: OSError peer closed
+ 19.240s !! accept err: OSError [Errno 128] ENOTCONN
+ 19.537s TCP listening on 8888
+ 20.270s client connected: ('192.168.4.2', 57146)
+ 20.270s [ST] -> IDLE  模式=AUTO 亮度=弱
+ 20.806s [CMD] 模式 → AUTO
+ 20.806s [ST] -> IDLE  模式=AUTO 亮度=弱
+ 20.806s [CMD] 亮度 → 中档 (duty=441)
+ 23.950s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 43.065s !! stat send fail: OSError [Errno 104] ECONNRESET
+ 43.065s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 43.065s client lost: OSError peer closed
+ 43.367s !! accept err: OSError [Errno 128] ENOTCONN
+ 43.664s TCP listening on 8888
+ 44.466s client connected: ('192.168.4.2', 57148)
+ 44.466s [ST] -> IDLE  模式=AUTO 亮度=中
+ 45.013s [CMD] 模式 → AUTO
+ 45.013s [ST] -> IDLE  模式=AUTO 亮度=中
+ 45.013s [CMD] 亮度 → 弱档 (duty=128)
+ 48.079s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 71.220s !! stat send fail: OSError [Errno 104] ECONNRESET
+ 71.220s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 71.220s client lost: OSError peer closed
+ 72.485s client connected: ('192.168.4.2', 57151)
+ 72.485s [ST] -> IDLE  模式=AUTO 亮度=弱
+ 73.037s [CMD] 模式 → AUTO
+ 73.037s [ST] -> IDLE  模式=AUTO 亮度=弱
+ 73.037s [CMD] 亮度 → 中档 (duty=441)
+ 76.215s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器

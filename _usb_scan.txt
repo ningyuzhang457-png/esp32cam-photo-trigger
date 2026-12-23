@@ -1,0 +1,8 @@
+﻿OK | USB | USB 根集线器(USB 3.0)
+OK | Bluetooth | Realtek Bluetooth Adapter
+OK | Ports | USB 串行设备 (COM4)
+OK | USB | USB Composite Device
+OK | USBDevice | USB JTAG/serial debug unit
+OK | Camera | USB2.0 VGA UVC WebCam
+OK | HIDClass | USB 输入设备
+OK | USB | USB Composite Device

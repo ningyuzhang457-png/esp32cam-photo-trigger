@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>色盅自动拍照 · 逻辑与接线方案</title>
+<style>
+  :root{
+    --bg:#f6f7f9;--card:#fff;--ink:#1f2733;--sub:#5b6779;--line:#e2e6ec;
+    --blue:#2563eb;--blue-bg:#eff6ff;--orange:#ea580c;--orange-bg:#fff7ed;
+    --green:#15803d;--green-bg:#f0fdf4;--red:#dc2626;--red-bg:#fef2f2;
+    --amber:#b45309;--amber-bg:#fffbeb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.7;font-size:15px;}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 24px 72px;}
+  header.top{background:linear-gradient(135deg,#1f2733,#31415a);color:#fff;
+    border-radius:14px;padding:26px 28px;margin-bottom:22px;}
+  header.top h1{margin:0 0 6px;font-size:23px;}
+  header.top p{margin:2px 0;color:#c7d2e0;font-size:13.5px;}
+  h2{font-size:19px;margin:34px 0 12px;padding-left:11px;border-left:4px solid var(--blue);}
+  h3{font-size:16px;margin:20px 0 8px;color:#2b3648;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:18px 20px;margin:14px 0;box-shadow:0 1px 2px rgba(20,30,50,.04);}
+  .danger{border-left:5px solid var(--red);background:var(--red-bg);}
+  .warn{border-left:5px solid var(--amber);background:var(--amber-bg);}
+  .ok{border-left:5px solid var(--green);background:var(--green-bg);}
+  .danger h3{color:var(--red);margin-top:0;}
+  .warn h3{color:var(--amber);margin-top:0;}
+  .ok h3{color:var(--green);margin-top:0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px;
+    background:var(--card);border-radius:10px;overflow:hidden;}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;}
+  th{background:#eef1f5;font-weight:600;color:#2b3648;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  code{background:#eef1f5;border-radius:5px;padding:1px 6px;font-size:13px;
+    font-family:"Cascadia Code",Consolas,monospace;color:#0f4c81;}
+  ol,ul{margin:8px 0;padding-left:22px;} li{margin:5px 0;}
+  .fig{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:14px 0;}
+  .fig svg{width:100%;height:auto;display:block;}
+  .legend{font-size:12.5px;color:var(--sub);}
+  .foot{margin-top:34px;padding-top:14px;border-top:1px dashed var(--line);color:var(--sub);font-size:12.5px;}
+  .flow{font-family:"Cascadia Code",Consolas,monospace;background:#0f172a;color:#e2e8f0;
+    border-radius:10px;padding:16px 18px;font-size:13px;line-height:1.75;overflow-x:auto;}
+  .flow b{color:#7dd3fc;}
+  .flow i{color:#fca5a5;font-style:normal;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>色盅自动拍照 · 逻辑与接线方案</h1>
+  <p>盅里拍（相机装进色盅），不是塞进骰子 · 显示端 = ESP32-C6-LCD</p>
+  <p>项目四《摄像头触发拍照》 · 2026-09-16 · <b>板型已定：ESP32-S3-CAM</b></p>
+  <p>晚更新：触发改为「连拍 3 张 + 锁定态」 · C6 增 4 个按钮（拍照测试 + 阈值标定）</p>
+</header>
+
+<div class="card ok">
+  <h3>一句话目标</h3>
+  <p><b>色盅扣下变暗 → 骰子停稳 1 秒 → 每张只补光约 120ms，连拍 3 张（每两张之间再验 1 秒静止）→ 3 张依次传 C6 屏 → 锁死；盅一揭开见光，立刻全停。</b></p>
+  <p class="legend"><b>注意口径</b>：「连拍 3 张」不是"灯亮 3 秒拍 3 张"，而是<b>「静止满 1 秒 → 拍一张」重复 3 轮</b>，中间任何一轮验到震动就中止。拍完 3 张后<b>锁定</b>，要等一次新震动或揭盅才重新武装。</p>
+  <p class="legend"><b>补光口径（张大师 09-16 定）</b>：<b>灯能多短就多短。</b>每张独立"点灯 → 等 120ms → 拍 → 立刻熄灯"，三张总亮约 0.6 秒，<b>不是整段常亮 3 秒</b>。</p>
+</div>
+
+<h2>一、逻辑（先用汉语说清楚，再谈接线）</h2>
+<table>
+  <thead><tr><th style="width:12%">阶段</th><th style="width:23%">光敏电阻</th><th style="width:26%">MPU6050</th><th>灯 / 相机 / C6</th></tr></thead>
+  <tbody>
+    <tr><td><b>① 待机</b></td><td>一直盯着；<b>环境亮 → 什么都不做</b></td><td>不参与</td><td>灯灭</td></tr>
+    <tr><td><b>② 武装</b></td><td><b>光线变暗</b>（盅扣下）且持续 0.2s → 放行</td><td><b>启动</b>，开始测震动</td><td>灯灭</td></tr>
+    <tr><td><b>③ 触发</b></td><td>继续盯着，<b>灯亮前后一小段软件屏蔽</b></td><td><b>连续 1 秒不震动</b>（骰子停稳）</td><td><b>点灯 → 120ms → 拍第 1 张 → 立即熄灯</b></td></tr>
+    <tr><td><b>④ 连拍 ×3</b></td><td>同上（每段各屏蔽一次）</td><td><b>每两张之间再验 1 秒静止</b>；<i>中途一震即中止</i></td><td><b>验 1s → 点灯 120ms → 拍 → 熄灯</b>，重复到 3 张</td></tr>
+    <tr><td><b>⑤ 回传</b></td><td>不再屏蔽（灯已灭）</td><td>停</td><td>3 张依次推给 C6（轮播或取最后一张）</td></tr>
+    <tr><td><b>⑥ 锁定 / 复位</b></td><td>一发现<b>亮光</b>（盅揭开）→ 回 ①</td><td>停</td><td><b>必须等一次新震动</b>才重新武装</td></tr>
+  </tbody>
+</table>
+
+<div class="flow">
+<b>① 待机（环境亮）</b>
+   │  光敏 &lt; 暗阈值，且持续 0.2s（防抖）
+   ▼
+<b>② 武装（环境暗，MPU 启动）</b>
+   │  ├─ <i>光敏突然变亮 → 立刻回 ①（盅揭开了，收工）</i>
+   │  ├─ 检测到震动 → 计时清零，继续盯
+   │  └─ 连续 1 秒无震动
+   ▼
+<b>③ 连拍 3 张（每张一个短脉冲，灯只亮约 120ms）</b>
+   │  n = 0
+   │  【循环】
+   │    点灯 → sleep 120ms（等摄像头 AE 收敛）→ 拍第 n 张 → 立即熄灯
+   │    → 存入内存缓冲（不立刻传，避免打断时序）
+   │    若 n = 3 → 跳出循环
+   │    否则再验 1 秒静止：
+   │       ├─ <i>中途检测到震动 → 中止连拍，回 ② 重新等静止</i>
+   │       └─ 静止满 1 秒 → 下一轮
+   ▼
+<b>④ 回传 + 锁死（此时灯已全灭）</b>
+   │  3 张依次推给 C6
+   │  <i>锁定：不再拍。直到「出现一次新震动」→ 回 ② / 「盅揭开」→ ①</i>
+   ▼
+   回 ②（新一轮投掷） / <i>盅一揭开 → ① 待机</i>
+</div>
+
+<h2>二、四个必须处理的坑（这是我要给你把关的地方）</h2>
+
+<div class="card danger">
+  <h3>坑 1（最要命）· 你自己的补光灯会把光敏"骗停"</h3>
+  <p>你的规则是"光敏一发现亮光立刻停止"——但<b>补光灯亮着的那几秒本身就是亮光</b>。如果不管，系统会发现"咦有光" → 立刻停 → 灯灭 → 又变暗 → 又触发……<b>直接死循环，永远拍不成。</b></p>
+  <p><b>处理：</b>从<b>灯亮那一刻</b>到<b>3 张全部传完</b>（连拍约 3 秒），再加灯灭后余晖约 0.3 秒，这段一律<b>软件屏蔽光敏判读</b>，只认 MPU 和定时器。另外<b>光敏别对着补光灯装</b>，朝盅口外侧/下方，专门看"外面有没有光"。</p>
+  <p class="legend"><b>好消息（09-16 改短脉冲后）：</b>屏蔽窗口变成<b>三段各约 0.5s 的短窗口</b>，不再是连续 3 秒 —— <b>揭盅复位的延迟从 3 秒降到 0.5 秒以内</b>。</p>
+</div>
+
+<div class="card danger">
+  <h3>坑 2 · 盅扣着不动是常态，会变成每秒连拍</h3>
+  <p>"只要连续 1 秒不震动就拍"——盅扣好之后本来就一直不动，字面执行下去会<b>每 1 秒拍一张，C6 被刷屏</b>。</p>
+  <p><b>处理：改成边沿触发</b>——必须先看到震动，再判断静止满 1 秒，才进入这一次的连拍。这样"一次投掷"对应"一组照片"。</p>
+</div>
+
+<div class="card danger">
+  <h3>坑 2b · 连拍 3 张之后，也必须锁死（这是新增的关键一条）</h3>
+  <p><b>"连拍 3 张"本身不是死区。</b>如果只是"循环：静止 1 秒 → 拍一张"，那拍完第 3 张、盅还扣着不动时，静止又满 1 秒 → <b>立刻又开始下一组 3 张</b>。结果是每约 3 秒一组、无限拍下去，C6 照样被刷屏，而且内存很快撑满。</p>
+  <p><b>处理：拍完 3 张进入"锁定态"</b>，满足下面任一条才重新武装：</p>
+  <ul>
+    <li><b>① 出现一次明确的震动</b>（幅度超阈值）→ 视为新一轮投掷，回 ② 等静止；</li>
+    <li><b>② 光敏变亮</b>（盅揭开）→ 回 ① 待机。</li>
+  </ul>
+  <p class="legend">换句话说：<b>一次"动静"只换一组照片。想再拍，必须重新摇盅或重新揭盅。</b></p>
+</div>
+
+<div class="card warn">
+  <h3>坑 3 · 阈值不用手工拍脑袋 —— 改由 C6 两个按钮现场标定（张大师 09-16 定）</h3>
+  <p><b>不做"打印 ADC 值手工记数"那套。</b>阈值改由 C6 屏上的两个按钮现场定义：</p>
+  <ul>
+    <li>在亮环境下按 <b>【定义亮】</b> → S3 把当前 ADC 读数记为<b>亮基准</b>；</li>
+    <li>把盅扣好（此时是暗）按 <b>【定义暗】</b> → 记为<b>暗基准</b>；</li>
+    <li>阈值 = 两者中点，自动算出，并存起来（可掉电前重定义）。</li>
+  </ul>
+  <p>仍然要遵守两条：<b>暗阈值留余量、防抖 0.2s</b>（避免桌上影子晃一下误判"盅扣下了"）。</p>
+  <p><b>顺手把 LDR 的接法说清楚（09-16 张大师纠正）</b>：光敏电阻就是<b>一只普通电阻，只有两个脚，不分极性、不分左右</b>——它不是三脚器件，没有"上端/中点/下端"这回事。三根线是这么走的：<b>脚 1 → 3V3</b>；<b>脚 2 与 10kΩ 的一端、再加一根引到 GPIO1 的线，三样拧在同一个节点上</b>（面包板上插同一列就是）；<b>10kΩ 另一端 → GND</b>。那个"节点"是两条元件腿的交点，不是 LDR 的第三个脚。</p>
+  <p><b>面包板实操 —— 这一步最容易翻车：</b>LDR 两只脚的间距只有 2.54mm 上下，<b>千万别把两只脚插在同一行、同一侧</b>。面包板同一行（a~e 或 f~j）<u>5 个孔是内部连通的</u>，那样插等于直接<b>把 LDR 短路</b>——读数永远不变，你会以为是传感器坏了或代码有问题。<b>正确插法：跨中缝插，一只脚落在左半板、一只脚落在右半板</b>（中缝把这两半的连通断开了，两脚才算真正串进电路）。若引脚间距太大跨不过去，就插在上下两行、再用两根跳线分别引出来。</p>
+  <p>还有一个<u>只能现场试出来</u>的事：LDR 的亮阻/暗阻离散很大（亮几百Ω~几十kΩ，暗可到 1MΩ 以上）。10kΩ 是通用起点，<b>若标定时发现"盅内暗"的读数仍然偏高、亮暗两个基准拉不开</b>，把 10kΩ 换成 20k~100k 再试。反接（10kΩ 在上、LDR 在下）也能工作，但那样光越强读数越低，代码里的方向要跟着翻——所以<b>保持现在这个接法</b>，读起来最直观。</p>
+</div>
+
+<div class="card danger">
+  <h3>坑 4 · HW-269 是 3W 灯，不能拿 GPIO 直怼</h3>
+  <p>5V 下约 600mA，而 GPIO 只能给 20~40mA。<b>上电前先用万用表二极管档量 <code>S↔GND</code></b>：像二极管压降 → 危险，必须走 MOSFET；开路 → 是逻辑输入，可接 GPIO 但仍串 1kΩ 兜底。<b>VCC 走独立 5V，只和主板共地。</b></p>
+</div>
+
+<h2>三、时序图（连拍 3 张版）</h2>
+<div class="fig">
+<svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg"
+     font-family="-apple-system,Microsoft YaHei,sans-serif">
+  <!-- 三段短屏蔽窗口（每张灯亮前后各一段） -->
+  <g fill="#fef3c7" opacity="0.55">
+    <rect x="528" y="58" width="80" height="252"/>
+    <rect x="658" y="58" width="80" height="252"/>
+    <rect x="788" y="58" width="70" height="252"/>
+  </g>
+  <text x="666" y="72" font-size="11" fill="#b45309" text-anchor="middle" font-weight="700">每张灯亮前后 · 各屏蔽光敏一小段（不再是连续 3 秒）</text>
+  <!-- 锁定区底色 -->
+  <rect x="862" y="58" width="98" height="252" fill="#fee2e2" opacity="0.55"/>
+  <text x="911" y="72" font-size="11" fill="#b91c1c" text-anchor="middle" font-weight="700">锁定·不再拍</text>
+
+  <!-- markers -->
+  <g stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4">
+    <line x1="300" y1="42" x2="300" y2="452"/>
+    <line x1="440" y1="42" x2="440" y2="452"/>
+    <line x1="540" y1="42" x2="540" y2="452"/>
+    <line x1="940" y1="42" x2="940" y2="452"/>
+  </g>
+  <g font-size="11.5" fill="#64748b" text-anchor="middle">
+    <text x="300" y="34">盅扣下·变暗</text>
+    <text x="440" y="34">震动停·静止起算</text>
+    <text x="540" y="34">满 1s·触发</text>
+  </g>
+  <text x="960" y="34" font-size="11.5" fill="#64748b" text-anchor="end">盅揭开·复位</text>
+
+  <!-- track labels -->
+  <g font-size="12.5" fill="#334155" text-anchor="end" font-weight="600">
+    <text x="150" y="104">光敏（环境）</text>
+    <text x="150" y="164">MPU（震动）</text>
+    <text x="150" y="244">补光灯</text>
+    <text x="150" y="324">相机</text>
+    <text x="150" y="404">C6 屏</text>
+  </g>
+
+  <!-- ambient -->
+  <polyline points="170,80 300,80 300,120 940,120 940,80 960,80"
+            fill="none" stroke="#16a34a" stroke-width="2"/>
+  <text x="235" y="72" font-size="11.5" fill="#15803d" text-anchor="middle">亮</text>
+  <text x="700" y="136" font-size="11.5" fill="#15803d" text-anchor="middle">暗（盅内）</text>
+  <text x="925" y="72" font-size="11.5" fill="#15803d" text-anchor="middle">亮</text>
+
+  <!-- vibration -->
+  <polyline points="170,164 340,164 350,146 360,182 370,146 380,182 390,146 400,182 410,146 420,182 430,146 440,164 960,164"
+            fill="none" stroke="#ea580c" stroke-width="2"/>
+  <text x="385" y="200" font-size="11.5" fill="#b45309" text-anchor="middle">震动中</text>
+  <text x="490" y="200" font-size="11.5" fill="#15803d" text-anchor="middle">静止 1s</text>
+  <text x="620" y="200" font-size="11.5" fill="#15803d" text-anchor="middle">验 1s</text>
+  <text x="752" y="200" font-size="11.5" fill="#15803d" text-anchor="middle">验 1s</text>
+
+  <!-- light：三个独立短脉冲，拍完即灭 -->
+  <polyline points="170,256 528,256 528,224 578,224 578,256 658,256 658,224 708,224 708,256 788,256 788,224 838,224 838,256 960,256"
+            fill="none" stroke="#dc2626" stroke-width="2"/>
+  <text x="553" y="216" font-size="10.5" fill="#b91c1c" text-anchor="middle" font-weight="700">120ms</text>
+  <text x="683" y="216" font-size="10.5" fill="#b91c1c" text-anchor="middle" font-weight="700">120ms</text>
+  <text x="813" y="216" font-size="10.5" fill="#b91c1c" text-anchor="middle" font-weight="700">120ms</text>
+
+  <!-- camera -->
+  <polyline points="170,336 540,336 540,304 570,304 570,336 670,336 670,304 700,304 700,336 800,336 800,304 830,304 830,336 960,336"
+            fill="none" stroke="#2563eb" stroke-width="2"/>
+  <text x="555" y="298" font-size="11" fill="#1d4ed8" text-anchor="middle">拍#1</text>
+  <text x="685" y="298" font-size="11" fill="#1d4ed8" text-anchor="middle">拍#2</text>
+  <text x="815" y="298" font-size="11" fill="#1d4ed8" text-anchor="middle">拍#3</text>
+
+  <!-- C6 -->
+  <polyline points="170,412 830,412 830,382 900,382 900,412 960,412"
+            fill="none" stroke="#7c3aed" stroke-width="2"/>
+  <text x="865" y="374" font-size="11" fill="#6d28d9" text-anchor="middle" font-weight="700">3 张依次传 C6</text>
+
+  <!-- axis -->
+  <line x1="170" y1="452" x2="960" y2="452" stroke="#475569" stroke-width="1.5"/>
+  <text x="960" y="472" font-size="11.5" fill="#64748b" text-anchor="end">时间 →</text>
+</svg>
+</div>
+<p class="legend">关键四条：<b>①「静止计时」从震动停止那一刻开始算</b>；<b>② 三张之间的间隔同样是"验 1 秒静止"</b>，不是固定延时；<b>③ 灯是三个独立短脉冲（每张约 120ms，拍完即灭）</b>，不是整段常亮；<b>④ 拍满 3 张即锁死</b>（红色区），要等新震动或揭盅才重新武装。</p>
+<div class="card warn">
+  <h3>为什么是"边验边拍"而不是"等 3 秒再连拍 3 张"</h3>
+  <p>因为静止 1 秒本身就是在验"骰子真的停了"。如果改成"先等 3 秒再连拍 3 张"，中间骰子若又被碰到，你会拍到一组成片；而<b>边验边拍</b>的写法，一旦第 2、3 轮验到震动就立刻收手，不会浪费快门，也不会把"还在动的骰子"当成结果发出去。</p>
+</div>
+
+<div class="card danger">
+  <h3>灯能亮多短？卡点不在灯，在摄像头（09-16 定：亮的时间越短越好）</h3>
+  <p>结论先行：<b>限制"最短能亮多久"的不是 LED，是摄像头的自动曝光（AE）收敛速度。</b></p>
+  <ul>
+    <li><b>LED 本身几乎不花时间</b>：白光 LED 的电流和光输出上升是<b>微秒级</b>（不像白炽灯有热惯性）。<b>我之前说"省掉 3 次 LED 冷启动的亮度爬升"是错的</b>，不存在这回事。</li>
+    <li><b>真正慢的是摄像头</b>：灯一亮，画面从"暗"突变到"亮"，OV 系列传感器的 AE/AWB 要重新收敛，通常需要 <b>1~3 帧</b>。240×240 下 capture 约 80ms，所以需要 <b>约 100~250ms</b> 提前量，否则拍出来过曝或欠曝。</li>
+    <li>所以参数 <code>t_lead = 120ms</code> 是<b>给摄像头的，不是给灯的</b>。</li>
+  </ul>
+  <p><b>实测调法：</b>从 <code>60ms</code> 起步往上加，每档拍一张看画面 —— <b>不发灰、不过曝、点数清楚</b>的那个最短值就是你的 t_lead。</p>
+  <p><b>终极优化（可选，以后再说）：</b>如果把摄像头 AE 锁死（固定曝光/增益），点灯后就不需要收敛，<code>t_lead</code> 能压到 <b>20ms 以内</b>。代价是"暗/亮"两种场景要各调一次参数。</p>
+  <p class="legend"><b>省下多少：</b>三张总亮 ≈ 3×(120+80) ≈ <b>0.6s</b>，比整段常亮 3s 少约 <b>80%</b>；同时光敏屏蔽从"连续 3.3s"变成"三段各约 0.5s"，<b>揭盅复位的延迟也跟着降下来了</b>。</p>
+</div>
+
+<h2>四、接线（板型已定：ESP32-S3-CAM · 16 针小尺寸版）</h2>
+<div class="card ok">
+  <h3>✔ 板型已确认：ESP32-S3-CAM（2026-09-16 · 17:35 二修）</h3>
+  <p>实物丝印 <code>ESP32-S3-CAM</code>，且<b>一侧排针只有 8 个孔（共 16 脚）</b> → 是 <b>emakefun 小尺寸版</b>（约 20.4×38.4mm，双 LED 闪光灯），<b>不是</b> 40 针的 AI-Thinker 大板。40 针表作废。</p>
+  <p><b>这带来一处必须改的接线</b>：这块板的排针<b>没有引出 GPIO4 / GPIO5</b>（它们被板上摄像头 SCCB 占用、未引出到排针），所以原来"MPU 与摄像头共用 I2C 总线"的方案<b>不成立</b> —— <b>MPU6050 改挂 <code>GPIO47</code>（SDA）/ <code>GPIO48</code>（SCL）</b>，代码里用 <code>SoftI2C</code>。</p>
+  <p><b>不变的两条</b>：光敏仍走 <code>GPIO1</code>（ADC1_CH0，板上唯一干净 ADC1 引出脚）；补光灯仍走 <code>GPIO14</code>。摄像头映射 <code>D0..D7 = 11,9,8,10,12,18,17,16</code>、<code>vsync=6 href=7 pclk=13 xclk=15 sda=4 scl=5</code> 与官方完全一致。</p>
+</div>
+<div class="fig">
+<svg viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg"
+     font-family="-apple-system,Microsoft YaHei,sans-serif">
+  <!-- S3 -->
+  <rect x="340" y="150" width="320" height="180" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="1.7"/>
+  <text x="500" y="182" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2733">ESP32-S3-CAM</text>
+  <text x="500" y="203" text-anchor="middle" font-size="12" fill="#5b6779">摄像头板载 · COM5</text>
+  <rect x="430" y="220" width="140" height="72" rx="8" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="500" y="252" text-anchor="middle" font-size="12" fill="#334155">板载摄像头</text>
+  <text x="500" y="272" text-anchor="middle" font-size="11" fill="#64748b">240×240</text>
+  <text x="418" y="143" text-anchor="middle" font-size="10.5" fill="#2563eb" font-weight="600">GPIO47</text>
+  <text x="474" y="143" text-anchor="middle" font-size="10.5" fill="#2563eb" font-weight="600">GPIO48</text>
+  <text x="520" y="143" text-anchor="middle" font-size="11.5" fill="#ea580c" font-weight="600">3V3</text>
+  <text x="570" y="143" text-anchor="middle" font-size="11.5" fill="#334155" font-weight="600">GND</text>
+  <text x="332" y="222" text-anchor="end" font-size="12" fill="#e11d48" font-weight="600">GPIO14</text>
+  <text x="668" y="222" text-anchor="start" font-size="12" fill="#16a34a" font-weight="600">GPIO1</text>
+  <text x="500" y="352" text-anchor="middle" font-size="11.5" fill="#dc2626" font-weight="600">5V</text>
+  <text x="560" y="352" text-anchor="middle" font-size="11.5" fill="#334155" font-weight="600">GND</text>
+
+  <!-- MPU -->
+  <rect x="385" y="34" width="230" height="88" rx="10" fill="#eef4ff" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="500" y="60" text-anchor="middle" font-size="15" font-weight="700" fill="#1e3a8a">MPU-6050</text>
+  <text x="500" y="80" text-anchor="middle" font-size="11.5" fill="#475569">震动判定 · I2C</text>
+  <text x="500" y="100" text-anchor="middle" font-size="11.5" fill="#475569">VCC GND SDA SCL · 0x68</text>
+  <line x1="420" y1="122" x2="420" y2="150" stroke="#2563eb" stroke-width="2"/>
+  <line x1="470" y1="122" x2="470" y2="150" stroke="#2563eb" stroke-width="2"/>
+  <line x1="520" y1="122" x2="520" y2="150" stroke="#ea580c" stroke-width="2"/>
+  <line x1="570" y1="122" x2="570" y2="150" stroke="#334155" stroke-width="2"/>
+
+  <!-- LED -->
+  <rect x="28" y="160" width="252" height="150" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.6"/>
+  <text x="154" y="188" text-anchor="middle" font-size="15" font-weight="700" fill="#be123c">HW-269 补光灯</text>
+  <text x="154" y="210" text-anchor="middle" font-size="11.5" fill="#7f1d1d">3W 白光 · G / VCC / S</text>
+  <text x="154" y="236" text-anchor="middle" font-size="11.5" fill="#b91c1c" font-weight="600">VCC → 独立 5V</text>
+  <text x="154" y="256" text-anchor="middle" font-size="11.5" fill="#b91c1c" font-weight="600">S → GPIO14（串 1kΩ）</text>
+  <text x="154" y="278" text-anchor="middle" font-size="11" fill="#a16207">⚠ 别用 GPIO 直驱 600mA</text>
+  <line x1="280" y1="235" x2="340" y2="235" stroke="#e11d48" stroke-width="2"/>
+
+  <!-- LDR -->
+  <rect x="722" y="160" width="248" height="150" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="846" y="188" text-anchor="middle" font-size="15" font-weight="700" fill="#15803d">光敏电阻 LDR</text>
+  <text x="846" y="212" text-anchor="middle" font-size="11.5" fill="#166534">2 脚元件 · 不分左右</text>
+  <text x="846" y="238" text-anchor="middle" font-size="11.5" fill="#166534">脚 1 → 3V3</text>
+  <text x="846" y="258" text-anchor="middle" font-size="11.5" fill="#166534">脚 2 → 节点 → GPIO1</text>
+  <text x="846" y="278" text-anchor="middle" font-size="11.5" fill="#166534">10kΩ：节点 → GND</text>
+  <line x1="660" y1="235" x2="722" y2="235" stroke="#16a34a" stroke-width="2"/>
+
+  <!-- C6 -->
+  <rect x="722" y="360" width="248" height="86" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="846" y="388" text-anchor="middle" font-size="14" font-weight="700" fill="#1e40af">ESP32-C6-LCD</text>
+  <text x="846" y="408" text-anchor="middle" font-size="11.5" fill="#475569">收图显示 · WiFi</text>
+  <text x="846" y="428" text-anchor="middle" font-size="11" fill="#64748b">240×240 ST7789</text>
+  <path d="M 660 400 L 722 400" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="600" y="395" text-anchor="middle" font-size="11.5" fill="#2563eb">WiFi 传图</text>
+
+  <!-- rails -->
+  <line x1="30" y1="380" x2="690" y2="380" stroke="#ea580c" stroke-width="3"/>
+  <text x="30" y="374" font-size="11.5" fill="#ea580c" font-weight="600">3V3 轨</text>
+  <line x1="30" y1="416" x2="690" y2="416" stroke="#dc2626" stroke-width="3"/>
+  <text x="30" y="410" font-size="11.5" fill="#dc2626" font-weight="600">5V 独立轨（补光灯用）</text>
+  <line x1="30" y1="452" x2="690" y2="452" stroke="#334155" stroke-width="3"/>
+  <text x="30" y="446" font-size="11.5" fill="#334155" font-weight="600">GND 公共地</text>
+  <line x1="154" y1="310" x2="154" y2="416" stroke="#dc2626" stroke-width="1.6"/>
+  <line x1="200" y1="310" x2="200" y2="452" stroke="#334155" stroke-width="1.6"/>
+  <line x1="846" y1="310" x2="846" y2="380" stroke="#ea580c" stroke-width="1.6"/>
+  <line x1="890" y1="310" x2="890" y2="452" stroke="#334155" stroke-width="1.6"/>
+  <line x1="500" y1="330" x2="500" y2="452" stroke="#334155" stroke-width="1.6"/>
+</svg>
+</div>
+
+<h3>接线表（ESP32-S3-CAM · 16 针小尺寸版）</h3>
+<table>
+  <thead><tr><th style="width:18%">器件</th><th style="width:16%">引脚</th><th style="width:24%">接到</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="5"><b>MPU-6050</b><br>震动裁判</td><td>VCC</td><td>板子 3V3</td><td>接 3V3，避免 I2C 被上拉到 5V</td></tr>
+    <tr><td>GND</td><td>GND</td><td>共地</td></tr>
+    <tr><td>SDA</td><td><code>GPIO47</code></td><td><b>改了</b>：<code>GPIO4/5</code> 被摄像头占用、这块板没引到排针上。用 <code>SoftI2C</code></td></tr>
+    <tr><td>SCL</td><td><code>GPIO48</code></td><td>同左。<b>若发现 <code>GPIO48</code> 上有板载 RGB 灯导致干扰 → 换 <code>GPIO41</code>/<code>GPIO42</code></b>（JTAG 脚，不做 JTAG 调试就空闲）</td></tr>
+    <tr><td>AD0</td><td>GND</td><td>地址 = <code>0x68</code></td></tr>
+
+    <tr><td rowspan="4"><b>HW-269</b><br>补光灯<br><span style="font-weight:400;color:#854f0b">（或改用板载）</span></td><td>VCC</td><td><b>独立 5V 轨</b></td><td>3W≈600mA，别从板子 5V 脚抠</td></tr>
+    <tr><td>GND</td><td>GND 轨</td><td><b>必须共地</b></td></tr>
+    <tr><td>S</td><td><code>GPIO14</code>（串 1kΩ）</td><td>先万用表确认；保险走 IRLZ44N。<b>每张只亮约 120ms，拍完即灭</b></td></tr>
+    <tr><td colspan="3"><b>先试板载：</b>这块板自带 <b>2 颗 LED 闪光灯</b>，MicroPython 直接 <code>camera.flashlamp(True/False)</code> 控制，<b>不占排针、不用 MOSFET、不用独立电源</b>。盅内距离近，八成够用 —— <b>先用它，不行再接 HW-269</b>。</td></tr>
+
+    <tr><td rowspan="3"><b>光敏电阻 LDR</b><br>总闸<br>（2 脚元件，不分极性）</td><td>脚 1（任意一脚）</td><td>3V3</td><td>LDR 无正负，两只脚接反了一样</td></tr>
+    <tr><td>脚 2</td><td>接<b>分压节点</b> → <code>GPIO1</code>（ADC1）</td><td>这个节点上同时接 10kΩ 的一端</td></tr>
+    <tr><td>10kΩ 另一端</td><td>GND</td><td>与 LDR 组成分压；光越强 → GPIO1 电压越高</td></tr>
+
+    <tr><td><b>ESP32-C6-LCD</b></td><td>—</td><td>WiFi 收图</td><td>独立供电，链路 09-12 已通</td></tr>
+  </tbody>
+</table>
+
+<div class="card warn">
+  <h3>连拍带来的两个实现细节（不接线，但影响能不能跑通）</h3>
+  <ul>
+    <li><b>3 张要先存内存，别拍一张传一张。</b>240×240 RGB565 每张约 115KB，3 张约 <b>345KB</b>——S3 板载 PSRAM 够用。若拍一张就往 TCP 传，传输会打断"验 1 秒静止"的节拍，MPU 采样也会被挤掉。<b>正确顺序：3 张全拍完 → 灯灭 → 再依次推流。</b></li>
+    <li><b>灯改成"每张一个短脉冲"（09-16 定：亮的时间越短越好）。</b>每张：点灯 → 等 <code>t_lead = 120ms</code> → 拍 → <b>立即熄灯</b>。三张总亮约 0.6s，比整段常亮 3s 省约 80%，也少发热、少打扰骰子。<b>注意 t_lead 是给摄像头 AE 收敛用的，不是给 LED 的</b>（LED 微秒级就亮，详见上面那张卡片）。代价：三张曝光不再"完全一致"，但每张前都有相同的 t_lead，差异很小。</li>
+  </ul>
+</div>
+
+<h2>五、C6 控制端：4 个按钮（张大师 09-16 追加）</h2>
+
+<div class="card ok">
+  <h3>C6 从"只显示"升级为"显示 + 控制"</h3>
+  <p>按张大师要求，C6 上加 4 个按钮：<b>直接拍照 / 亮光+拍照 / 定义亮 / 定义暗</b>。前两个做功能测试，后两个取代"手工打印 ADC 记数"的阈值标定方式。</p>
+  <p><b>但有个地基要先打：</b>链路本身是<b>双向</b>的（TCP 全双工，同一条 socket 就能反向发指令），可是<b>现有 S3 代码只发不收</b>——<code>s3cam_streamer.py</code> 里 <code>accept()</code> 之后就是死循环 <code>sendall()</code>，<b>一行 recv 都没有</b>。所以要动两处：<b>S3 补"收指令"的口子（用 <code>select.poll</code> 非阻塞查，不打断推流）</b>，<b>C6 补"读按键 + 发指令"</b>。</p>
+</div>
+
+<h3>5.1 按钮分配</h3>
+<table>
+  <thead><tr><th style="width:10%">#</th><th style="width:22%">按钮</th><th style="width:20%">接哪</th><th>作用</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><b>直接拍照</b></td><td><b>板载 BOOT = GPIO9</b></td><td>不点灯，立即抓一帧 → 送 C6 冻结显示。用来单测"相机 + 传输"这段链路</td></tr>
+    <tr><td>2</td><td><b>亮光+拍照</b></td><td>外接 → <code>GPIO0</code></td><td>点灯 GPIO14 → 等 120ms 稳定 → 抓帧 → 熄灯 → 送 C6。用来单独看补光效果</td></tr>
+    <tr><td>3</td><td><b>定义「亮」</b></td><td>外接 → <code>GPIO1</code></td><td>亮环境下按：S3 把当前光敏 ADC 记为<b>亮基准</b></td></tr>
+    <tr><td>4</td><td><b>定义「暗」</b></td><td>外接 → <code>GPIO2</code></td><td>盅扣好后按：记为<b>暗基准</b>，与亮基准取中点当阈值</td></tr>
+  </tbody>
+</table>
+<div class="card warn">
+  <h3>外接引脚要先确认可用</h3>
+  <p>C6 板载只有 <b>BOOT（GPIO9）</b> 一个用户键，其余 3 个必须外接。建议用 <code>GPIO0 / GPIO1 / GPIO2</code>，但<b>先跑一遍 GPIO 探测确认这几个脚引到了排针且未被占用</b>：</p>
+  <ul>
+    <li><b>不能用</b>：<code>GPIO4/5/6/7</code>（SD 卡+LCD SPI）、<code>GPIO8</code>（板载 RGB 灯）、<code>GPIO9</code>（BOOT）、<code>GPIO14/15/21/22</code>（LCD）、<code>GPIO12/13</code>（原生 USB D-/D+，MicroPython 默认不可用）、<code>GPIO23~30</code>（内部 Flash）。</li>
+    <li>探测到 <code>invalid pin</code> 就换到 <code>GPIO10 / GPIO11 / GPIO16</code>，这些都在可用区。</li>
+  </ul>
+</div>
+
+<h3>5.2 按钮接线（4 键共地，零外部电阻）</h3>
+<div class="fig">
+<svg viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg"
+     font-family="-apple-system,Microsoft YaHei,sans-serif">
+  <!-- C6 板 -->
+  <rect x="380" y="96" width="290" height="240" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="1.7"/>
+  <text x="525" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2733">ESP32-C6-LCD-1.3</text>
+  <text x="525" y="146" text-anchor="middle" font-size="11.5" fill="#5b6779">显示端 + 按钮控制端</text>
+  <rect x="420" y="160" width="210" height="52" rx="8" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="525" y="182" text-anchor="middle" font-size="12" fill="#334155">ST7789 240×240</text>
+  <text x="525" y="200" text-anchor="middle" font-size="10.5" fill="#64748b">SCLK7 MOSI6 CS14 DC15 RST21 BL22</text>
+  <text x="525" y="240" text-anchor="middle" font-size="11.5" fill="#475569">WiFi → 192.168.4.1 : 8888</text>
+  <text x="525" y="262" text-anchor="middle" font-size="11.5" fill="#6d28d9" font-weight="600">同一条 TCP：收图 ⇄ 发按钮指令</text>
+  <text x="525" y="288" text-anchor="middle" font-size="11" fill="#dc2626">GPIO8 板载 RGB 灯（别占用）</text>
+
+  <!-- 引脚标签 -->
+  <g font-size="11.5" fill="#1d4ed8" text-anchor="end" font-weight="600">
+    <text x="372" y="154">GPIO9 · 板载BOOT</text>
+    <text x="372" y="204">GPIO0</text>
+    <text x="372" y="254">GPIO1</text>
+    <text x="372" y="304">GPIO2</text>
+  </g>
+
+  <!-- 按钮盒 -->
+  <g stroke="#0f766e" stroke-width="1.6" fill="#f0fdfa">
+    <rect x="90" y="133" width="200" height="34" rx="7"/>
+    <rect x="90" y="183" width="200" height="34" rx="7"/>
+    <rect x="90" y="233" width="200" height="34" rx="7"/>
+    <rect x="90" y="283" width="200" height="34" rx="7"/>
+  </g>
+  <g font-size="12" fill="#0f766e" font-weight="600">
+    <text x="104" y="155">SW1  直接拍照</text>
+    <text x="104" y="205">SW2  亮光+拍照</text>
+    <text x="104" y="255">SW3  定义「亮」</text>
+    <text x="104" y="305">SW4  定义「暗」</text>
+  </g>
+
+  <!-- 到板子的信号线 -->
+  <g stroke="#2563eb" stroke-width="2">
+    <line x1="290" y1="150" x2="380" y2="150"/>
+    <line x1="290" y1="200" x2="380" y2="200"/>
+    <line x1="290" y1="250" x2="380" y2="250"/>
+    <line x1="290" y1="300" x2="380" y2="300"/>
+  </g>
+
+  <!-- GND 集合 -->
+  <g stroke="#334155" stroke-width="1.6">
+    <line x1="90" y1="150" x2="60" y2="150"/>
+    <line x1="90" y1="200" x2="60" y2="200"/>
+    <line x1="90" y1="250" x2="60" y2="250"/>
+    <line x1="90" y1="300" x2="60" y2="300"/>
+    <line x1="60" y1="150" x2="60" y2="410"/>
+  </g>
+
+  <!-- GND 轨 -->
+  <line x1="60" y1="410" x2="760" y2="410" stroke="#334155" stroke-width="3"/>
+  <text x="60" y="404" font-size="11.5" fill="#334155" font-weight="600">GND 公共地（4 个键共用）</text>
+
+  <!-- 说明 -->
+  <text x="380" y="352" font-size="11.5" fill="#b45309" font-weight="600">每键：一端 → GPIO，一端 → GND</text>
+  <text x="380" y="372" font-size="11" fill="#64748b">GPIO 设 Pin.IN + Pin.PULL_UP，按下读 0，无需外部电阻</text>
+  <text x="380" y="390" font-size="11" fill="#64748b">可选加强：每键并联 100nF 到 GND（硬件消抖，软件另做 20ms）</text>
+  <line x1="380" y1="336" x2="760" y2="336" stroke="#e2e8ec" stroke-width="1"/>
+</svg>
+</div>
+
+<h3>5.3 通信协议（加 1 字节包头，C6 才分得清"流"和"照片"）</h3>
+<table>
+  <thead><tr><th style="width:14%">方向</th><th style="width:26%">字节</th><th>含义</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="4"><b>C6 → S3</b><br>（按钮指令）</td><td><code>0x50</code> 'P'</td><td>直接拍照（不点灯）</td></tr>
+    <tr><td><code>0x46</code> 'F'</td><td>亮光 + 拍照（点灯 120ms → 拍 → 熄灯）</td></tr>
+    <tr><td><code>0x4C</code> 'L'</td><td>把当前 ADC 记为「亮」基准</td></tr>
+    <tr><td><code>0x44</code> 'D'</td><td>把当前 ADC 记为「暗」基准，重算阈值</td></tr>
+
+    <tr><td rowspan="3"><b>S3 → C6</b></td><td><code>0x01</code> + 115200B</td><td><b>视频帧</b>（正常流）</td></tr>
+    <tr><td><code>0x02</code> + 115200B</td><td><b>拍照帧</b>（按钮触发的那张，C6 收到后冻结显示）</td></tr>
+    <tr><td><code>0x03</code> + 6B</td><td><b>状态包</b>：ADC(2B) + 阈值(2B) + 状态(1B) + 保留(1B)。每 10 帧插一个，供 C6 状态条显示</td></tr>
+  </tbody>
+</table>
+<p class="legend"><b>为什么必须加包头：</b>现在的流是"裸的 115200 字节/帧"，没有任何标识，C6 根本分不出这一帧是<b>普通画面</b>还是<b>按钮拍的照片</b>。加 1 字节包头，开销是每帧 +0.0009%，换来协议清晰、能冻结、能区分。</p>
+
+<h3>5.4 交互流程</h3>
+<div class="flow">
+<b>上电</b>
+   C6：连热点 → connect(192.168.4.1:8888) → 读 1 字节包头 → 分条带刷屏，循环
+   S3：开热点 → 摄像头就绪 → 推流循环（每 10 帧插 1 个 0x03 状态包）
+        └─ 每帧间隙：<b>poll(conn, 0)</b> 非阻塞查有没有按钮指令
+
+<b>按【直接拍照】</b>
+   C6  send('P')  →  S3  capture() → 发 0x02+帧  →  C6 冻结显示该帧
+                                              └─ 5 秒无操作自动恢复视频流
+
+<b>按【亮光+拍照】</b>
+   C6  send('F')  →  S3  灯亮(GPIO14) → 等 120ms → capture() → 灯灭
+                     → 发 0x02+帧  →  C6 冻结显示
+
+<b>按【定义亮】/【定义暗】</b>
+   C6  send('L'/'D')  →  S3  读 ADC → 存基准 → 算阈值 → 发 0x03
+   C6  状态条刷新：<b>BRIGHT=xxxx  DARK=xxxx  THR=xxxx</b>
+</div>
+
+<h3>5.5 分三步做，别一次上 4 个键</h3>
+<ol>
+  <li><b>只用板载 BOOT 键</b>：把【直接拍照】跑通 —— <b>零外接硬件，今天就能验</b>。这一步验的是"按钮 → 指令回传 → S3 收到 → 抓帧 → C6 冻结"整条新链路。</li>
+  <li><b>加 1 个外接键</b>（GPIO0）：验【亮光+拍照】。顺便确认外接按键的电平、消抖、有没有和 SPI 抢脚。</li>
+  <li><b>补齐 4 键</b>，再接光敏 + MPU，把"连拍 3 张 + 锁定"状态机接回来。</li>
+</ol>
+
+<h2>六、面包板搭建步骤（一个一个来）</h2>
+<ol>
+  <li><b>先只上板子</b>：USB 供电，确认还连得上（COM5），跑现有脚本不报错。</li>
+  <li><b>单测光敏</b>：接好分压 → 打印 GPIO1 的 ADC 原始值，<b>记下"环境亮"和"盅扣下"两个数</b>，定阈值。← 只验这一件</li>
+  <li><b>单测 MPU</b>：扫 I2C 应见 <code>0x68</code>；摇一摇看加速度波动，静置看是否平稳。← 只验这一件</li>
+  <li><b>单测补光</b>：过万用表测试后接线，拉高 GPIO14 看点灯（<b>手别碰，3W 会烫</b>）。← 只验这一件</li>
+  <li><b>两两联调</b>：先"光敏 + MPU"跑状态机（不点灯、不拍照），串口打印状态流转，把<b>坑 1、坑 2、坑 2b</b> 三件事验证死。重点验两条：<b>① 扣着不动时不会每秒重复触发；② 拍完 3 张后不会自动再拍。</b></li>
+  <li><b>空跑连拍序列</b>：不接相机，手动灌一次"触发"，串口只打印 <code>Shot#1 / Shot#2 / Shot#3 / LOCKED</code>，确认<b>严格 3 张、第 3 张后进入 LOCKED</b>。← 只验这一件</li>
+  <li><b>最后接相机</b>：状态机 → 每张点灯 120ms 拍照（拍完即灭）→ 连拍 3 张存入 PSRAM → 依次推 C6，跑通全链路。</li>
+  <li>三路都稳了再上转接板、装进色盅。<b>全程不焊死。</b></li>
+</ol>
+
+<h2>七、等你回话</h2>
+<table>
+  <thead><tr><th style="width:6%">#</th><th style="width:44%">事项</th><th>为什么卡着</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><s>板子是 ESP32-S3 还是经典 ESP32-CAM？</s><br><b>✔ 已定：ESP32-S3-CAM</b></td><td>已解除 —— 引脚表按 S3 锁定，光敏走 GPIO1 成立</td></tr>
+    <tr><td>2</td><td>HW-269 的 S 脚万用表测出来是什么？</td><td>决定直驱还是要挂 MOSFET</td></tr>
+    <tr><td>3</td><td><s>右侧小圆片确认是光敏电阻吗？</s><br><b>✔ 已确认：普通 LDR，2 脚</b></td><td>已解除 —— 两脚不分极性，分压接法见接线表</td></tr>
+    <tr><td>4</td><td><b>连拍 3 张之间若验到震动：中止还是接着拍？</b></td><td>我的方案：<b>中止</b>，回"等静止"重新走流程（不让"还在动的骰子"混进结果）</td></tr>
+    <tr><td>5</td><td><b>3 张在 C6 上怎么显示？</b></td><td>建议：轮播（0.5s/张）或只显示第 3 张（最稳）。也可三张缩略并排</td></tr>
+    <tr><td>6</td><td><b>外接按键用 GPIO0 / GPIO1 / GPIO2 行不行？</b></td><td>需先跑一遍 GPIO 探测；出现 <code>invalid pin</code> 就换 <code>GPIO10 / 11 / 16</code></td></tr>
+    <tr><td>7</td><td>拍照帧冻结后多久自动恢复视频流？</td><td>我的默认：<b>5 秒</b>；也可改成"再按一次才恢复"</td></tr>
+  </tbody>
+</table>
+
+<div class="foot">
+  <b>板型已定：ESP32-S3-CAM</b>（张大师 2026-09-16 确认）· 引脚依据本目录 README.md 实测值。<br>
+  色盅自动拍照 · 逻辑与接线方案 · 2026-09-16 · <code>F:\WorkBuddy\项目\04_摄像头触发拍照\</code>
+</div>
+
+</div>
+</body>
+</html>

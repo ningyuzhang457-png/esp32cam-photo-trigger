@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>色盅拍照 · 拍照端（盅内）成品化方案（2026-12-04）</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --ink2:#4a4a4a; --ink3:#7a7a7a;
+    --line:#e3e3e3; --bg:#fafafa; --card:#fff;
+    --blue:#2563eb; --green:#16803c; --amber:#b45309; --red:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:40px 24px 80px;
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.75;
+  }
+  .wrap{max-width:880px; margin:0 auto}
+  header{margin-bottom:34px; padding-bottom:20px; border-bottom:2px solid var(--ink)}
+  h1{font-size:25px; margin:0 0 8px; letter-spacing:.5px}
+  .sub{color:var(--ink3); font-size:13px}
+  h2{
+    font-size:18px; margin:46px 0 16px; padding-left:12px;
+    border-left:4px solid var(--blue); line-height:1.2;
+  }
+  h2 .no{color:var(--blue); font-weight:700; margin-right:8px}
+  h3{font-size:15px; margin:26px 0 8px; color:var(--ink)}
+  p{margin:10px 0}
+  .lede{font-size:16px; color:var(--ink2)}
+  table{width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; background:var(--card)}
+  th,td{border:1px solid var(--line); padding:9px 12px; text-align:left; vertical-align:top}
+  th{background:#f4f6f8; font-weight:600; color:var(--ink2); white-space:nowrap}
+  td.n{white-space:nowrap; color:var(--ink2)}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin:14px 0}
+  .tag{display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; margin-right:6px; font-weight:600}
+  .t-ok{background:#e7f5ec; color:var(--green)}
+  .t-p0{background:#fde8e8; color:var(--red)}
+  .t-p1{background:#fdf1e0; color:var(--amber)}
+  .t-p2{background:#eef2f7; color:#3c4a5a}
+  ul{margin:10px 0; padding-left:22px}
+  li{margin:6px 0}
+  code{background:#f0f2f5; padding:1px 6px; border-radius:4px; font-size:13px; font-family:ui-monospace,Consolas,monospace}
+  .flow{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:18px 0}
+  .box{flex:1; min-width:120px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 12px; text-align:center; font-size:13px}
+  .box b{display:block; font-size:14px; margin-bottom:2px}
+  .box span{font-size:12px; color:var(--ink3)}
+  .arrow{color:var(--ink3); font-size:12px; white-space:nowrap}
+  .note{border-left:3px solid var(--amber); background:#fffbf2; padding:10px 16px; margin:14px 0; font-size:14px}
+  .ok{border-left:3px solid var(--green); background:#f5fbf7; padding:10px 16px; margin:14px 0; font-size:14px}
+  .bad{border-left:3px solid var(--red); background:#fdf5f5; padding:10px 16px; margin:14px 0; font-size:14px}
+  footer{margin-top:56px; padding-top:16px; border-top:1px solid var(--line); font-size:12px; color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>色盅拍照 · 拍照端（盅内）成品化方案</h1>
+  <div class="sub">发热原理 · 供电设计 · 电源与信号的关系　|　2026-12-04 初版 · 2026-12-05 修订 v2</div>
+</header>
+
+<p class="lede">
+拍照端藏在盅里，靠电池工作，没有 USB 兜底。它现在有三个问题纠缠在一起：
+<b>板子烫、充电烫、无线不稳</b>。这三个其实是一条链：电源转换效率低 → 发热 → 带载能力差 → 发射瞬间掉压 → 无线不稳。
+这篇只讲拍照端，显示端另行处理。
+</p>
+
+<div class="note">
+  <b>v2 修订（2026-12-05）：外部评审意见逐条处理</b>
+  <table style="margin:10px 0 0">
+    <tr><th style="width:27%">意见</th><th style="width:13%">结论</th><th>处理方式</th></tr>
+    <tr>
+      <td class="n">现状供电拓扑与实际不符</td>
+      <td><span class="tag t-p1">改，但理由不同</span></td>
+      <td>原文确实把「升压 5V + AMS1117」<b>当成既成事实</b>写了，这一步没实测过，已改为待核实并给出判定法。
+      但「量到 3.3V」<b>证明不了</b>是 3V3 脚直供 —— AMS1117 输出本来就是 3.3V，两条路在这一点上读数完全一样</td>
+    </tr>
+    <tr>
+      <td class="n">MPU 的 SDA/SCL 写反</td>
+      <td><span class="tag t-ok">已核对，不成立</span></td>
+      <td>固件常量 <code>MPU_SDA, MPU_SCL = 14, 15</code>，文档与固件一致；而且 v18 在找不到器件时会<b>自动对调重试</b>（第 367 行），两种接法都能跑</td>
+    </tr>
+    <tr>
+      <td class="n">1000µF 不该定为必选</td>
+      <td><span class="tag t-ok">采纳</span></td>
+      <td>改成「焊盘留大、容量实测定」：手册要求的陶瓷电容是<b>下限</b>，大电解是<b>保险</b></td>
+    </tr>
+    <tr>
+      <td class="n">充电公式单位标注错</td>
+      <td><span class="tag t-ok">采纳</span></td>
+      <td>改为 <code>I(mA) ≈ 1200 / R(kΩ)</code>；并改成按电芯容量分档给值，不再一刀切 500mA</td>
+    </tr>
+    <tr>
+      <td class="n">续航偏乐观 / 热结论太绝对</td>
+      <td><span class="tag t-ok">采纳</span></td>
+      <td>续航改为「设计目标 + 实测方法」；温升改为热电偶量三点，并补上 TP4056 <b>内部热调节</b>这个原文漏掉的机制</td>
+    </tr>
+    <tr>
+      <td class="n">充电时是否允许用</td>
+      <td><span class="tag t-ok">采纳，单列一节</span></td>
+      <td>原来只有表格里一行，写得不够。新增 05 节末尾的路径管理小节</td>
+    </tr>
+  </table>
+</div>
+
+<h2><span class="no">01</span>先看热量从哪来</h2>
+
+<p>现在这一套有三个热源，不是同一个原因，要分开治。</p>
+
+<div class="flow">
+  <div class="box"><b>充电板</b><span>TP4056 线性充电<br>1A 时约 1.3W 全变热</span></div>
+  <div class="arrow">+</div>
+  <div class="box"><b>板载 LDO</b><span>AMS1117<br>5V→3.3V，1.7V 压差</span></div>
+  <div class="arrow">+</div>
+  <div class="box"><b>ESP32 + 摄像头</b><span>WiFi 发射峰值<br>本身就是发热源</span></div>
+</div>
+
+<h3>热源一：充电板（最烫的那个）</h3>
+<p>
+TP4056 是<b>线性</b>充电芯片，不是开关式。它的工作方式是把多余的电直接“烧掉”：
+</p>
+<div class="card">
+  <p style="margin:0 0 8px"><b>功耗 = （输入电压 − 电池电压）× 充电电流</b></p>
+  <p style="margin:0">5V 输入、3.7V 电池、1A 充电 → （5 − 3.7）× 1 = <b>1.3W</b></p>
+</div>
+<p>
+1.3W 这个数是算得住的：<b>（5 − 3.7）× 1 = 1.3W</b>，不会跑。但下面那句要收一收 ——
+SOP-8 热阻约 100°C/W，1.3W 在<b>完全不散热</b>的理想条件下能推 130°C，
+这只是<b>上限推算</b>，不是实测值。板上有铜箔、有空气对流，实际会低不少，具体多少必须量。
+</p>
+<div class="note">
+  <b>原文漏掉的一个机制：TP4056 自己会降流。</b>
+  它内部有热调节，结温逼近 120°C 就<b>自动把充电电流压下来</b>。
+  所以它不会烧 —— 但 1A 那个数<b>根本跑不满</b>，表现是「很烫」加「充电比标称慢很多」。
+  这也解释了为什么把 PROG 换成 2.4kΩ 之后温度会明显下来：不是电阻变小了，
+  是它<b>不再需要靠折返限流自保</b>，工作在正常区间。
+</div>
+<p>
+而这块电池只有 500mAh，1A 对它相当于 <b>2C</b>，是常规推荐上限（0.5C）的 4 倍。
+所以现在是「又烫、又伤电池」两件事同时发生。
+</p>
+
+<h3>热源二：板载 AMS1117</h3>
+<p>
+ESP32-CAM 模块自己是 5V 输入，板上有一颗 AMS1117-3.3 线性稳压，把 5V 降到 3.3V。
+压差 1.7V，工作中平均电流约 0.2~0.25A：
+</p>
+<div class="card">
+  <p style="margin:0 0 8px"><b>常态：</b>1.7V × 0.22A ≈ <b>0.37W</b></p>
+  <p style="margin:0"><b>WiFi 发射峰值：</b>1.7V × 0.45A ≈ <b>0.77W</b>（持续几百微秒到几毫秒，但反复发生）</p>
+</div>
+<p>
+这颗 LDO 是 SOT-223 封装，热阻 60~100°C/W，长期 0.4W 就是 <b>温升 25~40°C</b>，
+叠上环境温度，摸起来明显烫。<b>它不是坏了，是 5V 输入这个方案的固有代价。</b>
+</p>
+<div class="note">
+  <b>前提要成立：</b>这一节的热量，只有在电流<b>真的从 5V 脚进去</b>时才存在。
+  如果实际是电池直接喂 3V3 脚（见 03 节的判定），这颗 LDO 全程不工作，
+  这 0.37W 就<b>不该算</b>。先量 5V 脚，再决定这段要不要留着。
+</div>
+
+<h3>热源三：ESP32 和摄像头本身</h3>
+<p>
+这颗芯片跑 WiFi + 摄像头，本身就会热。这部分没法消掉，只能靠<b>散热面积和布局</b>缓解：
+模块下方铺铜、多打过孔、别让电池贴着它。
+</p>
+
+<div class="ok">
+  <b>结论：</b>三个热源里，<b>充电板和 LDO 是设计能改掉的</b>（占了总发热的大头），
+  芯片自身那点热是固有的。所以优化的重点不是“加散热片”，而是<b>换掉那两个低效的转换环节</b>。
+</div>
+
+<h2><span class="no">02</span>电源是怎么影响无线的</h2>
+
+<p>
+这一点值得单独讲清楚，因为它最容易被误解成“电源干扰信号”。
+实际机理不是干扰，是<b>瞬态电流供不上</b>。
+</p>
+
+<div class="card">
+  <p style="margin:0 0 10px"><b>WiFi 发射不是平稳耗电，是一阵一阵的脉冲。</b></p>
+  <ul style="margin:0">
+    <li>待机、收听时：电流小，几十 mA</li>
+    <li>建立连接、发数据时：瞬间冲到 <b>300~500mA</b>，持续几百微秒到几毫秒，然后回落</li>
+    <li>这些脉冲每秒要重复很多次</li>
+  </ul>
+</div>
+
+<p>
+电流脉冲经过路径上每一段电阻，都会产生压降 <code>ΔV = I × R</code>。
+现在这一路要经过：电池内阻 → 保护板 MOS →（若有）升压 / 稳压环节 → 细导线，每一段都有电阻。
+<b>注意：只要中间还有一个开关电源，它的瞬态响应本身就贡献一部分跌落</b>，
+这条链上每一环都在扣你的余量。
+</p>
+
+<table>
+  <tr><th>路径上的电阻</th><th>典型值</th><th>500mA 时的压降</th></tr>
+  <tr><td class="n">500mAh 小电池内阻</td><td>0.15~0.3Ω</td><td>0.08~0.15V</td></tr>
+  <tr><td class="n">保护板 MOS</td><td>0.03~0.06Ω</td><td>0.02~0.03V</td></tr>
+  <tr><td class="n">升压模块（含电感、走线）</td><td>0.05~0.15Ω</td><td>0.03~0.08V</td></tr>
+  <tr><td class="n">杜邦线 / 细导线</td><td>0.05~0.2Ω</td><td>0.03~0.1V</td></tr>
+  <tr><td class="n"><b>合计</b></td><td><b>0.3~0.7Ω</b></td><td><b>0.15~0.35V</b></td></tr>
+</table>
+
+<p>
+如果输出是 3.3V，这一下就掉到 3.0~3.15V。后果分三档：
+</p>
+<ul>
+  <li><b>掉 0.1~0.2V</b>：射频功放供电不足，发射功率下降 1~3dB，<b>距离变短、丢包变多</b>。你还以为“信号不好”</li>
+  <li><b>掉 0.3V 以上</b>：摄像头供电跟着抖，出现花屏、黑帧、拍出来一半是灰的</li>
+  <li><b>再狠一点</b>：直接触发欠压复位，表现成“自己重启了”</li>
+</ul>
+
+<div class="bad">
+  <b>为什么当初会误判成“电池带不动”：</b> 这个物理机制是真的存在的，只是当时我们那次故障
+  <b>恰好不是它</b>（真因是软件的状态判断）。但面向成品，这个坑必须提前堵住 ——
+  因为电池供电没有 USB 兜底，一旦踩中就是现场故障。
+</div>
+
+<h2><span class="no">03</span>电源架构：三条路，选一条</h2>
+
+<table>
+  <tr><th>方案</th><th>路径</th><th>总效率</th><th>发热</th><th>评价</th></tr>
+  <tr>
+    <td class="n"><span class="tag t-p1">待核实</span>现在这一套</td>
+    <td>锂电 → ? → 3.3V<br><span style="color:#7a7a7a">初版按常见接法写成「升压 5V → AMS1117」，未实测</span></td>
+    <td>若确为两级<br><b>≈56%</b></td>
+    <td>看拓扑而定</td>
+    <td>这一行必须先量出来，否则后面的效率和发热归因都站不住</td>
+  </tr>
+  <tr>
+    <td class="n"><span class="tag t-p1">折中</span>单级 LDO</td>
+    <td>锂电 → AMS1117 → 3.3V（绕过模块 LDO）</td>
+    <td>≈80%</td>
+    <td>中等</td>
+    <td>便宜，但电池掉到 3.5V 以下就稳不住 3.3V，后 30% 电量用不上</td>
+  </tr>
+  <tr>
+    <td class="n"><span class="tag t-ok">推荐</span>单级 buck-boost</td>
+    <td>锂电 → 升降压 → 3.3V → 直供模块 3V3 脚</td>
+    <td><b>≈88~90%</b></td>
+    <td>最低</td>
+    <td>全程稳压，电池从 4.2V 放到 3.0V 都稳。成本高几块钱</td>
+  </tr>
+</table>
+
+<h3>先核实这一行，再谈效率</h3>
+<p>
+表里「现在这一套」是初版按常见接法写的，<b>没有实测过</b>。两种可能的拓扑，对后面所有结论的影响完全不同。
+用万用表就能分清，不需要拆东西：<b>电池供电状态下</b>（别插 USB），量模块的 5V 脚对 GND。
+</p>
+
+<table>
+  <tr><th style="width:26%">量哪里</th><th style="width:16%">读数</th><th>说明</th></tr>
+  <tr>
+    <td class="n">5V 脚对 GND</td><td><b>≈5.0V</b></td>
+    <td>前面确实有升压级，初版描述成立；那么 AMS1117 的 0.37W <b>要</b>算进现状发热</td>
+  </tr>
+  <tr>
+    <td class="n">5V 脚对 GND</td><td><b>≈0V / 悬空</b></td>
+    <td>电池是直接进了 3V3 脚（或经一个 3.3V 稳压模块），AMS1117 没参与工作，
+        <b>现状发热里不能算它</b>，02 节的效率推算也要跟着改</td>
+  </tr>
+  <tr>
+    <td class="n">顺手量电池端</td><td><b>&lt;3.6V</b></td>
+    <td>这颗 500mAh 本来就在放电末端。之前「电池供电几分钟就黑屏」很可能就是<b>真没电了</b>，
+        不是保护板误动作 —— 一直没定性，这次可以顺手确认</td>
+  </tr>
+</table>
+
+<div class="bad">
+  <b>一个容易搞错的点：量 3V3 脚量到 3.3V，什么都证明不了。</b>
+  AMS1117 的输出本来就是 3.3V，所以「5V→LDO→3.3V」和「3V3 脚直供 3.3V」这两条路，
+  在 3V3 脚上量出来的读数<b>一模一样</b>。要区分只有两条路：看 <b>5V 脚有没有电压</b>，
+  或者看板上有没有那颗升压模块。只凭「实测是 3.3V」下结论，会把方向带偏。
+</div>
+
+<p>
+不管量出来是哪种，<b>成品要走的路线不变</b>：单节锂电 + 单级 buck-boost 直出 3.3V。
+差别只在「现状发热该怎么归因」，以及「这一版能省掉哪些改造」。
+</p>
+
+<h3>为什么推荐 buck-boost，而不是普通 buck</h3>
+
+<p>
+锂电的电压范围是 4.2V（满）到 3.0V（空），而我们要的是 3.3V。
+普通 buck 只能降压，电池掉到 3.3V 以下它就<b>没有压差可用</b>了 —— 而那时电池还剩不少电。
+buck-boost（升降压）在输入高于或低于输出时都能稳住，<b>整段放电曲线都能用上</b>。
+</p>
+
+<div class="note">
+  <b>一个反直觉的点：</b> 给 3V3 脚直供，意味着<b>绕开模块上那颗发烫的 AMS1117</b>。
+  这是这次发热优化里最有效的一刀 —— 0.4W 的常态发热直接归零。
+  代价是要保证外部 3.3V 稳定、能供到 600mA 峰值。
+</div>
+
+<h2><span class="no">04</span>推荐电路与选型</h2>
+
+<div class="flow">
+  <div class="box"><b>锂电 3.7V</b><span>2000mAh<br>带保护板</span></div>
+  <div class="arrow">▶</div>
+  <div class="box"><b>充电管理</b><span>TP4056<br>PROG 改 500mA</span></div>
+  <div class="arrow">▶</div>
+  <div class="box"><b>buck-boost</b><span>3.3V / 1A<br>效率 88~90%</span></div>
+  <div class="arrow">▶</div>
+  <div class="box"><b>ESP32-CAM</b><span>3V3 脚直供</span></div>
+</div>
+
+<h3>关键器件</h3>
+<table>
+  <tr><th>位置</th><th>选型</th><th>参数 / 说明</th></tr>
+  <tr>
+    <td class="n">电池</td>
+    <td>2000mAh 软包锂电，<b>带保护板</b></td>
+    <td>内阻 &lt;100mΩ，放电 ≥1C。容量大一倍，内阻小一半，两个问题一起改善</td>
+  </tr>
+  <tr>
+    <td class="n">充电</td>
+    <td>TP4056（沿用），改 PROG 电阻</td>
+    <td>公式 <code>I(mA) ≈ 1200 / R(kΩ)</code>。500mA → <b>2.4kΩ</b>；250mA → 4.8kΩ。<b>具体值随电芯容量定</b>，见 05 节</td>
+  </tr>
+  <tr>
+    <td class="n">升降压</td>
+    <td>MP28164 / TPS63020 / SY7088 一类</td>
+    <td>要 3.3V 固定输出、≥1A、静态电流小。TPS63020 最稳但贵，MP28164 性价比好</td>
+  </tr>
+  <tr>
+    <td class="n">输入去耦</td>
+    <td>10µF 陶瓷 + 100µF 电解</td>
+    <td>电池线进来第一级，压住线损带来的波动</td>
+  </tr>
+  <tr>
+    <td class="n">输出去耦</td>
+    <td>22µF 陶瓷（buck 输出）</td>
+    <td>按芯片手册给，别省</td>
+  </tr>
+  <tr>
+    <td class="n">CAM 入口</td>
+    <td>10µF + 0.1µF 陶瓷（<b>必装</b>）<br>大电解<b>留焊盘</b>：470~1000µF，装不装实测定</td>
+    <td>陶瓷按手册给，是下限；大电解是保险，容量由实测的瞬态跌落决定，见下面的说明</td>
+  </tr>
+</table>
+
+<div class="ok">
+  <b>大电容这条要摆正位置：它是保险，不是设计指标。</b>
+  初版把 1000µF 直接写成「这次的重点」，说过头了。
+  瞬态跌落由四件事共同决定：<b>芯片环路响应、输出电容的 ESR/ESL、布局走线、负载电流波形</b>。
+  堆容量救不回一块布局很差的板子 —— 电解离得远、地线细，它那点储能根本来不及放出来。
+  所以做法是：<b>PCB 上留 φ8 / 5mm 脚距的电解焊盘，先不装也能过</b>；
+  先按手册配陶瓷，实测 WiFi 发射瞬间 3V3 掉多少，掉超 0.1V 再往里补。
+</div>
+
+<h3>布线与布局（几条硬规矩）</h3>
+<ul>
+  <li><b>电源走线宽度 ≥ 1.5mm</b>，或者直接铺铜。窄线本身就是一个电阻</li>
+  <li><b>电池线用 20AWG 以上</b>，长度尽量短。杜邦线那种细线是隐形的电阻</li>
+  <li><b>去耦电容紧贴供电脚</b>，走线越短越好。放在板子另一头等于没放</li>
+  <li><b>buck 的 SW 节点面积极小</b>，电感靠近芯片。开关噪声是会串到摄像头的</li>
+  <li><b>buck 远离摄像头 FPC 和天线</b>。开关频率虽然不在 2.4G，但谐波和辐射会干扰</li>
+  <li><b>天线净空区不许铺铜、不许放电池</b>。模块天线那一端要伸出板边至少 5mm</li>
+</ul>
+
+<h2><span class="no">05</span>充电部分怎么改</h2>
+
+<table>
+  <tr><th>项</th><th>现在</th><th>改成</th><th>效果</th></tr>
+  <tr>
+    <td class="n">充电电流</td>
+    <td>1A（PROG 1.2kΩ）</td>
+    <td><b>按电芯容量定，不超过 0.5C</b></td>
+    <td>2000mAh 用 500mA（0.25C）很温和；<b>500mAh 用 500mA 就是 1C</b>，仍然偏猛。见下表换算</td>
+  </tr>
+  <tr>
+    <td class="n">充电芯片</td>
+    <td>TP4056 线性</td>
+    <td>先沿用；量大再考虑开关式（IP2312 一类）</td>
+    <td>线性充电便宜简单，把电流降下来就不烫，没必要一开始就换</td>
+  </tr>
+  <tr>
+    <td class="n">边充边用</td>
+    <td>没有路径管理</td>
+    <td>先禁止（写进操作规范）；要做就加负载切换</td>
+    <td>TP4056 没有 power path，见本节末尾单独说明</td>
+  </tr>
+  <tr>
+    <td class="n">充电指示</td>
+    <td>板载 LED</td>
+    <td>保留，但 LED 限流电阻按 2~3mA 选</td>
+    <td>20mA 的指示灯长期亮着也是白白耗电发热</td>
+  </tr>
+</table>
+
+<h3>PROG 电阻怎么选：跟着电芯走，不是一个固定数</h3>
+
+<table>
+  <tr><th>电芯容量</th><th>推荐充电电流</th><th>倍率</th><th>PROG 电阻</th></tr>
+  <tr><td class="n">500mAh（现在这颗）</td><td>250mA</td><td>0.5C</td><td><b>4.8kΩ</b></td></tr>
+  <tr><td class="n">1000mAh</td><td>300~400mA</td><td>0.3~0.4C</td><td>3.9kΩ（≈300mA）</td></tr>
+  <tr><td class="n">2000mAh（建议）</td><td>500mA</td><td>0.25C</td><td><b>2.4kΩ</b></td></tr>
+</table>
+
+<div class="bad">
+  <b>初版在这里自相矛盾了：</b> 前面说电池是 500mAh，后面直接按 2000mAh 给 500mA。
+  按 2000mAh 选的电阻，装到 500mAh 那颗上就是 <b>1C</b> —— 比 0.5C 上限高一倍。
+  <b>PROG 电阻必须等电池定了再焊</b>，否则又是「焊死改不了」那套教训重演。
+  电芯厂家的规格书若写「标准充电 0.2C、最大 0.5C」，就按 0.2~0.3C 取。
+</div>
+
+<h3>「边充边用」这件事，得在硬件上定死</h3>
+<p>
+TP4056 这类芯片<b>没有电源路径管理（power path）</b>。它的接法是「充电器 → 芯片 → 电池」，
+负载直接挂在电池上。于是插着 USB 开机时会发生三件不划算的事：
+</p>
+<ul>
+  <li>充电电流被负载<b>先吃掉一部分</b>，电池实际进多少根本算不准</li>
+  <li>充电判满（电流跌到 1/10）会被负载电流<b>骗过</b>，可能一直判不到满，或者提前判满</li>
+  <li>电池一边充一边放，<b>发热和损耗都翻倍</b> —— 这就是你摸到的「插 USB 特别烫」的一部分</li>
+</ul>
+<p>两条路，选一条，别含混：</p>
+<table>
+  <tr><th style="width:16%">做法</th><th>电路 / 操作</th><th>代价</th></tr>
+  <tr>
+    <td class="n">① 禁止</td>
+    <td>结构上把充电口和开关做成<b>互斥</b>（插着线就合不上开关），或软件检测 VBUS 直接进充电界面不给拍照</td>
+    <td>零成本，但要能真做到，别只写在说明书里</td>
+  </tr>
+  <tr>
+    <td class="n">② 负载切换</td>
+    <td>电池 → <b>PMOS + 理想二极管</b> → 系统；有 VBUS 时系统改吃 VBUS，电池只充电不放电</td>
+    <td>多两颗器件、几毛钱，但充电电流和判满都变干净，发热也降</td>
+  </tr>
+</table>
+<p style="color:#4a4a4a">
+第一版我建议<b>选①</b>，成本最低；如果现场使用方式注定要边充边用（比如道具常年插着充电宝），那就必须选②，
+否则「充电发烫」这件事永远治不彻底。
+</p>
+
+<div class="bad">
+  <b>锂电池三条底线：</b>
+  <ul style="margin-bottom:0">
+    <li><b>必须有保护板</b>（过充 / 过放 / 过流 / 短路），裸电芯直接上板不行</li>
+    <li><b>充电时电池不能发烫。</b> 温温的可以，烫手说明电流还是超了，继续降</li>
+    <li><b>鼓包即报废</b>，不要继续用，也不要放在家里存着</li>
+  </ul>
+</div>
+
+<h2><span class="no">06</span>CAM 发热的处理</h2>
+
+<p>芯片自身的热消不掉，但能不让它变成问题：</p>
+
+<table>
+  <tr><th>措施</th><th>做法</th><th>效果</th></tr>
+  <tr>
+    <td class="n">绕开 LDO</td>
+    <td>3V3 脚直供（buck-boost）</td>
+    <td><b>最大的一刀</b>，模块上 0.4W 常态发热归零</td>
+  </tr>
+  <tr>
+    <td class="n">铺铜散热</td>
+    <td>模块下方整片铺铜，多打过孔连到背面</td>
+    <td>把热摊开，避免局部热点</td>
+  </tr>
+  <tr>
+    <td class="n">别贴电池</td>
+    <td>电池和主板之间留 2~3mm 空隙</td>
+    <td>两个热源叠一起会互相烤，电池最怕热</td>
+  </tr>
+  <tr>
+    <td class="n">降低占空</td>
+    <td>不拍照时让 WiFi 少发（心跳已经压到 1 秒一次）</td>
+    <td>软件层已经做了，别再加密</td>
+  </tr>
+  <tr>
+    <td class="n">别盲加散热片</td>
+    <td>盅内空间小，金属片还可能挡天线</td>
+    <td>先把转换效率改对，比贴片有用得多</td>
+  </tr>
+</table>
+
+<h2><span class="no">07</span>拍照板设计要点</h2>
+
+<table>
+  <tr><th>项</th><th>做法</th><th>理由 / 踩过的坑</th></tr>
+  <tr>
+    <td class="n">主控</td>
+    <td>保留 ESP32-CAM 模块，焊死</td>
+    <td>摄像头 FPC、天线、Flash、PSRAM 都在模块上，自画射频要重新认证和调匹配</td>
+  </tr>
+  <tr>
+    <td class="n">光敏</td>
+    <td>DO → IO13，VCC → <b>3.3V</b>，GND 走板内</td>
+    <td><b>丝印必须标「暗=高」</b>。这次就是极性问题查了很久，代码和注释还互相矛盾</td>
+  </tr>
+  <tr>
+    <td class="n">MPU-6050</td>
+    <td>SDA → IO14，SCL → IO15，VCC <b>3.3V</b><br>
+        <span style="color:#7a7a7a">与固件常量 <code>MPU_SDA, MPU_SCL = 14, 15</code> 一致；<br>
+        固件找不到器件时会自动对调重试，两种接法都能跑</span></td>
+    <td><b>绝不能接 5V</b>。模块上拉到 VCC，接 5V 会把 IO 拉到 5V，烧脚。
+        <b>板上只走一种接法，丝印标出 SDA/SCL</b>，别留两套排针 —— 那不是灵活，是以后接错的机会</td>
+  </tr>
+  <tr>
+    <td class="n">补光灯</td>
+    <td>沿用模块板载白灯（GPIO4）</td>
+    <td>够用就别加；要更亮用 MOS 驱动，别从 IO 直接拉电流</td>
+  </tr>
+  <tr>
+    <td class="n"><b>烧录口</b></td>
+    <td><b>必须留</b>：TX / RX / GND / IO0 / RST</td>
+    <td><b>这次最贵的教训。</b> 模块焊死后改一行参数都得拆壳飞线，等于没法迭代</td>
+  </tr>
+  <tr>
+    <td class="n">测试点</td>
+    <td>电池电压、3.3V、GND 各留一个裸焊盘</td>
+    <td>现场量电压不用拆壳</td>
+  </tr>
+  <tr>
+    <td class="n">固定</td>
+    <td>M2 螺丝孔 ×2</td>
+    <td>盅里是会被摔的，别只靠双面胶</td>
+  </tr>
+</table>
+
+<div class="note">
+  <b>摄像头视场要先用现成模块在真盅里试拍。</b> 板子越厚、镜头越靠下，视场越窄。
+  画完板才发现拍不全，改的是结构不是板子。
+</div>
+
+<h2><span class="no">08</span>怎么验收</h2>
+
+<table>
+  <tr><th>项</th><th>判据</th></tr>
+  <tr>
+    <td class="n">发热（工作）</td>
+    <td>K 型热电偶贴三点：<b>充电芯片表面、电池表面、3.3V 稳压芯片</b>。连续工作 10 分钟读稳定值。
+        判据：电池表面 <b>&lt;45°C</b>，稳压芯片 <b>&lt;70°C</b>。<b>手摸只作定性，不作结论</b></td>
+  </tr>
+  <tr>
+    <td class="n">发热（充电）</td>
+    <td>空载充电全程录一遍温度曲线：<b>前 10 分钟、恒流转恒压点、充满</b>三个时刻各记一次。
+        判据：充电芯片表面 &lt;70°C，电池表面 &lt;45°C，全程无回落再飙升（有的话是热调节在折返）</td>
+  </tr>
+  <tr>
+    <td class="n">供电余量</td>
+    <td>电池放到 3.5V 时，3.3V 输出仍稳定在 ±3% 内（示波器看纹波 &lt;50mV）</td>
+  </tr>
+  <tr>
+    <td class="n">瞬态</td>
+    <td>WiFi 发射瞬间，3.3V 上跌不超过 0.1V。超了就是去耦不够或线太细</td>
+  </tr>
+  <tr>
+    <td class="n">续航</td>
+    <td><b>这是设计目标，不是实测结论。</b> 2000mAh × 3.7V × 90% ÷ (3.3V × 0.2A) ≈ 10h 是<b>理论上限</b>，
+        实际要扣掉放电截止、轻载效率下降、补光灯、WiFi 重连。验收时用 USB 电流表或库仑计<b>跑一次完整放电</b>，
+        记实际小时数。<b>低于 5 小时说明效率或平均电流有问题</b>，别拿 10h 对外承诺</td>
+  </tr>
+  <tr>
+    <td class="n">无线</td>
+    <td>离屏 3 米、中间隔一层盅壁，连续 30 分钟不掉线</td>
+  </tr>
+</table>
+
+<h2><span class="no">09</span>需要你拍板</h2>
+
+<table>
+  <tr><th>事项</th><th>选项</th><th>我的建议</th></tr>
+  <tr>
+    <td class="n">电池容量</td>
+    <td>① 1000mAh（薄）　② 2000mAh（稳）</td>
+    <td><b>②</b>。内阻和续航一起改善，是这次性价比最高的一步。盅内塞不下再退到 ①</td>
+  </tr>
+  <tr>
+    <td class="n">电源方案</td>
+    <td>① 单级 LDO（便宜）　② buck-boost（贵几块）</td>
+    <td><b>②</b>。LDO 在电池后半程稳不住，等于一半电用不上</td>
+  </tr>
+  <tr>
+    <td class="n">充电芯片</td>
+    <td>① 沿用 TP4056 降流　② 换开关式</td>
+    <td><b>先①</b>。但电流要按电芯容量定（2000mAh 才用 500mA），别把 500mA 当万用值</td>
+  </tr>
+  <tr>
+    <td class="n">边充边用</td>
+    <td>① 规范上禁止　② 加负载切换电路</td>
+    <td><b>①先</b>。如果这个道具注定要常年插着充电宝用，就必须选 ②，否则充电发烫治不彻底</td>
+  </tr>
+</table>
+
+<footer>
+  色盅拍照 · 拍照端成品化方案　|　2026-12-04 初版 · 2026-12-05 修订 v2<br>
+  标注「待核实」「设计目标」的条目<b>尚未实测</b>；其余为器件手册数值或反过来能对得上的实测量级。
+  <b>不要把推算值当实测值往下游传</b> —— 这份文档已经因为一次「没量就写」吃过教训。
+</footer>
+
+</div>
+</body>
+</html>

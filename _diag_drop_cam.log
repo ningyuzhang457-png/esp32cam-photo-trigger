@@ -1,0 +1,37 @@
+ 13.296s client connected: ('192.168.4.2', 63202)
+ 13.296s [ST] -> IDLE  模式=AUTO 亮度=中
+ 13.604s [CMD] 模式 → KEY
+ 13.604s [ST] -> IDLE  模式=KEY 亮度=中
+ 13.604s [CMD] 亮度 → 中档 (duty=441)
+ 18.305s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 25.455s !! stat send fail: OSError [Errno 104] ECONNRESET
+ 25.455s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 25.455s !! stat send fail: OSError [Errno 104] ECONNRESET
+ 25.455s client lost: OSError peer closed
+ 26.821s client connected: ('192.168.4.2', 63203)
+ 26.821s [ST] -> IDLE  模式=KEY 亮度=中
+ 27.352s [CMD] 模式 → KEY
+ 27.352s [CMD] 亮度 → 中档 (duty=441)
+ 27.352s [ST] -> IDLE  模式=KEY 亮度=中
+ 30.449s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 51.109s !! stat send fail: OSError [Errno 104] ECONNRESET
+ 51.109s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 51.109s client lost: OSError peer closed
+ 51.410s !! accept err: OSError [Errno 128] ENOTCONN
+ 51.711s TCP listening on 8888
+ 54.901s client connected: ('192.168.4.2', 63207)
+ 54.901s [ST] -> IDLE  模式=KEY 亮度=中
+ 55.425s [CMD] 模式 → KEY
+ 55.425s [ST] -> IDLE  模式=KEY 亮度=中
+ 55.425s [CMD] 亮度 → 中档 (duty=441)
+ 56.106s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 61.118s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 79.218s !! stat send fail: OSError [Errno 104] ECONNRESET
+ 79.218s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器
+ 79.218s client lost: OSError peer closed
+ 79.664s client connected: ('192.168.4.2', 63210)
+ 79.664s [ST] -> IDLE  模式=KEY 亮度=中
+ 79.664s [CMD] 模式 → KEY
+ 79.664s [ST] -> IDLE  模式=KEY 亮度=中
+ 79.664s [CMD] 亮度 → 中档 (duty=441)
+ 84.223s [LDR] 提示：一直读到「亮」(DO=1)，还没见过暗。扣下色盅看是否变 1；若不变，拧模块上的蓝电位器

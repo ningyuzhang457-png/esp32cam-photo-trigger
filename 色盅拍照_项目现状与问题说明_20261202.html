@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>色盅拍照 · 项目现状与问题说明</title>
+<style>
+  :root{
+    --ink:#1c1f23; --sub:#5b6470; --line:#e3e7ec;
+    --blue:#1a56b8; --bluebg:#eef4ff;
+    --green:#127a45; --greenbg:#ecf8f1;
+    --red:#b3261e; --redbg:#fdeeec;
+    --amber:#8a5a00; --amberbg:#fff6e0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:40px 0 80px;
+    font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif;
+    color:var(--ink); background:#f6f7f9; line-height:1.75; font-size:15px;
+  }
+  .page{max-width:940px;margin:0 auto;background:#fff;padding:56px 64px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  h1{font-size:26px;line-height:1.4;margin:0 0 10px;letter-spacing:.3px}
+  .meta{color:var(--sub);font-size:13px;margin-bottom:28px;line-height:1.9}
+  .meta b{color:var(--ink);font-weight:600}
+  hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+  h2{font-size:19px;margin:38px 0 14px;padding-left:11px;border-left:4px solid var(--blue)}
+  h3{font-size:15.5px;margin:24px 0 10px;color:#2b3038}
+  h4{font-size:14px;margin:18px 0 8px;color:#2b3038}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:5px 0}
+
+  .box{border-radius:8px;padding:16px 18px;margin:18px 0;font-size:14px}
+  .box .ttl{display:block;font-weight:700;margin-bottom:6px;font-size:14px}
+  .box p{margin:6px 0}
+  .box ul{margin:6px 0;padding-left:20px}
+  .b-blue{background:var(--bluebg);border:1px solid #cadcfb;color:#123a72}
+  .b-blue .ttl{color:var(--blue)}
+  .b-amber{background:var(--amberbg);border:1px solid #f0dcae;color:#5c3d00}
+  .b-amber .ttl{color:var(--amber)}
+  .b-red{background:var(--redbg);border:1px solid #f3c9c4;color:#7a1810}
+  .b-red .ttl{color:var(--red)}
+  .b-green{background:var(--greenbg);border:1px solid #bfe6d1;color:#0a4f2c}
+  .b-green .ttl{color:var(--green)}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  th{background:#f0f3f7;text-align:left;padding:9px 11px;font-weight:600;border:1px solid var(--line)}
+  td{padding:9px 11px;border:1px solid var(--line);vertical-align:top}
+  tr:nth-child(even) td{background:#fafbfc}
+
+  .tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap}
+  .t-ok{background:#e2f4ea;color:var(--green)}
+  .t-no{background:#fbe3e0;color:var(--red)}
+  .t-q{background:#fdf1d4;color:var(--amber)}
+  .t-i{background:#e6eefa;color:var(--blue)}
+
+  .qlist{counter-reset:q;list-style:none;padding-left:0;margin:14px 0}
+  .qlist li{counter-increment:q;position:relative;padding:10px 14px 10px 46px;margin:8px 0;
+           background:#fafbfc;border:1px solid var(--line);border-radius:6px;font-size:13.8px}
+  .qlist li::before{content:"Q" counter(q);position:absolute;left:13px;top:10px;
+                    font-weight:700;color:var(--blue);font-size:13px}
+
+  .mono{font-family:Consolas,"Courier New",monospace;background:#f2f4f7;padding:1px 5px;border-radius:3px;font-size:13px}
+  .toc{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:14px 20px;font-size:13.5px}
+  .toc ol{margin:6px 0;columns:2;column-gap:32px}
+  .toc a{color:#2b3038;text-decoration:none}
+  .toc a:hover{color:var(--blue)}
+  figure{margin:22px 0;text-align:center}
+  figcaption{font-size:12.5px;color:var(--sub);margin-top:8px}
+  @media print{
+    body{background:#fff;padding:0}
+    .page{box-shadow:none;padding:0;max-width:none}
+    h2,table,.box,.qlist li,figure{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>色盅拍照 · 项目现状与问题说明</h1>
+<div class="meta">
+  <b>面向对象：</b>硬件评审工程师 / 技术负责人　·　<b>版本日期：</b>2026-12-02　·　<b>状态：</b>功能链路已打通，卡在采集端射频条件<br>
+  <b>系统构成：</b>ESP32-CAM 采集端（电池供电，固件已封装）+ ESP32-C3 显示端（MicroPython，可迭代）
+</div>
+
+<div class="box b-blue">
+  <span class="ttl">一句话结论</span>
+  <p>整套系统的<strong>功能链路已完整跑通</strong>——连接、拍照、回传、显示、设置全部可用，软件侧无阻塞项。
+  当前影响可用性的现象是<strong>采集端射频表现异常</strong>：近距离 RSSI 仅 −54 ~ −66&nbsp;dBm、读数抖动 12&nbsp;dB，
+  表现为间歇性搜不到热点与建连超时。</p>
+  <p><strong>原因尚未定性。</strong>本版撤回了早前「供电电压不足导致功放欠压」的结论——该结论基于模组 5V 脚读数，
+  而该引脚在实际接线方式下为悬空节点，读数不具诊断意义（详见 4.1）。当前<strong>天线净空不足（P2）为最可能的候选主因</strong>，
+  供电拓扑是否合规亦待实测确认。</p>
+</div>
+
+<div class="box b-red">
+  <span class="ttl">⚠ 优先安全确认项</span>
+  <p>采集端实际从模组 <span class="mono">3V3</span> 脚供电，该引脚<strong>绕过板载稳压器、板上无过压保护</strong>。
+  ESP32 绝对最大额定电压为 <strong>3.6&nbsp;V</strong>。若前端无稳压级（电池电压直出），满电 4.2&nbsp;V 已超出该上限。
+  <strong>在确认供电路径前，不建议以满电电池长时间连续通电。</strong>判定方法见 6.1。</p>
+</div>
+
+<div class="toc">
+  <strong>目录</strong>
+  <ol>
+    <li><a href="#s1">项目概况与系统架构</a></li>
+    <li><a href="#s2">当前实现状态</a></li>
+    <li><a href="#s3">已修正项</a></li>
+    <li><a href="#s4">当前问题清单</a></li>
+    <li><a href="#s5">解决方案与实施路径</a></li>
+    <li><a href="#s6">验证方法</a></li>
+    <li><a href="#s7">待确认事项</a></li>
+    <li><a href="#s8">附录：实测数据</a></li>
+  </ol>
+</div>
+
+<h2 id="s1">1. 项目概况与系统架构</h2>
+
+<h3>1.1 用途</h3>
+<p>将摄像头装入色盅内部，实时拍摄盅内骰子点数，图像经无线链路传至手持 240×240 小屏显示。表演者不掀盅即可获知点数。
+系统为两节点结构，采集端随盅体移动、电池供电，显示端手持操作。</p>
+
+<h3>1.2 系统链路</h3>
+
+<figure>
+<svg viewBox="0 0 880 250" width="100%" style="max-width:860px">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#1a56b8"/>
+    </marker>
+    <marker id="ar2" markerWidth="9" markerHeight="9" refX="1" refY="3.2" orient="auto">
+      <path d="M7,0 L0,3.2 L7,6.4 z" fill="#1a56b8"/>
+    </marker>
+  </defs>
+
+  <!-- 采集端 -->
+  <rect x="20" y="58" width="212" height="118" rx="8" fill="#eef4ff" stroke="#1a56b8" stroke-width="1.6"/>
+  <text x="126" y="90" text-anchor="middle" font-size="14.5" font-weight="700" fill="#123a72">采集端 · 色盅内</text>
+  <text x="126" y="115" text-anchor="middle" font-size="13" fill="#2b3038">ESP32-CAM 一体板</text>
+  <text x="126" y="137" text-anchor="middle" font-size="12.5" fill="#5b6470">摄像头 + 补光</text>
+  <text x="126" y="159" text-anchor="middle" font-size="12.5" fill="#b3261e">3.7V 锂电池供电</text>
+
+  <!-- 显示端 -->
+  <rect x="648" y="58" width="212" height="118" rx="8" fill="#ecf8f1" stroke="#127a45" stroke-width="1.6"/>
+  <text x="754" y="90" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0a4f2c">显示端 · 手持</text>
+  <text x="754" y="115" text-anchor="middle" font-size="13" fill="#2b3038">ESP32-C3 SuperMini</text>
+  <text x="754" y="137" text-anchor="middle" font-size="12.5" fill="#5b6470">ST7789 240×240 + 四键</text>
+  <text x="754" y="159" text-anchor="middle" font-size="12.5" fill="#5b6470">MicroPython 可迭代</text>
+
+  <!-- 中间链路 -->
+  <line x1="240" y1="92" x2="640" y2="92" stroke="#1a56b8" stroke-width="1.6"
+        stroke-dasharray="7 5" marker-start="url(#ar2)" marker-end="url(#ar)"/>
+  <text x="440" y="82" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1a56b8">Wi-Fi 2.4GHz · AP: BaconESP32-CAM · CH1</text>
+
+  <line x1="240" y1="140" x2="640" y2="140" stroke="#5b6470" stroke-width="1.2"
+        stroke-dasharray="4 4" marker-start="url(#ar2)" marker-end="url(#ar)"/>
+  <text x="440" y="132" text-anchor="middle" font-size="12" fill="#5b6470">TCP :8888　状态包 11 B / 单字节指令</text>
+
+  <text x="440" y="176" text-anchor="middle" font-size="12.5" font-weight="600" fill="#b3261e">实测 RSSI −54 ~ −66 dBm　（读数抖动 12 dB）</text>
+  <text x="440" y="198" text-anchor="middle" font-size="11.5" fill="#8a5a00">健康状态应为 −35 ~ −45 dBm @ 30cm 并排</text>
+</svg>
+<figcaption>图 1　系统结构与无线链路实测参数</figcaption>
+</figure>
+
+<h3>1.3 两端配置</h3>
+
+<table>
+  <tr><th style="width:120px">项目</th><th>采集端</th><th>显示端</th></tr>
+  <tr><td>主控 / 模组</td><td>ESP32-CAM（AI-Thinker 模组，定制一体板）</td><td>ESP32-C3 SuperMini（单核 160 MHz / 400 KB SRAM）</td></tr>
+  <tr><td>显示</td><td>—</td><td>ST7789V3 240×240，SPI</td></tr>
+  <tr><td>交互</td><td>补光 LED</td><td>四键：A 确定 / B 上 / C 下 / D 返回</td></tr>
+  <tr><td>供电路径</td><td>3.7 V 锂电 → Type-C 充放电板 → 模组 <span class="mono">3V3</span> 脚（<strong>绕过板载稳压器</strong>）</td><td>USB / 排针供电</td></tr>
+  <tr><td>固件</td><td class="mono">esp32cam_v18.py</td><td class="mono">main.py + camapp.py + fontpack.py</td></tr>
+  <tr><td>可迭代性</td><td><span class="tag t-no">已封装，结构上不可修改</span></td><td><span class="tag t-ok">可随时更新</span></td></tr>
+</table>
+
+<div class="box b-amber">
+  <span class="ttl">工程约束：采集端固件不可迭代</span>
+  <p>采集端已完成焊接与结构封装，固件与外围板卡一体，后续 <strong>不能通过修改采集端程序来解决问题</strong>。
+  这意味着所有软件侧的调整、重试策略、协议容错<strong>必须且只能在显示端实现</strong>；采集端的任何改善只能来自<strong>硬件侧（供电、天线、结构）</strong>。</p>
+</div>
+
+<h2 id="s2">2. 当前实现状态</h2>
+
+<h3>2.1 已实现并验证的功能</h3>
+
+<table>
+  <tr><th style="width:150px">功能</th><th>实现情况</th><th style="width:88px">状态</th></tr>
+  <tr><td>无线连接</td><td>显示端扫描并连接采集端热点，建立 TCP 长连接；相机未开机时自动退避重试，不阻塞界面</td><td><span class="tag t-ok">已通</span></td></tr>
+  <tr><td>拍照与回传</td><td>A 键触发拍照，图像分包回传并在屏上显示；正常链路下 TCP 建连实测 77 ms</td><td><span class="tag t-ok">已通</span></td></tr>
+  <tr><td>状态同步</td><td>采集端持续推送 11 字节状态包（帧头 0x03），显示端据此刷新在线状态与参数</td><td><span class="tag t-ok">已通</span></td></tr>
+  <tr><td>三级菜单</td><td>主界面 → 菜单 → 子菜单。主界面 A 拍照 / D 进菜单；菜单内 ○ 确定、↑↓ 选择、× 逐层返回</td><td><span class="tag t-ok">已通</span></td></tr>
+  <tr><td>参数设置</td><td>拍照方式（自动 / 按键）、闪光灯亮度、屏幕亮度，共三项，各含子菜单</td><td><span class="tag t-ok">已通</span></td></tr>
+  <tr><td>离线可用</td><td>采集端未开机时仍可进入菜单修改设置，参数写入本地 <span class="mono">cfg.json</span>，掉电不丢；采集端上线后自动补发同步</td><td><span class="tag t-ok">已通</span></td></tr>
+  <tr><td>断线恢复</td><td>链路中断后自动重连，界面给出「未连接 / 检查拍摄端」明确提示，不黑屏、不假死</td><td><span class="tag t-ok">已通</span></td></tr>
+</table>
+
+<h3>2.2 显示端软件侧已知问题的处理</h3>
+
+<p>显示端在调试过程中暴露的三类问题均已定位并修复，且通过回归测试（协议 13 组 40 余项、界面 48 组合）：
+按键响应阻塞、WiFi 驱动内存不足导致重启、开机耗时过长。其中开机耗时属可量化改善，单列于第 3 节。</p>
+
+<h2 id="s3">3. 已修正项</h2>
+
+<h3>3.1 显示端开机耗时：11 秒 → 1.7 秒</h3>
+
+<p>原开机流程中，字体索引以 23 KB Python 源码字典形式存储，MicroPython 每次上电都需重新解析、编译该字典，在 160 MHz 单核上耗时 <strong>3.9 秒</strong>，
+超过字模数据本身的加载时间。改为预编译二进制索引（9 KB）后直接读表，免去解析开销。</p>
+
+<table>
+  <tr><th style="width:200px">阶段</th><th style="width:130px">改前</th><th style="width:130px">改后</th><th>说明</th></tr>
+  <tr><td>屏幕点亮</td><td>约 10 s（黑屏）</td><td><strong>0.95 s</strong></td><td>背光与首帧绘制提前到网络动作之前</td></tr>
+  <tr><td>字体索引加载</td><td>3884 ms</td><td><strong>≈ 700 ms</strong></td><td>源码字典 → 二进制表，996 字形逐条比对一致</td></tr>
+  <tr><td>进入主界面可操作</td><td>约 11 s</td><td><strong>1.7 s</strong></td><td>Wi-Fi 握手改为后台进行，不再阻塞界面</td></tr>
+  <tr><td>可用堆内存</td><td>71 KB</td><td><strong>114 KB</strong></td><td>省下的字典结构释放 42 KB</td></tr>
+</table>
+
+<div class="box b-green">
+  <span class="ttl">✅ 该项已闭环</span>
+  <p>字体索引二进制化后，<strong>996 条索引逐条比对全部一致、120 个字模抽样对拍全部正确</strong>，字库功能无回归。
+  此项改善与射频问题无关联，属独立收益。</p>
+</div>
+
+<h3>3.2 其他已闭环项</h3>
+<ul>
+  <li><strong>按键响应阻塞</strong>——原连接流程在失败时会连续等待数十秒，期间不扫描按键，表现为「按键很不灵敏」。已改为非阻塞分段重试，按键全程可用。</li>
+  <li><strong>Wi-Fi 驱动内存不足</strong>——Wi-Fi 射频需一次性申请大块连续内存，若在字库加载之后再激活则必然失败并触发重启循环。已改为在加载字库前完成激活，全程只激活一次。</li>
+  <li><strong>扫描/连接时序缺陷</strong>——扫描后立即发起连接会导致驱动内部状态异常（后续扫描恒返回 0 个 AP）。已加入扫描后静默间隔与驱动自恢复逻辑。</li>
+</ul>
+
+<h2 id="s4">4. 当前问题清单</h2>
+
+<table>
+  <tr><th style="width:56px">编号</th><th style="width:190px">问题</th><th style="width:86px">定级</th><th>影响</th></tr>
+  <tr>
+    <td><strong>P2</strong></td><td>模组天线净空不足</td>
+    <td><span class="tag t-no">疑似主因</span></td>
+    <td>天线被摄像头金属壳与排针三面围合，净空条件不满足。近距离 −55 dBm 的量级与该衰减相符，是当前最可能的解释</td>
+  </tr>
+  <tr>
+    <td><strong>P1</strong></td><td>供电路径与主轨电压未确认</td>
+    <td><span class="tag t-q">待测</span></td>
+    <td>实际从 3V3 脚供电，绕过板载稳压。主轨电压未测，既不能确认欠压、也不能排除过压（见 4.1）</td>
+  </tr>
+  <tr>
+    <td><strong>P3</strong></td><td>链路裕量偏薄</td>
+    <td><span class="tag t-q">待评估</span></td>
+    <td>有效通信距离短于预期，摆位受限；为 P1/P2 的表现，非独立故障</td>
+  </tr>
+  <tr>
+    <td><strong>P4</strong></td><td>采集端固件不可迭代</td>
+    <td><span class="tag t-i">约束</span></td>
+    <td>非缺陷，但限定了问题只能在显示端软件或采集端硬件两侧解决</td>
+  </tr>
+</table>
+
+<div class="box b-blue">
+  <span class="ttl">定级说明（本版调整）</span>
+  <p>P1 与 P2 的次序本版对调。<strong>依据是量级而非机理</strong>：天线被金属三面包围，典型附加衰减 10–15 dB，
+  足以把 −40 dBm 拉到 −55 dBm，与实测吻合；而供电若真的欠压到无法工作，通常表现为<strong>重启、死机或完全断连</strong>，
+  不只是信号偏弱。设备能持续工作、能拍照回传，与该表现不符。<strong>此为工程判断，尚待实测验证。</strong></p>
+</div>
+
+<h3>4.1 P1 供电路径与主轨电压（原结论已撤回，待复核）</h3>
+
+<div class="box b-red">
+  <span class="ttl">原结论撤回声明（2026-12-02 修订）</span>
+  <p>本档早前版本将本项定性为「电池 3.7 V 经板载 AMS1117 降至 2.9 V，导致 Wi-Fi 功放欠压」，依据是模组
+  <span class="mono">5V</span> 脚实测 2.9 V。<strong>该结论撤回</strong>：实际供电路径接入点为
+  <span class="mono">3V3</span> 脚，5V 脚在该接线方式下为<strong>悬空节点</strong>，
+  其电位由稳压器反向漏电形成，<strong>不能用于推断 ESP32 主轨电压</strong>。</p>
+</div>
+
+<h4>事实一：实际接入点是 3V3 脚，绕过板载稳压器</h4>
+<p>采集端电池经充放电板接至模组 <span class="mono">3V3</span> 脚。该引脚直连 ESP32 电源轨，
+<strong>板上 AMS1117 在此接法下不参与供电</strong>。ESP32-CAM 官方支持两种供电方式（5V 脚经 LDO / 3V3 脚直入），
+后者是合规接法，但<strong>要求外部电源稳定在 3.0–3.6 V 且自带保护</strong>。</p>
+
+<h4>事实二：5V 脚读数不具备诊断意义</h4>
+<figure>
+<svg viewBox="0 0 880 316" width="100%" style="max-width:860px">
+  <defs>
+    <marker id="ax2" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#5b6470"/>
+    </marker>
+    <marker id="ax3" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#b3261e"/>
+    </marker>
+  </defs>
+
+  <!-- 主链 -->
+  <rect x="12" y="40" width="156" height="108" rx="8" fill="#fafbfc" stroke="#c9d0d8" stroke-width="1.4"/>
+  <text x="90" y="72" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2b3038">锂电池</text>
+  <text x="90" y="94" text-anchor="middle" font-size="12.5" fill="#5b6470">标称 3.7 V</text>
+  <text x="90" y="116" text-anchor="middle" font-size="12.5" fill="#5b6470">满电 4.2 V</text>
+  <text x="90" y="138" text-anchor="middle" font-size="11.5" fill="#8a5a00">随放电持续下降</text>
+
+  <line x1="172" y1="94" x2="200" y2="94" stroke="#5b6470" stroke-width="1.5" marker-end="url(#ax2)"/>
+
+  <rect x="204" y="40" width="156" height="108" rx="8" fill="#fff6e0" stroke="#f0dcae" stroke-width="1.6"/>
+  <text x="282" y="72" text-anchor="middle" font-size="13.5" font-weight="700" fill="#8a5a00">充放电管理板</text>
+  <text x="282" y="94" text-anchor="middle" font-size="12" fill="#5c3d00">Type-C 充电 + 保护</text>
+  <text x="282" y="116" text-anchor="middle" font-size="12" fill="#b3261e">输出特性待确认</text>
+  <text x="282" y="138" text-anchor="middle" font-size="11.5" fill="#5c3d00">是否含稳压级？</text>
+
+  <line x1="364" y1="94" x2="392" y2="94" stroke="#5b6470" stroke-width="1.5" marker-end="url(#ax2)"/>
+
+  <rect x="396" y="40" width="156" height="108" rx="8" fill="#ecf8f1" stroke="#127a45" stroke-width="1.8"/>
+  <text x="474" y="72" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0a4f2c">3V3 脚</text>
+  <text x="474" y="94" text-anchor="middle" font-size="12" fill="#127a45">实际接入点</text>
+  <text x="474" y="116" text-anchor="middle" font-size="12" fill="#127a45">绕过板载稳压器</text>
+  <text x="474" y="138" text-anchor="middle" font-size="11.5" fill="#5b6470">补测读数 3.3 V</text>
+
+  <line x1="556" y1="94" x2="584" y2="94" stroke="#5b6470" stroke-width="1.5" marker-end="url(#ax2)"/>
+
+  <rect x="588" y="40" width="168" height="108" rx="8" fill="#ecf8f1" stroke="#127a45" stroke-width="1.8"/>
+  <text x="672" y="72" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1a56b8">ESP32 主轨</text>
+  <text x="672" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#127a45">电压待测</text>
+  <text x="672" y="116" text-anchor="middle" font-size="11.5" fill="#5b6470">射频需 ≥3.0 V</text>
+  <text x="672" y="138" text-anchor="middle" font-size="11.5" fill="#5b6470">上限 3.6 V</text>
+
+  <!-- 下方：反向回路 -->
+  <line x1="474" y1="148" x2="474" y2="186" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="482" y="172" font-size="11" fill="#b3261e">输出端</text>
+
+  <rect x="396" y="186" width="156" height="82" rx="8" fill="#fff6e0" stroke="#f0dcae" stroke-width="1.6"/>
+  <text x="474" y="212" text-anchor="middle" font-size="13" font-weight="700" fill="#8a5a00">AMS1117-3.3</text>
+  <text x="474" y="234" text-anchor="middle" font-size="12" fill="#5c3d00">输入端 = 5V 脚</text>
+  <text x="474" y="256" text-anchor="middle" font-size="12" fill="#5c3d00">输出端 = 3V3 脚</text>
+
+  <line x1="556" y1="227" x2="584" y2="227" stroke="#b3261e" stroke-width="1.6" marker-end="url(#ax3)"/>
+  <text x="570" y="278" text-anchor="middle" font-size="10.5" fill="#b3261e">反向漏电</text>
+
+  <rect x="588" y="186" width="168" height="82" rx="8" fill="#fdeeec" stroke="#b3261e" stroke-width="1.6"/>
+  <text x="672" y="212" text-anchor="middle" font-size="13" font-weight="700" fill="#7a1810">5V 脚（悬空）</text>
+  <text x="672" y="234" text-anchor="middle" font-size="13" font-weight="700" fill="#b3261e">实测 2.9 V</text>
+  <text x="672" y="256" text-anchor="middle" font-size="11.5" fill="#7a1810">虚电压 · 无效读数</text>
+
+  <text x="12" y="304" font-size="12" fill="#5b6470">3V3 脚被外部加电后，稳压器输入端处于悬空状态，输出侧经器件内部结构反向漏至输入端，形成约 2.9 V 的虚电压。</text>
+</svg>
+<figcaption>图 2　实际供电拓扑：5V 脚为悬空节点，其读数不反映主轨电压</figcaption>
+</figure>
+
+<p>实测的 2.9 V 与「电池电压 − 压差」在数值上接近，属<strong>巧合</strong>，不构成机理验证。
+更关键的是：该算式所用压差参数本身有误——AMS1117 数据手册标称压差为 <strong>1.0–1.3 V</strong>（随负载变化），并非 0.8 V。
+按 3.7 − 1.1 推算应为 2.6 V 量级，与 2.9 V 并不吻合。两个错误相互抵消，才让这个推算看起来「完全吻合」。</p>
+
+<div class="box b-amber">
+  <span class="ttl">方法论教训（记入本档）</span>
+  <p>用两组独立推算得到接近的数字，不等于机理成立。本次将数值巧合当作强证据，且测量点不在主供电轨上，
+  导致结论方向性错误。<strong>后续所有判断必须以主轨直接测量为准；主轨电压未测之前，不下供电相关结论。</strong></p>
+</div>
+
+<h4>事实三：主轨电压尚未确定，存在两种互斥拓扑</h4>
+
+<table>
+  <tr><th style="width:150px">拓扑</th><th style="width:210px">特征</th><th style="width:180px">3V3 脚电压表现</th><th>判定与处置</th></tr>
+  <tr>
+    <td><strong>A · 电池直供</strong></td>
+    <td>充放电板不含稳压级，电池电压直出</td>
+    <td>随电量在 4.2 → 3.5 V 间变化</td>
+    <td><span class="tag t-no">须立即处置</span> 满电 4.2 V 超 ESP32 绝对最大额定 3.6 V</td>
+  </tr>
+  <tr>
+    <td><strong>B · 前端稳压</strong></td>
+    <td>充放电板含 3.3 V 稳压输出</td>
+    <td>稳定 3.30 V，不随电量变化；电池低于约 3.5 V 后开始跌落</td>
+    <td><span class="tag t-ok">供电合规</span> P1 排除，转查天线（P2）</td>
+  </tr>
+</table>
+
+<p>补充读数「3V3 脚 3.3 V」倾向<strong>拓扑 B</strong>，但该读数<strong>未记录测量时的电池电压</strong>，无法据此定论：
+若电池当时恰处于 3.3 V 附近，拓扑 A 同样会读出 3.3 V。<strong>必须做双点同时测量</strong>（见 6.1）。</p>
+
+<div class="box b-red">
+  <span class="ttl">⚠ 过压风险说明</span>
+  <p>3V3 脚绕过 LDO，<strong>板上无任何过压保护</strong>。若拓扑 A 成立，满电 4.2 V 直接加于主轨，
+  已超 ESP32 绝对最大额定 3.6 V。短期可能仅表现为射频性能劣化，长期将影响器件寿命。
+  <strong>确认拓扑前，建议避免以满电电池长时间连续通电。</strong></p>
+</div>
+
+<h4>本节结论</h4>
+<p>P1 由「已定性的阻塞项」降级为<strong>「待测项」</strong>：供电路径合规性未知，主轨电压未测，
+既不能确认欠压，也不能排除过压。<strong>在天线（P2）与供电（P1）之间，当前证据更不支持供电为主因</strong>——
+理由见 4.2。</p>
+
+<h3>4.2 P2 模组天线净空不足（当前最可能的解释）</h3>
+<p>模组采用板载 PCB 天线（倒 F 型），位于模组边缘，正常设计要求天线正投影区域及其邻近区域<strong>不铺铜、不放金属件</strong>。
+当前一体板结构中，天线区域被摄像头金属外壳、FPC 排线座与两排排针从三面围合，净空条件不满足。</p>
+
+<h4>为什么它比供电更像主因</h4>
+<table>
+  <tr><th style="width:150px">观察事实</th><th>天线解释</th><th>供电解释</th></tr>
+  <tr>
+    <td>近距离 RSSI −55 dBm 量级（应为 −40）</td>
+    <td><span class="tag t-ok">对得上</span> 金属包围典型附加衰减 10–15 dB</td>
+    <td>欠压也会降功率，但通常伴随重启</td>
+  </tr>
+  <tr>
+    <td>设备能持续工作、拍照回传正常</td>
+    <td><span class="tag t-ok">对得上</span> 只是发射效率低，不影响数字电路</td>
+    <td>若真欠压到该程度，更可能是重启/死机</td>
+  </tr>
+  <tr>
+    <td>读数抖动 12 dB</td>
+    <td>多径与遮挡敏感，符合</td>
+    <td>脉冲电流致电压跌落，同样可能</td>
+  </tr>
+  <tr>
+    <td>随电池电量下降而恶化</td>
+    <td>不能直接解释</td>
+    <td><span class="tag t-ok">能解释</span> 若前端稳压压差不足</td>
+  </tr>
+</table>
+
+<p>四项中三项指向天线、一项指向供电。最后一项可由「拓扑 B（前端 3.3 V 稳压）+ 电池低电量时压差不足」解释，
+与天线因素<strong>并不互斥</strong>——两者叠加同样能产生全部现象。这解释了为什么此前的单一原因推断反复失准。</p>
+
+<h4>可用的判定手段（不必拆机）</h4>
+<p>将模组整体移出金属结构，或换一块同型号裸板置于同一位置，对比 RSSI。若裸板回到 −40 dBm 量级，
+则天线为主因，供电可排除。<strong>这是当前性价比最高的单项实验，无需拆焊、无需采购。</strong></p>
+
+<h3>4.3 P3 链路裕量与有效距离</h3>
+<p>受 P1/P2 影响，当前有效通信距离明显短于同功率器件的理论值，摆位敏感。已确认的对照事实：同一位置下，<strong>手机可正常发现并连接该热点，而显示端无法扫描到</strong>——
+这是接收灵敏度差异（手机射频前端灵敏度显著优于 C3 模组）叠加发射功率不足的共同结果，不能据此判定显示端射频异常。显示端射频已单独验证正常（可稳定接收同场景下 −54 dBm 的第三方 AP）。</p>
+
+<h2 id="s5">5. 解决方案与实施路径</h2>
+
+<div class="box b-red">
+  <span class="ttl">红线表述已修订（2026-12-02）</span>
+  <p>早前版本称「从 3V3 脚供电会与稳压器对顶、有损坏风险，应明确排除」。<strong>该表述有误，已修订</strong>：
+  ESP32-CAM <strong>官方明确支持从 3V3 脚供电</strong>，此接法即绕过板载 LDO，是电池供电场景的常规用法，<strong>不构成红线</strong>。
+  其代价是失去板上过压与过流保护，故对电源质量要求更高。</p>
+  <p><strong>真正的红线是：5V 脚与 3V3 脚绝不可同时接入电源。</strong>部分批次板子在两脚之间存在 0 Ω 跳线或短路电阻直连，
+  同时加电会形成 LDO 输出对灌，轻则击穿稳压器、重则损坏模组。改接前须用通断档确认。</p>
+</div>
+
+<h3>5.1 分两阶段推进</h3>
+
+<h4>阶段一 · 先测量，不采购（0 成本）</h4>
+<p>本版调整了次序：<strong>不再先买升压模块或电容</strong>。原因是上一轮在供电未实测的情况下就推向了硬件改造方案，
+结果方向本身存疑。<strong>先把两个未知量测出来，再决定花不花钱。</strong>以下四项全部零成本，只需万用表（第 3 项需示波器）：</p>
+
+<table>
+  <tr><th style="width:40px">#</th><th style="width:200px">动作</th><th style="width:96px">工具</th><th>目的与判据</th></tr>
+  <tr>
+    <td>1</td><td><strong>电池端与 3V3 脚双点同时测量</strong></td><td>万用表</td>
+    <td>同时读取电池正极与 3V3 脚对 GND 电压。<strong>两值相等 → 拓扑 A（直供，满电过压）；3V3 恒为 3.30 V → 拓扑 B（前端稳压，供电合规）</strong></td>
+  </tr>
+  <tr>
+    <td>2</td><td>电量梯度复测</td><td>万用表</td>
+    <td>在电池 4.1 V / 3.7 V / 3.5 V 三点各测一次 3V3 脚，观察是否跌落。跌落点即前端稳压的压差边界</td>
+  </tr>
+  <tr>
+    <td>3</td><td>发射瞬间最低电压</td><td>示波器</td>
+    <td>万用表抓不到 μs 级跌落。在启动热点、拍照回传两个时刻记录 3V3 脚最低值。<strong>低于 3.0 V 才是真实的欠压证据</strong></td>
+  </tr>
+  <tr>
+    <td>4</td><td><strong>天线对照实验</strong></td><td>同型号裸板</td>
+    <td>将模组移出金属结构，或换裸板置于同一位置，对比 RSSI。<strong>回到 −40 dBm 量级 → 天线为主因</strong></td>
+  </tr>
+</table>
+
+<div class="box b-amber">
+  <span class="ttl">建议顺序</span>
+  <p>先做第 4 项（天线对照）。它<strong>不需要拆焊、不需要仪器、直接指向最可能的原因</strong>，
+  且能一次性把「天线」与「供电」分开。若裸板同样只有 −55 dBm，则天线排除，再回头做第 1–3 项查供电。
+  顺序反过来会重复上一轮的失误——在没排除更简单的解释前就深入次要方向。</p>
+</div>
+
+<p><strong>阶段一的产出：</strong>确定主因是 P2 还是 P1，或两者叠加。只有在此之后，才讨论需不需要采购升压模块或电容。</p>
+
+<h4>阶段二 · 定型措施（仅在阶段一确认供电为因时启动）</h4>
+<p><strong>前提：</strong>阶段一第 1–3 项测出主轨确有欠压（发射瞬间 &lt;3.0 V 或随电量跌落至 3.0 V 以下），才进入本阶段。
+若阶段一第 4 项已证明天线为主因，则本阶段不启动，转向结构改动。</p>
+
+<p>供电确认为因时，从以下两条路径中择一（均不改动模组本体）：</p>
+
+<table>
+  <tr><th style="width:130px">方案</th><th style="width:230px">做法</th><th style="width:90px">效率</th><th>评价</th></tr>
+  <tr>
+    <td><strong>A · 升压至 5V</strong><br><span class="tag t-ok">推荐</span></td>
+    <td>3.7 V → 5 V 升压模块（MT3608 类），输出接模组 <span class="mono">5V</span> 脚，<strong>同时断开 3V3 脚的外部接入</strong></td>
+    <td>约 80%</td>
+    <td>回到模组原设计输入，板载 LDO 重新参与稳压，具备过压与过流保护。改动量最小、风险最低</td>
+  </tr>
+  <tr>
+    <td><strong>B · 独立 3.3V 供主轨</strong></td>
+    <td>3.7 V → 3.3 V DC-DC（MP1584 类），接 3V3 脚</td>
+    <td>90%+</td>
+    <td>效率更高、续航更好，但主轨仍无板载保护，须自带过压/瞬态抑制，实施要求高于 A</td>
+  </tr>
+</table>
+
+<div class="box b-red">
+  <span class="ttl">★ 改接时的高危事项</span>
+  <p><strong>5V 脚与 3V3 脚绝不可同时接入电源。</strong>两者之间在部分批次的板子上存在 0 Ω 跳线或短路电阻直连，
+  同时加电会形成 LDO 输出对灌，轻则击穿稳压器、重则损坏模组。<strong>改接前必须用万用表通断档确认两脚之间是否导通</strong>，
+  确认导通时只能保留一路供电。</p>
+</div>
+
+<p><strong>选型要点（方案 A）：</strong>输入范围覆盖 3.0–4.2 V；输出 5 V；<strong>持续电流 ≥1 A</strong>（Wi-Fi 发射为脉冲负载，峰值可达 500–750 mA）。
+输出端建议再并 220 µF 以上电容。</p>
+
+<h2 id="s6">6. 验证方法</h2>
+
+<p>所有结论均以<strong>主轨直接测量</strong>与<strong>显示端实测 RSSI</strong>为准。
+不以手机能否连接作为判据——手机射频前端灵敏度显著高于 C3 模组，在信噪比临界区手机仍可工作而模组已失效，会产生系统性误判。</p>
+
+<h3>6.1 供电路径判定（先做，10 分钟）</h3>
+
+<p>这是解开 P1 的唯一关键测量。<strong>必须同时读两个点</strong>，分开测量无效（电池电压在期间会变化，且可能碰上巧合值）。</p>
+
+<table>
+  <tr><th style="width:150px">测点</th><th style="width:220px">电池 4.1 V 时读数</th><th>判定</th></tr>
+  <tr>
+    <td rowspan="2">3V3 脚对 GND<br><span class="kv">同时读电池正极</span></td>
+    <td>≈ 4.1 V（与电池相等）</td>
+    <td><strong>拓扑 A：电池直供。</strong>满电 4.2 V 超 ESP32 上限 3.6 V，须立即改接 5V 脚或加稳压级</td>
+  </tr>
+  <tr>
+    <td>≈ 3.30 V（低于电池）</td>
+    <td><strong>拓扑 B：前端有稳压。</strong>供电合规，P1 排除，转查天线</td>
+  </tr>
+</table>
+
+<p><strong>补充读数：</strong>电池放电至 3.5 V 时复测 3V3 脚。若此时跌落至 3.2 V 以下，说明前端稳压已失去压差余量，
+即「随电量恶化」的成因——这条同时解释了现象，也不影响天线作为独立叠加因素。</p>
+
+<div class="box b-amber">
+  <span class="ttl">为何必须双点同时读</span>
+  <p>补充读数「3V3 脚 3.3 V」之所以不能定案，正因为未记录当时的电池电压——若电池恰在 3.3 V 附近，
+  拓扑 A 与拓扑 B 会给出<strong>完全相同</strong>的读数。这与上一轮「数值巧合当机理」是同一类错误，须避免重复。</p>
+</div>
+
+<h3>6.2 射频链路验证</h3>
+
+<table>
+  <tr><th style="width:150px">验证项</th><th style="width:230px">方法</th><th>通过标准</th></tr>
+  <tr><td>天线对照</td><td>模组移出金属结构 / 换同型号裸板，同位置采样 ≥6 次</td><td>RSSI 回到 −40 dBm 量级，抖动 ≤3 dB</td></tr>
+  <tr><td>链路可用性</td><td>连续运行，统计扫描命中率与 TCP 建连成功率</td><td>扫描命中率 100%，TCP 建连 &lt;500 ms，无超时</td></tr>
+  <tr><td>满载稳定性</td><td>连续拍照回传 ≥30 分钟</td><td>无断连、无重启、无图像破损</td></tr>
+  <tr><td>电量边界</td><td>电池放电至 3.5 V 时复测 RSSI</td><td>仍高于接收门限 10 dB 以上</td></tr>
+  <tr><td>最终形态复测</td><td>装机封盖后在成品结构下测 RSSI</td><td>与开盖状态差值 ≤5 dB</td></tr>
+</table>
+
+<h2 id="s7">7. 待确认事项</h2>
+
+<ol class="qlist">
+  <li><strong>供电路径拓扑（最优先）。</strong>3V3 脚是电池直出还是前端稳压输出，直接决定是否存在过压风险。判定方法见 6.1，10 分钟可出结果。</li>
+  <li><strong>5V 与 3V3 脚是否直连。</strong>部分批次板子在两脚间有 0 Ω 跳线。改接供电方式前必须用通断档确认，否则存在对灌损坏风险。</li>
+  <li><strong>天线衰减的独立定量。</strong>需同型号裸板做对照，才能把天线因素从供电因素中分离出来。</li>
+  <li><strong>采集端散热。</strong>若后续加装升压级，模组与电源模块在密闭盅体内的温升未测，需确认不影响长期稳定性。</li>
+  <li><strong>结构复装后的射频复测。</strong>装机封盖后金属/介质环境变化会再次影响天线，需在最终形态下复测一次 RSSI。</li>
+  <li><strong>过压损伤的累积效应。</strong>若拓扑 A 成立且已在此状态下运行一段时间，模组是否已有潜在损伤无法回溯，只能通过换板对照判断。</li>
+  <li><strong>待机功耗。</strong>显示端在未连接状态下持续扫描重试，长期待机电流未测，影响整机续航评估。</li>
+</ol>
+
+<h2 id="s8">8. 附录：实测数据记录</h2>
+
+<h3>A. 射频测量（2026-12-02，采集端与显示端并排 30 cm 内）</h3>
+<table>
+  <tr><th style="width:210px">项目</th><th style="width:180px">实测值</th><th>备注</th></tr>
+  <tr><td>目标 AP</td><td class="mono">BaconESP32-CAM</td><td>信道 1</td></tr>
+  <tr><td>RSSI（连续 6 次）</td><td>−54 ~ −66 dBm</td><td>抖动 12 dB，非稳定读数</td></tr>
+  <tr><td>同场参考 AP</td><td>−54 dBm</td><td><span class="mono">MagicWoods</span>，隔墙十余米，与近距离采集端读数相当</td></tr>
+  <tr><td>期望值（30 cm 并排）</td><td>−35 ~ −45 dBm</td><td>同类器件正常水平</td></tr>
+  <tr><td>模组 <span class="mono">5V</span> 脚电压</td><td>2.9 V</td><td><span class="tag t-no">无效读数</span> 该脚为悬空节点，读数为 LDO 反向漏电虚电压，<strong>不反映主轨电压</strong></td></tr>
+  <tr><td>模组 <span class="mono">3V3</span> 脚电压（补测）</td><td>3.3 V</td><td><span class="tag t-q">待复测</span> 未记录当时电池电压，不足以判定拓扑（见 6.1）</td></tr>
+  <tr><td>电池电压（同步记录）</td><td>—</td><td><strong>缺测</strong>。此项缺失是上轮误判的直接原因之一</td></tr>
+  <tr><td>TCP 建连耗时（正常时）</td><td>77 ms</td><td>Wi-Fi 关联成功后的正常表现</td></tr>
+  <tr><td>状态包</td><td>帧头 0x03 / 11 字节</td><td>连续两帧正常</td></tr>
+</table>
+
+<h3>B. 显示端性能（优化后）</h3>
+<table>
+  <tr><th style="width:210px">指标</th><th style="width:180px">数值</th><th>测量方式</th></tr>
+  <tr><td>上电至屏幕点亮</td><td>0.95 s</td><td>板载启动日志毫秒时间戳</td></tr>
+  <tr><td>上电至主界面可操作</td><td>1.7 s</td><td>同上</td></tr>
+  <tr><td>字体索引加载</td><td>≈ 700 ms</td><td>同上（原 3884 ms）</td></tr>
+  <tr><td>可用堆内存</td><td>114 KB</td><td><span class="mono">gc.mem_free()</span></td></tr>
+  <tr><td>连续运行稳定性</td><td>≥ 90 s 无重启</td><td>启动日志未重置、无崩溃记录</td></tr>
+</table>
+
+<h3>C. 已排除项（避免重复排查）</h3>
+<ul>
+  <li><strong>显示端射频硬件</strong>——可稳定接收同场景 −54 dBm 第三方 AP，接收通路正常。</li>
+  <li><strong>显示端按键硬件</strong>——四键直读 GPIO 均为干净跳变（161/161/141/202 ms），无抖动、无失效。</li>
+  <li><strong>显示端屏幕与背光</strong>——可正常初始化并全屏填色，硬件无异常。</li>
+  <li><strong>采集端热点未广播</strong>——手机可发现该热点，确认 AP 处于广播状态。</li>
+  <li><strong>信道不匹配</strong>——采集端 AP 位于信道 1，在通用扫描范围内。</li>
+</ul>
+
+<hr>
+<p style="font-size:12.5px;color:var(--sub)">
+本文档中标注为「实测」的数值均来自仪器读数或设备日志；标注为「预期 / 推算」的内容为基于器件规格的工程判断，尚未实测确认，正式结论以前者为准。
+</p>
+
+</div>
+</body>
+</html>
