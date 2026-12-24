@@ -1,0 +1,36 @@
+  3.064s [net] boot-tcp fail OSError(116,)
+  3.064s [net] wifi ok ip=192.168.4.2
+  7.060s [net] tcp FAIL OSError(116,) 3407ms
+ 10.475s [net] tcp FAIL OSError(116,) 3408ms
+ 10.475s [net] tcp fail x2 -> relink
+ 24.147s [net] relink timeout st=1001
+ 24.147s [net] tcp give up
+ 24.147s connect failed
+ 28.592s [net] scan 0: 0 ap, 无目标
+ 29.130s [net] scan 1: 0 ap, 无目标
+ 29.130s [net] unwedge: disconnect
+ 32.309s [net] unwedge: ok after disconnect (6 ap)
+ 43.098s [net] scan 0: 0 ap, 无目标
+ 43.744s [net] scan 1: 0 ap, 无目标
+ 43.744s [net] unwedge: disconnect
+ 46.844s [net] unwedge: ok after disconnect (7 ap)
+ 51.436s [net] scan 0: 0 ap, 无目标
+ 52.069s [net] scan 1: 0 ap, 无目标
+ 52.069s [net] unwedge: disconnect
+ 55.136s [net] unwedge: ok after disconnect (7 ap)
+ 59.195s [net] scan 0: 0 ap, 无目标
+ 59.831s [net] scan 1: 0 ap, 无目标
+ 59.831s [net] unwedge: disconnect
+ 62.941s [net] unwedge: ok after disconnect (6 ap)
+ 66.953s [net] scan 0: 0 ap, 无目标
+ 67.582s [net] scan 1: 0 ap, 无目标
+ 67.582s [net] unwedge: disconnect
+ 70.678s [net] unwedge: ok after disconnect (6 ap)
+ 74.726s [net] scan 0: 0 ap, 无目标
+ 75.355s [net] scan 1: 0 ap, 无目标
+ 75.355s [net] unwedge: disconnect
+ 78.470s [net] unwedge: ok after disconnect (6 ap)
+ 82.519s [net] scan 0: 0 ap, 无目标
+ 83.054s [net] scan 1: 0 ap, 无目标
+ 83.054s [net] unwedge: disconnect
+ 86.201s [net] unwedge: ok after disconnect (6 ap)

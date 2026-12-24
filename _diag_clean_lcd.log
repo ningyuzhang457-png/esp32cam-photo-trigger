@@ -1,0 +1,13 @@
+=== CAM ===
+
+=== LCD ===
+  2.68s 读到设置: 方式=按键 闪光灯=弱 显示=中
+  3.11s LCD ready
+  6.84s [net] boot-tcp fail OSError(116,)
+  6.94s [net] wifi ok ip=192.168.4.2
+ 10.97s [net] tcp FAIL OSError(116,) 3413ms
+ 14.38s [net] tcp FAIL OSError(116,) 3407ms
+ 14.38s [net] tcp fail x2 -> relink
+ 28.07s [net] relink timeout st=1001
+ 28.07s [net] tcp give up
+ 28.07s connect failed

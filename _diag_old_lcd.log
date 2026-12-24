@@ -1,0 +1,13 @@
+=== CAM ===
+
+=== LCD ===
+  1.58s [net] tcp ok 1518ms
+  1.79s connected to 192.168.4.1 8888
+  1.79s 同步板上设置给相机: 方式=按键 亮度=弱
+  1.79s >> 发出: 同步拍照方式 按键
+  1.91s >> 发出: 同步闪光灯亮度 弱
+  1.91s << 相机确认亮度 = 中
+ 10.49s [net] ack fail x1 OSError(116,)
+ 10.49s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 16.53s [net] ack fail x2 OSError(116,)
+ 16.53s !! 存活应答失败: [Errno 116] ETIMEDOUT

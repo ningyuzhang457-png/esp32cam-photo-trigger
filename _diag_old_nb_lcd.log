@@ -1,0 +1,20 @@
+=== CAM ===
+
+=== LCD ===
+  1.93s [net] boot-tcp fail OSError(116,)
+  1.93s [net] wifi ok ip=192.168.4.2
+  5.89s [net] tcp FAIL OSError(116,) 3404ms
+  9.29s [net] tcp FAIL OSError(116,) 3408ms
+  9.29s [net] tcp fail x2 -> relink
+ 22.99s [net] relink timeout st=202
+ 22.99s [net] tcp give up
+ 22.99s connect failed
+ 27.30s [net] associating (continue)
+ 29.08s [net] scan 0: 0 ap, 无目标
+ 29.71s [net] scan 1: 0 ap, 无目标
+ 29.71s [net] unwedge: disconnect
+ 32.87s [net] unwedge: ok after disconnect (6 ap)
+ 37.50s [net] scan 0: 0 ap, 无目标
+ 38.14s [net] scan 1: 0 ap, 无目标
+ 38.14s [net] unwedge: disconnect
+ 41.15s [net] unwedge: ok after disconnect (6 ap)

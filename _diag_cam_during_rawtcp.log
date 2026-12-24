@@ -1,0 +1,17 @@
+  0.15s [T] t=123020 maxdt=20ms P=0 Q=0
+  0.66s [T] t=123521 maxdt=21ms P=0 Q=0
+  1.16s [T] t=124025 maxdt=21ms P=0 Q=0
+  1.39s client lost: OSError peer silent > 8000ms
+ 18.13s client connected: ('192.168.4.2', 52719)
+ 18.13s [ST] -> IDLE  模式=KEY 亮度=中
+ 18.63s [T] t=141496 maxdt=21ms P=0 Q=0
+ 18.93s [CMD] 模式 → AUTO
+ 18.93s [ST] -> IDLE  模式=AUTO 亮度=中
+ 18.93s [CMD] 亮度 → 中档 (duty=441)
+ 19.13s [T] t=141997 maxdt=21ms P=0 Q=0
+ 19.64s [T] t=142499 maxdt=21ms P=0 Q=0
+ 20.13s [T] t=143000 maxdt=21ms P=0 Q=0
+ 20.64s [T] t=143501 maxdt=21ms P=0 Q=0
+ 21.15s [T] t=144004 maxdt=21ms P=0 Q=0
+ 21.64s [T] t=144509 maxdt=21ms P=0 Q=0
+ 22.15s [T] t=145010 maxdt=21ms P=0 Q=0

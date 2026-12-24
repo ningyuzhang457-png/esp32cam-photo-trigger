@@ -41,6 +41,8 @@ import time
 import gc
 import json
 import socket
+import select
+import errno
 import network
 import machine
 
@@ -97,11 +99,21 @@ IDLE_TIMEOUT_MS = 80    # 等包头的超时；超时就回去扫一次按键
 #   根本等不到一次稳定采样 —— 表现就是"得按好几下才认"。
 #   80ms + 去抖 20ms ≈ 按下 100ms 必认。C3 跑 160MHz，多轮空转无所谓。
 DATA_TIMEOUT_MS = 3000  # 读整块图像数据的超时
-# ★ 2026-12-23：在线期间 socket 超时统一固定为 8ms，不再在
-#   8ms / 80ms / 500ms 之间每秒来回切一百多次（怀疑会把 C3 的
-#   WiFi/lwIP 状态拖乱，表现为连上 6~8 秒后收发同时失灵）。
-POLL_S = pins.POLL_MS / 1000.0
 RETRY_S = 5             # 连不上相机时等多久再试（这段时间按键能用）
+# ★ 2026-12-23：放宽链路容错。无线偶发丢包时 TCP 自己会重传（实测 6~8s 内常能恢复），
+#   原来 6s/8s 就一刀断开重连，反而把能自愈的链路掐死。放宽给重传留时间。
+#   首次发包 25s：显示端软复位后，相机要等 8s 判旧连接静默；若相机的 listen
+#   队列里还排着一两条死连接，每条也要占 8s 才轮到我们，15s 不够。
+FIRST_PACKET_TIMEOUT_MS = 25000  # 连上后一包都没收到：多久判「假连接」（原 6000）
+SILENT_TIMEOUT_MS = 18000        # 收到过包后：多久没有任何包判「相机沉默」（原 8000）
+
+# ★ 2026-12-23 最小修复：全链路非阻塞 + 10ms 短轮询 + 发送队列，不让 send/recv 钉住主循环
+EAGAIN_CODES = (errno.EAGAIN, getattr(errno, "EWOULDBLOCK", errno.EAGAIN))
+POLL_SLOT_MS = 10        # 每轮 poll 10ms，绝不长 sleep
+TX_PRI_MAX = 8           # 指令队列上限（不丢指令，满了丢最旧）
+TX_STUCK_MS = 12000      # 队列有货但连续这么久一个字节都发不出去 → 判死线
+PHOTO_RECV_MAX_MS = 25000  # 整张照片接收的总上限（只防真断链，正常约 4.3s）
+HB_DIAG = True           # 验收打点：[T] 每 500ms 写 diag.log，验收后关
 
 # 一次握手最多等多久。健康的关联实测都是 1.1~1.4 秒，超过 8 秒就是卡住了，
 # 等下去没意义 —— 交给下面的射频重启去救（重启后 1 秒就连上）。
@@ -955,7 +967,9 @@ def _after_connected(w):
     except Exception:
         pass
     _net("wifi ok ip=" + str(ip))
-    set_link("已连接", "通道已建立", 1, top2=ip)
+    # 不在这里写「已连接」：WiFi 拿到 IP 只是前提，TCP 通道建起来才算连上。
+    # 主循环建好 TCP 后再 set_link，否则 TCP 重试期间屏上会「已连接」和
+    # 「正在连接」来回闪。
     return w
 
 
@@ -1057,21 +1071,28 @@ def connect_wifi():
         return None
 
     st = _status(w)
+    now = time.ticks_ms()
 
     # --- 已经连上了 ---
     if st == ST_GOT_IP:
         _conn_t0 = 0
         return _after_connected(w)
 
-    # --- 正在握手：接着等，绝不重发 ---
-    if st == ST_CONNECTING:
-        now = time.ticks_ms()
+    # --- 已发出 connect / 正在握手：耐心期内只等，不扫描、不重发 ---
+    # ★ 2026-12-23 实测（COM19 串口 + assoc_probe）：
+    #   这块 C3 固件在刚发出 connect 后的 1 秒左右，status() 仍报 1000（空闲），
+    #   然后直接跳到 1010，不一定经过 1001。原代码 700ms 后看到 1000 就当成
+    #   「空闲，该找 AP 了」，于是 scan 把正在进行的握手打断；再 connect、
+    #   再 700ms 后 scan…… 形成「scan 命中 → connect → 再 scan」的无声死循环。
+    #   所以只要我们自己刚发过 connect（_conn_t0 != 0），空闲状态也按“握手进行中”等。
+    if st == ST_CONNECTING or (_conn_t0 != 0 and _is_idle(st)):
         if _conn_t0 == 0:
             _conn_t0 = now
             _net("associating (continue)")
         waited = time.ticks_diff(now, _conn_t0)
         if waited > CONNECT_PATIENCE_MS:
-            # 等满耐心还没成 —— 状态机已经死在半路了，只有重启射频能救。
+            # 等满耐心还卡在 1001：这个固件的握手状态死透了。
+            # 实测只 disconnect 不够，必须 active(False)/active(True) 重开射频。
             _net("assoc timeout %dms -> radio restart" % waited)
             _radio_restart(w)
             set_link("未连接", "检查拍照端电源", 3, color=C_WARN)
@@ -1120,45 +1141,75 @@ def connect_wifi():
 
 
 
-# ==================== 收包 ====================
-def read_hdr(sock, timeout_s=None):
-    """读一个包头字节。超时返回 None（说明链路上暂时没数据）。
-
-    这样主循环才有机会回去扫按键 —— 否则 recv 一阻塞，
-    相机不发数据的时候几颗键全成摆设。
-
-    timeout_s：本次等待用多长的超时。扫码用的短超时由调用方决定，
-    见 run_stream 里「按 POLL_MS 高频扫键」那段。
-    """
-    # ★ 2026-12-23：不再每次调用都 settimeout —— 超时由 run_stream
-    #   进入循环前统一设成 POLL_S(8ms)，避免每秒一百多次反复切换。
-    try:
-        b = sock.recv(1)
-    except OSError:
-        return None
-    if not b:
-        raise OSError("connection closed")
-    return b[0]
+# ==================== 非阻塞发送队列 ====================
+# ★ 2026-12-23 最小修复：所有发送进队列，主循环每轮按 offset 部分写。
+#   指令（M/B/F/P）不丢且优先；'K' 只留最新一份；照片接收态暂停 'K'。
+_tx_pri = []        # [(bytes, what)]
+_tx_ack = None      # b'K' 单槽
+_tx_cur = None      # [剩余 bytes, what]
+_tx_last_ok = 0     # 最近一次成功发出字节
+_in_photo = False   # 照片接收态（供 pump_buttons 暂停 'K'）
 
 
-def read_n(sock, n):
-    b = b""
-    while len(b) < n:
-        r = sock.recv(n - len(b))
-        if not r:
-            raise OSError("connection closed")
-        b += r
-    return b
+def tx_reset():
+    global _tx_pri, _tx_ack, _tx_cur, _tx_last_ok, _in_photo
+    _tx_pri = []
+    _tx_ack = None
+    _tx_cur = None
+    _tx_last_ok = time.ticks_ms()
+    _in_photo = False
 
 
-def read_exact(sock, buf, mv, n):
-    got = 0
-    while got < n:
-        r = sock.readinto(mv[got:n])
-        if not r:
-            raise OSError("connection closed")
-        got += r
-    return got
+def _send(sock, data, what):
+    """入队即返回，绝不阻塞。指令不丢（满则丢最旧），'K' 只留最新。"""
+    global _tx_ack
+    if data == b"K":
+        _tx_ack = b"K"
+        return True
+    if len(_tx_pri) >= TX_PRI_MAX:
+        old = _tx_pri.pop(0)
+        _net("tx drop %s" % old[1])
+    _tx_pri.append((data, what))
+    _diag("enq %s (%r)" % (what, data))
+    return True
+
+
+def _pump_tx(s, allow_ack=True):
+    """每轮非阻塞按 offset 部分写；EAGAIN 不算失败，真断链抛异常。"""
+    global _tx_cur, _tx_last_ok, _tx_ack
+    for _ in range(4):
+        if _tx_cur is None:
+            if _tx_pri:
+                pkt, what = _tx_pri.pop(0)
+                _tx_cur = [pkt, what]
+            elif allow_ack and _tx_ack is not None:
+                _tx_ack = None
+                _tx_cur = [b"K", "存活"]
+            else:
+                break
+        try:
+            n = s.send(_tx_cur[0])
+        except OSError as e:
+            if e.args and e.args[0] in EAGAIN_CODES:
+                break
+            raise
+        if n > 0:
+            _tx_last_ok = time.ticks_ms()
+        if n >= len(_tx_cur[0]):
+            _diag("tx ok %s" % _tx_cur[1])
+            _tx_cur = None
+        else:
+            _tx_cur[0] = _tx_cur[0][n:]
+            break
+    now = time.ticks_ms()
+    if _tx_cur is None and not _tx_pri and _tx_ack is None:
+        # 队列空闲时把「无进展」计时基准跟着刷新，否则空闲超过 12s 后
+        # 新入队的第一条指令若首轮 EAGAIN，会被误判成 TX_STUCK。
+        _tx_last_ok = now
+        return True
+    if time.ticks_diff(now, _tx_last_ok) > TX_STUCK_MS:
+        raise OSError("tx stuck > %dms" % TX_STUCK_MS)
+    return True
 
 
 # ==================== 按键 → 动作 ====================
@@ -1191,31 +1242,7 @@ def _on_long(i, now):
     pass
 
 
-def _send(sock, data, what):
-    """发一条指令。失败就清空队列并返回 False（让上层断开重连）。
-
-    ★ 2026-12-04：和存活应答同一个坑 —— 调用时 socket 超时可能正被
-      read_hdr 压到 8ms。发之前统一放宽到 500ms，发完恢复。
-      否则按一次 A 拍照，指令还没出网卡就被判超时，直接断连重来。
-    """
-    global _pending
-    try:
-        sock.settimeout(1.5)        # 2026-12-17 0.5→1.5：上行一卡就 0.5s 超时会把同步设置打断
-        sock.send(data)
-        _log(">> 发出:", what)
-        _diag("send %s ok (%r)" % (what, data))
-        return True
-    except Exception as e:
-        _log("!! 发送失败:", what, e)
-        _diag("send %s FAIL %r" % (what, e))
-        _net("send fail %s %r" % (what, e))
-        _pending.clear()
-        return False
-    finally:
-        try:
-            sock.settimeout(POLL_S)
-        except Exception:
-            pass
+# _send 已上移到「非阻塞发送队列」处，入队即返回，不阻塞主循环。
 
 
 def pump_buttons(sock, scanner):
@@ -1236,31 +1263,13 @@ def pump_buttons(sock, scanner):
     scanner.poll(time.ticks_ms(), _on_short, _on_long)
 
     # 存活应答只在连着的时候发
-    if sock is not None:
+    if sock is not None and not _in_photo:
         now = time.ticks_ms()
         if time.ticks_diff(now, _last_ack) >= ACK_MS:
             _last_ack = now
-            # ★ 2026-12-04 修「每 31 秒无故断一次」：
-            #   这里原来直接拿当前 socket 超时去 send —— 而 read_hdr 为了
-            #   高频扫键，刚把超时压到 8ms。8ms 发不出去太正常了，WiFi 调度
-            #   一抖就 ETIMEDOUT，于是被当成「链路坏了」，断开重连。
-            #   link.log 里就是每 31~32 秒一轮 wifi ok → tcp ok，非常有规律。
-            #   现在：① 发之前单独放宽到 500ms；② 单次失败只记数，连续 3 次才断。
-            try:
-                sock.settimeout(0.5)
-                sock.send(b"K")
-                _ack_bad = 0
-            except Exception as e:
-                _ack_bad += 1
-                _net("ack fail x%d %r" % (_ack_bad, e))
-                _log("!! 存活应答失败:", e)
-                if _ack_bad >= 3:
-                    return False
-            finally:
-                try:
-                    sock.settimeout(POLL_S)
-                except Exception:
-                    pass
+            # ★ 非阻塞：只入队（单槽只留最新），照片接收态暂停发 K。
+            #   写不出去由 _pump_tx 的 TX_STUCK_MS 统一判死，不在这里拦主循环。
+            _send(sock, b"K", "存活")
 
     while _pending:
         code = _pending.pop(0)
@@ -1442,8 +1451,8 @@ def sync_settings(sock):
     return True
 
 
-def run_stream(s, buf, mv, scanner):
-    """接收循环：读包头 → 拍照帧 / 状态包"""
+def _run_stream_old(s, buf, mv, scanner):
+    """历史阻塞版，保留作对照，不再调用"""
     global LOCAL_MODE, LOCAL_LEVEL, BOT_DIRTY
     global VIEW, MENU_DIRTY, _top_count, ONLINE
 
@@ -1465,9 +1474,7 @@ def run_stream(s, buf, mv, scanner):
     #   手上那种 100ms 左右的点按，两轮之间早就松开了，直接被丢掉。
     #   离线时是 pump_offline 的 30ms 循环，所以"离线好、连上就坏"。
     #   现在改成：每次只等 8ms 就回头扫一次键，一段 80ms 的空闲里能扫 10 次。
-    key_poll_s = POLL_S
-    # ★ 2026-12-23：进循环前统一设一次 8ms，之后 read_hdr 只 recv 不改超时
-    s.settimeout(key_poll_s)
+    key_poll_s = pins.POLL_MS / 1000.0
 
     while True:
         # ---- 等包头：每 POLL_MS 扫一次键，等满 IDLE_TIMEOUT_MS 还没数据就回去 ----
@@ -1493,14 +1500,14 @@ def run_stream(s, buf, mv, scanner):
             # ★ 但「连上了却一直没数据」不能无限等：相机同一时刻只服务一个客户端，
             #   上一个连接没死干净（最长 8s 才超时）时，新连接会连上但收不到任何包，
             #   屏上就停在「已连接」却没画面 —— 用户看到的就是"连不上"。
-            #   6 秒一包都没有，就当这条链路是假的，断开重来。
-            if not got_data and time.ticks_diff(time.ticks_ms(), t_start) > 6000:
+            #   FIRST_PACKET_TIMEOUT_MS 一包都没有，就当这条链路是假的，断开重来。
+            if not got_data and time.ticks_diff(time.ticks_ms(), t_start) > FIRST_PACKET_TIMEOUT_MS:
                 raise OSError("连上但相机不回话")
             # ★ 2026-12-17：相机被拍照指令打挂/重启后会沉默很久，
             #   原来收到过包就再也不判超时，屏永远停在「已连接」但按 A 没反应。
-            #   8 秒没有任何包就当它挂了 → 断线重连，屏恢复可操作。
-            if got_data and time.ticks_diff(time.ticks_ms(), t_last) > 8000:
-                raise OSError("相机沉默 8s")
+            #   SILENT_TIMEOUT_MS 没有任何包就当它挂了 → 断线重连，屏恢复可操作。
+            if got_data and time.ticks_diff(time.ticks_ms(), t_last) > SILENT_TIMEOUT_MS:
+                raise OSError("相机沉默")
             continue
 
         got_data = True
@@ -1601,12 +1608,215 @@ def run_stream(s, buf, mv, scanner):
             _log("!! 未知包头 0x%02X，尝试重新同步" % hdr)
 
         # 这一包处理完，超时收回到空闲值，下一轮才有机会去扫按键
-        s.settimeout(POLL_S)
+        s.settimeout(IDLE_TIMEOUT_MS / 1000.0)
+
+
+def _draw_photo_block(buf, row):
+    """局部重画一块照片（只写照片区，不动顶栏与底部键位提示）。"""
+    if not (PHOTO_Y0 <= row < BOT_Y):
+        return
+    lcd.window(0, row, W - 1, row + ROWS_PER_CHUNK - 1)
+    lcd.spi.write(buf)
+    lcd.cs.value(1)
+
+
+def run_stream(s, buf, mv, scanner):
+    """非阻塞接收状态机：HDR → STAT / PHOTO；10ms 短轮询，绝不阻塞主循环。"""
+    global LOCAL_MODE, LOCAL_LEVEL, BOT_DIRTY
+    global VIEW, MENU_DIRTY, _top_count, ONLINE, _in_photo
+
+    photo_count = 0
+    group_expire = 0
+    synced = False          # 本次连接有没有把板上设置推给相机
+    got_data = False        # 这条连接有没有收到过任何包（判"假连接"用）
+    t_start = time.ticks_ms()
+    t_last = t_start
+    tx_reset()
+    s.setblocking(False)
+
+    poll = select.poll()
+    poll.register(s, select.POLLIN)
+
+    rx_state = "HDR"        # HDR / STAT / PHOTO
+    stat_buf = bytearray(STAT_PAYLOAD_N)
+    stat_got = 0
+    photo_got = 0
+    photo_row = 0
+    photo_t0 = 0
+    is_photo = False
+    photo_hold_until = 0
+    photo_started = False
+
+    prev_t = time.ticks_ms()
+    last_tick_log = prev_t
+    max_dt = 0
+
+    ONLINE = True
+    if VIEW == VIEW_MAIN:
+        draw_main_hint()
+
+    try:
+        while True:
+            t_loop = time.ticks_ms()
+            dt = time.ticks_diff(t_loop, prev_t)
+            prev_t = t_loop
+            if dt > max_dt:
+                max_dt = dt
+
+            # 1) 扫键 + 按需重画
+            _in_photo = (rx_state == "PHOTO")
+            if not pump_buttons(s, scanner):
+                return
+            redraw_if_dirty()
+
+            # 2) 推进发送队列（照片接收态暂停 K）
+            _pump_tx(s, allow_ack=(rx_state != "PHOTO"))
+
+            # 3) 照片显示后的停留用时间戳，不 sleep，期间照常扫键/发队列
+            if photo_hold_until and time.ticks_diff(t_loop, photo_hold_until) < 0:
+                time.sleep_ms(POLL_SLOT_MS)
+                continue
+            photo_hold_until = 0
+
+            if _top_count and time.ticks_diff(t_loop, group_expire) >= 0:
+                set_photo_count(0)
+
+            # 4) 超时判定
+            #   照片接收态也要有总时限：一个字节都不再来时，原实现只在「收到数据」
+            #   的分支里检查 photo_t0，会永远停在 PHOTO 态（_in_photo=True 暂停 K，
+            #   HDR 的空闲超时也不判）。这里在轮询前统一兜住。
+            if rx_state == "PHOTO":
+                if time.ticks_diff(t_loop, photo_t0) > PHOTO_RECV_MAX_MS:
+                    raise OSError("photo recv timeout")
+            elif rx_state == "HDR":
+                # 照片接收态不判 HDR 空闲，避免 4.3s 传图期间误断；照片态用上面的总时限
+                if not got_data and time.ticks_diff(t_loop, t_start) > FIRST_PACKET_TIMEOUT_MS:
+                    raise OSError("连上但相机不回话")
+                if got_data and time.ticks_diff(t_loop, t_last) > SILENT_TIMEOUT_MS:
+                    raise OSError("相机沉默")
+
+            # 5) 非阻塞收一段；EAGAIN 不算失败
+            if not poll.poll(0):
+                if HB_DIAG and time.ticks_diff(t_loop, last_tick_log) >= 500:
+                    _diag("[T] t=%d maxdt=%dms rx=%s" % (t_loop, max_dt, rx_state))
+                    last_tick_log = t_loop
+                    max_dt = 0
+                time.sleep_ms(POLL_SLOT_MS)
+                continue
+
+            try:
+                if rx_state == "HDR":
+                    b = s.recv(1)
+                    if not b:
+                        raise OSError("connection closed")
+                    hdr = b[0]
+                    got_data = True
+                    t_last = t_loop
+                    if hdr == HDR_STAT:
+                        rx_state = "STAT"
+                        stat_got = 0
+                    elif hdr in (HDR_VIDEO, HDR_PHOTO):
+                        rx_state = "PHOTO"
+                        is_photo = (hdr == HDR_PHOTO)
+                        photo_got = 0
+                        photo_row = 0
+                        photo_t0 = t_loop
+                        photo_started = True
+                        if VIEW == VIEW_MAIN:
+                            lcd.fill_rect(0, 30, W, PHOTO_Y0 - 30, BLACK)
+                    else:
+                        _log("!! 未知包头 0x%02X，尝试重新同步" % hdr)
+
+                elif rx_state == "STAT":
+                    r = s.recv(STAT_PAYLOAD_N - stat_got)
+                    if not r:
+                        raise OSError("connection closed")
+                    stat_buf[stat_got:stat_got + len(r)] = r
+                    stat_got += len(r)
+                    t_last = t_loop
+                    if stat_got >= STAT_PAYLOAD_N:
+                        rx_state = "HDR"
+                        _diag_stat(stat_buf)
+                        if STAT_PAYLOAD_N >= 11:
+                            extra_mode = stat_buf[9]
+                            extra_level = stat_buf[10]
+                            if extra_mode >= len(MODE_NAMES):
+                                extra_mode = None
+                            if extra_level >= len(LEVEL_NAMES):
+                                extra_level = None
+                        else:
+                            extra_mode = None
+                            extra_level = None
+
+                        if not synced:
+                            synced = True
+                            _log("同步板上设置给相机: 方式=%s 亮度=%s"
+                                 % (MODE_NAMES[LOCAL_MODE], LEVEL_NAMES[LOCAL_LEVEL]))
+                            sync_settings(s)     # 入队，不阻塞
+                        else:
+                            changed = False
+                            if extra_mode is not None and extra_mode != LOCAL_MODE:
+                                LOCAL_MODE = extra_mode
+                                changed = True
+                                _log("<< 相机确认模式 =", MODE_NAMES[LOCAL_MODE])
+                            if extra_level is not None and extra_level != LOCAL_LEVEL:
+                                LOCAL_LEVEL = extra_level
+                                changed = True
+                                _log("<< 相机确认亮度 =", LEVEL_NAMES[LOCAL_LEVEL])
+                            if changed and VIEW != VIEW_MAIN:
+                                MENU_DIRTY = True
+
+                elif rx_state == "PHOTO":
+                    n = s.readinto(mv[photo_got:CHUNK_BYTES])
+                    if not n:
+                        raise OSError("connection closed")
+                    photo_got += n
+                    t_last = t_loop
+                    if time.ticks_diff(t_loop, photo_t0) > PHOTO_RECV_MAX_MS:
+                        raise OSError("photo recv timeout")
+                    if photo_got >= CHUNK_BYTES:
+                        _draw_photo_block(buf, photo_row)
+                        photo_row += ROWS_PER_CHUNK
+                        photo_got = 0
+                        if photo_row >= H:
+                            rx_state = "HDR"
+                            photo_started = False
+                            if is_photo:
+                                _diag("photo arrived (#%d in group)" % (photo_count + 1))
+                                _note_on_photo()
+                                now = time.ticks_ms()
+                                if time.ticks_diff(now, group_expire) >= 0:
+                                    photo_count = 1
+                                else:
+                                    photo_count += 1
+                                group_expire = time.ticks_add(now, PHOTO_GROUP_S * 1000)
+                                _top_count = photo_count
+                                if VIEW == VIEW_MAIN:
+                                    draw_top()
+                                    photo_hold_until = time.ticks_add(now, PHOTO_HOLD_MS)
+                                _log(">> 收到照片，10秒内第", photo_count, "张")
+            except OSError as e:
+                if e.args and e.args[0] in EAGAIN_CODES:
+                    pass
+                else:
+                    raise
+
+            if HB_DIAG and time.ticks_diff(t_loop, last_tick_log) >= 500:
+                _diag("[T] t=%d maxdt=%dms rx=%s" % (t_loop, max_dt, rx_state))
+                last_tick_log = t_loop
+                max_dt = 0
+            time.sleep_ms(POLL_SLOT_MS)
+    except Exception:
+        # 失败绝不留半张照片在屏上
+        if photo_started:
+            ONLINE = False
+            draw_main_hint(force=True)
+        raise
 
 
 # ==================== 入口 ====================
 def main():
-    global lcd, DEBUG, ONLINE, _SCANNER
+    global lcd, DEBUG, ONLINE, _SCANNER, MENU_DIRTY
 
     try:
         os.stat("debug.on")
@@ -1666,31 +1876,10 @@ def main():
     draw_main_hint(force=True)
     _log("LCD ready")
 
-    # ★★ 屏幕亮了，这才抢 TCP ★★（2026-12-02）
-    #   相机同一时刻只服务一个客户端。越晚连越容易撞上"上一条没死干净的连接"，
-    #   表现就是 socket.connect 一直 ETIMEDOUT、屏上停在「连接中」。
-    #   但再急也不能挡着屏幕 —— 只给 3 秒，连不上就交给主循环慢慢来。
-    global PRE_SOCK
-    try:
-        _w0 = _wlan_obj()
-        if _w0 is not None and _status(_w0) == ST_GOT_IP:
-            set_link("正在连接", "建立数据通道", 2, top2=SERVER_IP)
-            _s = socket.socket()
-            _s.settimeout(3)
-            try:
-                _s.connect((SERVER_IP, SERVER_PORT))
-                _s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-                PRE_SOCK = _s
-                _net("boot-tcp ok")
-            except Exception as e:
-                _net("boot-tcp fail %r" % (e,))
-                try:
-                    _s.close()
-                except Exception:
-                    pass
-    except Exception as e:
-        _net("boot-tcp EXC %r" % (e,))
-
+    # ★ 2026-12-23：删掉开机「抢 TCP」预连（boot-tcp）
+    #   相机单线程 serve()，显示端软复位后相机要等 8s 才清掉旧连接。
+    #   开机抢连的 SYN 正好撞在这段窗口里，既必然失败，还会占掉相机的
+    #   listen 队列位置、把后面的重试一起堵死。统一由主循环建通道。
     scanner = ButtonScanner()
     # ★ 交给全局：连接/重连流程里的 _nap() 靠它扫键。
     #   没这一行，相机不在时那十几秒死等里按键照样是死的。
@@ -1700,65 +1889,43 @@ def main():
     mv = memoryview(buf)
 
     while True:
-        # 开机抢连的那条连接还在，直接用 —— 省掉一次容易失败的握手
         s = None
-        if PRE_SOCK is not None:
-            s = PRE_SOCK
-            PRE_SOCK = None
-            _net("use boot-tcp")
-            try:
-                s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-                s.settimeout(POLL_S)
-                _after_connected(_wlan)
-                _log("reuse boot socket")
-            except Exception as e:
-                _net("boot-tcp unusable %r" % (e,))
-                try:
-                    s.close()
-                except Exception:
-                    pass
-                s = None
+        # 菜单里有人就别抢画面，等他退出来再连
+        wait_until_main(scanner)
 
-        if s is None:
-            # 菜单里有人就别抢画面，等他退出来再连
-            wait_until_main(scanner)
-
-            wlan = connect_wifi()
-            if wlan is None:
-                # 连接中（1001）只要等 1s，这时候别写盘；真失败了才落盘
-                if _retry_ms >= RETRY_S * 1000:
-                    _log("wifi 失败，%ds 后重试" % RETRY_S)
-                    flush_net()
-                pump_offline(scanner, _retry_ms)
-                continue
-
-        if s is None:
-            set_link("正在连接", "建立数据通道", 2, top2=SERVER_IP)
-            s = _tcp_open(3)
-            if s is None:
-                s = _tcp_open(3)
-            if s is None:
-                _net("tcp fail x2 -> relink")
-
-                # ★★ 两次都超时，别干等 ★★（2026-12-02）
-                #   相机是 listen(2) + 单线程：只要上一条连接还挂在它那儿，
-                #   新 SYN 就只在半连接队列里排队，排队超时就是 ETIMEDOUT(116)。
-                #   显示端重启时来不及发 FIN，所以那条"死连接"要等相机静默 8 秒
-                #   才被清掉 —— 这段时间怎么重试都进不去。
-                #   主动断一次 WiFi 会发 RST，相机立刻 close 掉它、回去 accept，
-                #   实测断完重连 1 秒内就能建上。比等 8 秒便宜得多。
-                set_link("正在重连", "通道被占用", 2, top2=SERVER_IP)
-                if _relink(_wlan):
-                    s = _tcp_open(4)
-            if s is None:
-                _net("tcp give up")
-                _log("connect failed")
-                set_link("未连接", "检查拍照端电源", 3, color=C_WARN)
+        wlan = connect_wifi()
+        if wlan is None:
+            # 连接中（1001）只要等 1s，这时候别写盘；真失败了才落盘
+            if _retry_ms >= RETRY_S * 1000:
+                _log("wifi 失败，%ds 后重试" % RETRY_S)
                 flush_net()
-                pump_offline(scanner, 4000)
-                continue
-            set_link("已连接", "通道已建立", 1, top2=SERVER_IP)
-            _log("connected to", SERVER_IP, SERVER_PORT)
+            pump_offline(scanner, _retry_ms)
+            continue
+
+        # WiFi 已拿到 IP：只建 TCP，失败就在保持关联的前提下原地重试。
+        # ★ 2026-12-23 关键改动：TCP 超时后不再 disconnect/relink WiFi。
+        #   相机单线程 serve() 同一时刻只服务一个客户端；显示端软复位后，
+        #   相机要等 PEER_TIMEOUT(8s) 才清掉旧连接。这段时间 TCP 超时是
+        #   相机还没空出来，不是 WiFi 坏了。以前 x2 失败就 relink，结果
+        #   C3 的 WiFi 驱动卡死（relink timeout st=1001 → scan 0 ap），
+        #   只能靠断电恢复，越救越死。保持关联和 IP，等相机空出来自然连上。
+        set_link("正在连接", "建立数据通道", 2, top2=SERVER_IP)
+        while True:
+            s = _tcp_open(3)
+            if s is not None:
+                break
+            _net("tcp retry (keep wifi)")
+            set_link("正在连接", "相机忙，稍后重试", 2, top2=SERVER_IP)
+            pump_offline(scanner, 1200)
+            if _status(_wlan) != ST_GOT_IP:
+                _net("wifi dropped during tcp retry st=%d" % _status(_wlan))
+                s = None
+                break
+        if s is None:
+            flush_net()
+            continue
+        set_link("已连接", "通道已建立", 1, top2=SERVER_IP)
+        _log("connected to", SERVER_IP, SERVER_PORT)
 
         try:
             run_stream(s, buf, mv, scanner)

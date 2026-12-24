@@ -1,0 +1,49 @@
+  0.306s LCD ready
+  0.827s [net] boot-tcp ok
+  0.827s [net] use boot-tcp
+  0.927s [net] wifi ok ip=192.168.4.2
+  1.145s reuse boot socket
+  1.359s 同步板上设置给相机: 方式=按键 亮度=弱
+  1.359s >> 发出: 同步拍照方式 按键
+  1.672s >> 发出: 同步闪光灯亮度 弱
+  8.448s [net] ack fail x1 OSError(116,)
+  8.448s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 14.493s [net] ack fail x2 OSError(116,)
+ 14.493s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 20.535s [net] ack fail x3 OSError(116,)
+ 20.535s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 21.590s [net] wifi ok ip=192.168.4.2
+ 25.218s [net] tcp FAIL OSError(116,) 3405ms
+ 28.599s [net] tcp FAIL OSError(116,) 3408ms
+ 28.599s [net] tcp fail x2 -> relink
+ 31.143s [net] relink ok
+ 32.639s [net] tcp ok 1510ms
+ 32.957s connected to 192.168.4.1 8888
+ 32.957s 同步板上设置给相机: 方式=按键 亮度=弱
+ 32.957s >> 发出: 同步拍照方式 按键
+ 32.957s >> 发出: 同步闪光灯亮度 弱
+ 41.651s [net] ack fail x1 OSError(116,)
+ 41.651s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 47.713s [net] ack fail x2 OSError(116,)
+ 47.713s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 53.687s [net] ack fail x3 OSError(116,)
+ 53.687s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 54.772s [net] wifi ok ip=192.168.4.2
+ 58.416s [net] tcp FAIL OSError(116,) 3406ms
+ 61.832s [net] tcp FAIL OSError(116,) 3407ms
+ 61.832s [net] tcp fail x2 -> relink
+ 64.479s [net] relink ok
+ 65.975s [net] tcp ok 1522ms
+ 66.191s connected to 192.168.4.1 8888
+ 66.191s 同步板上设置给相机: 方式=按键 亮度=弱
+ 66.191s >> 发出: 同步拍照方式 按键
+ 66.294s >> 发出: 同步闪光灯亮度 弱
+ 73.904s [net] ack fail x1 OSError(116,)
+ 73.904s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 84.972s [net] ack fail x1 OSError(116,)
+ 84.972s !! 存活应答失败: [Errno 116] ETIMEDOUT
+ 87.072s stream error: OSError 相机沉默
+ 87.072s [net] stream lost OSError 相机沉默
+ 88.455s [net] wifi ok ip=192.168.4.2
+ 89.105s [net] tcp ok 20ms
+ 89.421s connected to 192.168.4.1 8888

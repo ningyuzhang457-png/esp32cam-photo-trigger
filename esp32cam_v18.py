@@ -39,7 +39,7 @@
 #    'B' + 0/1/2    切亮度档
 # ============================================================
 
-import network, socket, time, select, math
+import network, socket, time, select, math, errno
 from machine import Pin, SoftI2C, PWM, reset
 
 try:
@@ -99,11 +99,16 @@ SHOTS     = 3
 SELFTEST  = True           # 开机三档依次亮一遍
 
 # ============ TCP ============
+# ★ 2026-12-23 最小修复：全链路非阻塞 + poll 驱动发送，不再有 sendall。
+#   打点实测旧版 emit_status/send_photo 的 sendall 会把主循环钉死 5~20s。
 STAT_HB_MS      = 500
 PEER_TIMEOUT_MS = 8000
 FAST_LOOP_MS    = 20
-SEND_TIMEOUT_S  = 10.0
-RECV_TIMEOUT_S  = 2.0
+PHOTO_CHUNK     = 4096      # 单次非阻塞发送块上限（控制内存与 GC）
+PHOTO_GAP_MS    = 150       # 连拍张间间隔，用时间戳等，不 sleep
+PHOTO_Q_MAX     = 4         # 待发照片队列上限（连拍最多 3 张）
+HB_DIAG         = True      # 验收打点：[T] 每 500ms 一行 + 期间最大单轮间隔；验收后关
+EAGAIN_CODES    = (errno.EAGAIN, getattr(errno, "EWOULDBLOCK", errno.EAGAIN))
 
 HDR_VIDEO = b"\x01"
 HDR_PHOTO = b"\x02"
@@ -113,7 +118,10 @@ W, H = 240, 240
 
 # ============ 运行时状态（由 C6 指令改写）============
 CUR = {"conn": None, "mpu": None, "ldr": None,
-       "mode": "AUTO", "level": LED_START}
+       "mode": "AUTO", "level": LED_START,
+       # 非阻塞发送状态：状态包只留最新一份；照片按块推进、发完即释放
+       "tx_stat": None, "photo_tx": None, "photo_queue": [],
+       "photo_gap_until": 0}
 
 MODE_AUTO = "AUTO"
 MODE_KEY  = "KEY"
@@ -598,20 +606,18 @@ def emit_status(state, prog=0):
     vib = getattr(mpu, "last_vib", 0)
     vib = 0 if vib < 0 else (65535 if vib > 65535 else vib)
     mode_code = 0 if CUR["mode"] == MODE_AUTO else 1
-    try:
-        conn.sendall(HDR_STAT + bytes([
-            (adc >> 8) & 0xFF, adc & 0xFF,
-            (thr >> 8) & 0xFF, thr & 0xFF,
-            state, mpu_ok,
-            (vib >> 8) & 0xFF, vib & 0xFF,
-            prog & 0xFF,
-            mode_code,
-            CUR["level"] & 0xFF,
-        ]))
-        return True
-    except Exception as e:
-        print("!! stat send fail:", type(e).__name__, e)
-        return False
+    # ★ 非阻塞：只把最新一份状态包放进单槽，由 _pump_tx 在 POLLOUT 时发。
+    #   队列满直接覆盖旧包（状态包 500ms 一发，旧的没有价值），绝不 send。
+    CUR["tx_stat"] = HDR_STAT + bytes([
+        (adc >> 8) & 0xFF, adc & 0xFF,
+        (thr >> 8) & 0xFF, thr & 0xFF,
+        state, mpu_ok,
+        (vib >> 8) & 0xFF, vib & 0xFF,
+        prog & 0xFF,
+        mode_code,
+        CUR["level"] & 0xFF,
+    ])
+    return True
 
 
 def run_burst(cam):
@@ -633,20 +639,70 @@ def run_burst(cam):
     return shots
 
 
-def send_photo(conn, img):
-    """发一张，超时放宽到 SEND_TIMEOUT_S，发完恢复。"""
-    n = len(img)
-    img = pad_frame(img)
+def _nb_send(conn, data):
+    """非阻塞发一段：返回实际发出字节数（可能是部分写）；EAGAIN 当 0，其余抛出。"""
     try:
-        conn.settimeout(SEND_TIMEOUT_S)
-        conn.sendall(HDR_PHOTO)
-        conn.sendall(img)
-    finally:
-        try:
-            conn.settimeout(RECV_TIMEOUT_S)
-        except Exception:
-            pass
-    return n
+        return conn.send(data)
+    except OSError as e:
+        if e.args and e.args[0] in EAGAIN_CODES:
+            return 0
+        raise
+
+
+def enqueue_photo(img, tag="manual"):
+    """照片入队，不阻塞主循环。队列满丢最旧整张（绝不发半张）。"""
+    q = CUR["photo_queue"]
+    if len(q) >= PHOTO_Q_MAX:
+        old = q.pop(0)
+        del old
+        print("!! 照片队列满，丢弃最旧一张")
+    q.append((img, tag))
+    return len(img)
+
+
+def _pump_tx(conn, t_loop):
+    """每轮调用：按 offset 推进照片与状态包，全程无 sendall。
+    返回 True 表示仍处于照片发送态（期间暂停状态包、放宽对端存活判据）。"""
+    pt = CUR["photo_tx"]
+    q = CUR["photo_queue"]
+
+    # 连拍张间间隔用时间戳等，不 sleep、不钉住主循环
+    if pt is None and q and time.ticks_diff(t_loop, CUR["photo_gap_until"]) >= 0:
+        img, tag = q.pop(0)
+        pt = {"img": img, "off": 0, "hdr": False, "tag": tag}
+        CUR["photo_tx"] = pt
+        print(">> 开始发图（%s）…" % tag)
+
+    busy = pt is not None
+    if busy:
+        if not pt["hdr"]:
+            if _nb_send(conn, HDR_PHOTO) > 0:
+                pt["hdr"] = True
+        if pt["hdr"]:
+            img = pt["img"]
+            off = pt["off"]
+            total = len(img)
+            if off < total:
+                n = _nb_send(conn, img[off:off + PHOTO_CHUNK])
+                if n > 0:
+                    pt["off"] = off + n
+            if pt["off"] >= total:
+                print(">> 照片已发完 len=%d (%s)" % (total, pt["tag"]))
+                CUR["photo_tx"] = None
+                del pt["img"]
+                del pt
+                CUR["photo_gap_until"] = time.ticks_add(t_loop, PHOTO_GAP_MS)
+                busy = len(q) > 0
+
+    # 照片发送期间暂停状态包；空闲时把最新一份状态包发出去（部分写也按 offset 推进）
+    if not busy and CUR["tx_stat"] is not None:
+        pkt = CUR["tx_stat"]
+        n = _nb_send(conn, pkt)
+        if n >= len(pkt):
+            CUR["tx_stat"] = None
+        elif n > 0:
+            CUR["tx_stat"] = pkt[n:]
+    return busy
 
 
 # ============================================================
@@ -684,9 +740,15 @@ def serve(cam):
         print("client connected:", addr)
         try:
             conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            conn.settimeout(RECV_TIMEOUT_S)
+            conn.setblocking(False)
         except Exception:
             pass
+
+        # 每个连接重置发送状态，杜绝半张照片或旧状态包跨连接残留
+        CUR["tx_stat"] = None
+        CUR["photo_tx"] = None
+        CUR["photo_queue"] = []
+        CUR["photo_gap_until"] = 0
 
         poll = select.poll()
         poll.register(conn, select.POLLIN)
@@ -710,14 +772,11 @@ def serve(cam):
         CUR["mpu"] = mpu
         CUR["ldr"] = ldr
 
-        if not emit_status(state):
-            print("握手失败（疑似死连接），丢弃并重新等待客户端")
-            try:
-                conn.close()
-            except Exception:
-                pass
-            time.sleep_ms(200)
-            continue
+        emit_status(state)     # 入队握手状态包，由主循环 POLLOUT 非阻塞发出
+
+        prev_t = time.ticks_ms()
+        last_tick_log = prev_t
+        max_dt = 0
 
         try:
             while True:
@@ -742,15 +801,20 @@ def serve(cam):
                     ldr.warn_if_stuck(t_loop)
 
                 # ---------- 1) 收指令 ----------
+                # 非阻塞读，照片发送期间也照常读走对端小包，防接收窗口堵死
                 if poll.poll(0):
                     try:
                         data = conn.recv(32)
-                    except Exception:
-                        data = b""
-                    if not data:
+                    except OSError as e:
+                        if e.args and e.args[0] in EAGAIN_CODES:
+                            data = None
+                        else:
+                            raise
+                    if data == b"":
                         raise OSError("peer closed")
-                    last_rx = t_loop
-                    pending_cmd.extend(data)
+                    if data:
+                        last_rx = t_loop
+                        pending_cmd.extend(data)
 
                 # 解析指令（可能一次来多条）
                 while pending_cmd:
@@ -798,7 +862,7 @@ def serve(cam):
                     else:
                         print("[CMD] 未知指令: %r" % c)
 
-                # ---------- 2) 手动拍照 ----------
+                # ---------- 2) 手动拍照（采集后入队，绝不阻塞发图）----------
                 if photo_req:
                     mode = photo_req
                     photo_req = None
@@ -807,15 +871,10 @@ def serve(cam):
                         _t0 = time.ticks_ms()
                         img = grab_shot(cam)
                         _t1 = time.ticks_ms()
-                        print(">> 拍完 cap=%dms len=%d" % (time.ticks_diff(_t1, _t0), len(img)))
-                        print(">> 开始发图 …")
-                        n = send_photo(conn, img)
-                        _t2 = time.ticks_ms()
+                        print(">> 拍完 cap=%dms len=%d，已入队"
+                              % (time.ticks_diff(_t1, _t0), len(img)))
+                        enqueue_photo(img, "manual")
                         del img
-                        last_rx = time.ticks_ms()
-                        print(">> 手动拍照已发（%s档）len=%d send=%dms"
-                              % (LED_NAMES[CUR["level"]], n,
-                                 time.ticks_diff(_t2, _t1)))
 
                 # ---------- 3) 状态机（仅 AUTO 模式跑）----------
                 if CUR["mode"] == MODE_AUTO and ldr is not None:
@@ -872,33 +931,42 @@ def serve(cam):
                         print("[SM] %d 张拍完 → SEND" % len(shots))
 
                 if state == SEND:
-                    ok_all = True
-                    for i, img in enumerate(pending_shots):
-                        send_photo(conn, img)
-                        del img
-                        print(">> 照片 %d/%d 已推 C6" % (i + 1, len(pending_shots)))
-                        time.sleep_ms(150)
+                    for img in pending_shots:
+                        enqueue_photo(img, "burst")
+                    print("[SM] %d 张入队 → SEND" % len(pending_shots))
                     pending_shots = None
+
+                # 队列排空才算发完，切 LOCKED（全程非阻塞）
+                if state == SEND and CUR["photo_tx"] is None and not CUR["photo_queue"]:
                     last_rx = time.ticks_ms()
                     state = LOCKED
                     print("[SM] -> LOCKED")
-                    if not ok_all:
-                        print("!! 推流有失败 → 留在 LOCKED")
 
-                # ---------- 4) 状态心跳 ----------
+                # ---------- 4) 非阻塞发送推进 + 状态心跳（照片期间暂停状态包）----------
+                photo_busy = _pump_tx(conn, t_loop)
                 if state != last_state or time.ticks_diff(t_loop, last_hb) >= STAT_HB_MS:
                     last_hb = t_loop
                     if state != last_state:
                         last_state = state
                         print("[ST] -> %s  模式=%s 亮度=%s"
                               % (STATE_NAME[state], CUR["mode"], LED_NAMES[CUR["level"]]))
-                    emit_status(state)
+                    if not photo_busy:
+                        emit_status(state)
 
-                # ---------- 5) 对端存活检查 ----------
-                if time.ticks_diff(t_loop, last_rx) > PEER_TIMEOUT_MS:
+                # ---------- 5) 对端存活检查（照片发送期间放宽，避免误断）----------
+                if not photo_busy and time.ticks_diff(t_loop, last_rx) > PEER_TIMEOUT_MS:
                     raise OSError("peer silent > %dms" % PEER_TIMEOUT_MS)
 
-                # ---------- 6) 节奏 ----------
+                # ---------- 6) 节奏 + 主循环停摆打点 ----------
+                dt = time.ticks_diff(t_loop, prev_t)
+                prev_t = t_loop
+                if dt > max_dt:
+                    max_dt = dt
+                if HB_DIAG and time.ticks_diff(t_loop, last_tick_log) >= 500:
+                    print("[T] t=%d maxdt=%dms P=%d Q=%d"
+                          % (t_loop, max_dt, 1 if photo_busy else 0, len(CUR["photo_queue"])))
+                    last_tick_log = t_loop
+                    max_dt = 0
                 gap = FAST_LOOP_MS - time.ticks_diff(time.ticks_ms(), t_loop)
                 if gap > 0:
                     time.sleep_ms(gap)
@@ -906,6 +974,11 @@ def serve(cam):
         except Exception as e:
             print("client lost:", type(e).__name__, e)
             led_off()
+            CUR["conn"] = None
+            CUR["tx_stat"] = None
+            CUR["photo_tx"] = None
+            CUR["photo_queue"] = []
+            CUR["photo_gap_until"] = 0
             try:
                 conn.close()
             except Exception:

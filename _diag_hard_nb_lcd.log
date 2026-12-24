@@ -1,0 +1,30 @@
+=== CAM ===
+
+=== LCD ===
+  0.21s [net] scan 1: 0 ap, 无目标
+  0.21s [net] unwedge: disconnect
+  3.29s [net] unwedge: ok after disconnect (6 ap)
+  7.41s [net] scan 0: 0 ap, 无目标
+  7.95s [net] scan 1: 0 ap, 无目标
+  7.95s [net] unwedge: disconnect
+ 11.03s [net] unwedge: ok after disconnect (8 ap)
+ 15.07s [net] scan 0: 0 ap, 无目标
+ 15.71s [net] scan 1: 0 ap, 无目标
+ 15.71s [net] unwedge: disconnect
+ 18.87s [net] unwedge: ok after disconnect (8 ap)
+ 22.92s [net] scan 0: 0 ap, 无目标
+ 23.45s [net] scan 1: 0 ap, 无目标
+ 23.45s [net] unwedge: disconnect
+ 26.55s [net] unwedge: ok after disconnect (8 ap)
+ 30.61s [net] scan 0: 0 ap, 无目标
+ 31.26s [net] scan 1: 0 ap, 无目标
+ 31.26s [net] unwedge: disconnect
+ 34.35s [net] unwedge: ok after disconnect (8 ap)
+ 38.37s [net] scan 0: 0 ap, 无目标
+ 38.98s [net] scan 1: 0 ap, 无目标
+ 38.98s [net] unwedge: disconnect
+ 42.08s [net] unwedge: ok after disconnect (7 ap)
+ 46.11s [net] scan 0: 0 ap, 无目标
+ 46.75s [net] scan 1: 0 ap, 无目标
+ 46.75s [net] unwedge: disconnect
+ 49.84s [net] unwedge: ok after disconnect (8 ap)
