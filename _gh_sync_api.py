@@ -65,29 +65,24 @@ def main():
     commit = req("GET", "/git/commits/" + remote_sha, token=token)
     base_tree = commit["tree"]["sha"]
 
-    # 变更集相对本地 HEAD~1；base_tree 用远端最新 tree，保证不丢远端已有提交
+    # 扫描本次同步涉及的完整文件集；base_tree 用远端最新 tree，保证不丢远端已有提交
     # ★ core.quotepath=false 必须有，否则中文路径被转义成八进制导致 isfile 失败
-    diff = git("-c", "core.quotepath=false", "diff", "--name-status", "--no-renames",
-               base_sha, local_sha).splitlines()
+    # ★ 用 git cat-file blob HEAD:path 取仓库归一化后的字节（工作区 CRLF 会与 blob 不一致）
+    paths = git("-c", "core.quotepath=false", "diff", "--name-only", "--no-renames",
+                "d121a44", local_sha).splitlines()
+    if "_gh_sync_api.py" not in paths:
+        paths.append("_gh_sync_api.py")
     rtree = req("GET", "/git/trees/" + commit["tree"]["sha"] + "?recursive=1", token=token)
     rmap = {e["path"]: e["sha"] for e in rtree["tree"] if e["type"] == "blob"}
-    print("changed files:", len(diff), "remote blobs:", len(rmap), flush=True)
+    print("scanned files:", len(paths), "remote blobs:", len(rmap), flush=True)
     entries = []
-    for line in diff:
-        parts = line.split("\t")
-        status, path = parts[0], parts[-1]
-        if status.startswith("D"):
-            if path in rmap:
-                entries.append({"path": path, "mode": "100644", "type": "blob", "sha": None})
-            continue
+    for path in paths:
         if not os.path.isfile(path):
-            print("  skip missing", path, flush=True)
             continue
         local_blob = git("rev-parse", "HEAD:" + path).strip()
         if rmap.get(path) == local_blob:
-            print("  same      %s" % path, flush=True)
             continue
-        raw = open(path, "rb").read()
+        raw = subprocess.check_output(["git", "cat-file", "blob", "HEAD:" + path])
         b = req("POST", "/git/blobs", {"content": base64.b64encode(raw).decode("ascii"),
                                        "encoding": "base64"}, token=token)
         entries.append({"path": path, "mode": "100644", "type": "blob", "sha": b["sha"]})
