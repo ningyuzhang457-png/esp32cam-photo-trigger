@@ -930,7 +930,7 @@ def serve(cam):
                         pending_shots = shots
                         print("[SM] %d 张拍完 → SEND" % len(shots))
 
-                if state == SEND:
+                if state == SEND and pending_shots is not None:
                     for img in pending_shots:
                         enqueue_photo(img, "burst")
                     print("[SM] %d 张入队 → SEND" % len(pending_shots))

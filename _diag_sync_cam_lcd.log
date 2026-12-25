@@ -1,0 +1,191 @@
+=== MERGED (t=0 at 1798180968.26) cam_bytes=5494 cam_lines=173 lcd_lines=17 ===
+   0.45s [CAM] [T] t=31488 maxdt=21ms P=0 Q=0
+   0.95s [CAM] [T] t=31989 maxdt=21ms P=0 Q=0
+   1.44s [CAM] [T] t=32490 maxdt=21ms P=0 Q=0
+   1.95s [CAM] [T] t=32992 maxdt=21ms P=0 Q=0
+   2.45s [CAM] [T] t=33495 maxdt=21ms P=0 Q=0
+   2.95s [CAM] [T] t=33995 maxdt=20ms P=0 Q=0
+   3.46s [CAM] [T] t=34497 maxdt=21ms P=0 Q=0
+   3.81s [CAM] >> 收到 F 开始拍（弱档）
+   4.44s [CAM] [CAP] discard 120ms
+   4.55s [CAM] [CAP] discard 79ms
+   4.69s [CAM] [CAP] final 79ms len=115200
+   4.69s [CAM] >> 拍完 cap=862ms len=115200，已入队
+   4.69s [CAM] >> 开始发图（manual）…
+   4.69s [CAM] [T] t=35733 maxdt=875ms P=1 Q=0
+   5.20s [CAM] [T] t=36240 maxdt=21ms P=1 Q=0
+   5.40s [CAM] >> 照片已发完 len=115200 (manual)
+   5.70s [CAM] [T] t=36741 maxdt=21ms P=0 Q=0
+   5.73s [LCD] >> 收到照片，10秒内第 4 张
+   6.20s [CAM] [T] t=37242 maxdt=21ms P=0 Q=0
+   6.71s [CAM] [T] t=37743 maxdt=21ms P=0 Q=0
+   7.20s [CAM] [T] t=38243 maxdt=20ms P=0 Q=0
+   7.70s [CAM] [T] t=38745 maxdt=21ms P=0 Q=0
+   8.10s [CAM] >> 收到 F 开始拍（弱档）
+   8.67s [CAM] [CAP] discard 73ms
+   8.88s [CAM] [CAP] discard 159ms
+   9.02s [CAM] [CAP] final 80ms len=115200
+   9.02s [CAM] >> 拍完 cap=894ms len=115200，已入队
+   9.02s [CAM] >> 开始发图（manual）…
+   9.02s [CAM] [T] t=40055 maxdt=907ms P=1 Q=0
+   9.53s [CAM] [T] t=40561 maxdt=21ms P=1 Q=0
+   9.73s [CAM] >> 照片已发完 len=115200 (manual)
+  10.02s [LCD] >> 收到照片，10秒内第 5 张
+  10.02s [CAM] [T] t=41061 maxdt=20ms P=0 Q=0
+  10.51s [CAM] [T] t=41563 maxdt=21ms P=0 Q=0
+  11.02s [CAM] [T] t=42065 maxdt=21ms P=0 Q=0
+  11.52s [CAM] [T] t=42565 maxdt=20ms P=0 Q=0
+  12.01s [CAM] [T] t=43065 maxdt=20ms P=0 Q=0
+  12.20s [CAM] >> 收到 F 开始拍（弱档）
+  12.76s [CAM] [CAP] discard 55ms
+  12.88s [CAM] [CAP] discard 79ms
+  13.05s [CAM] [CAP] final 120ms len=115200
+  13.05s [CAM] >> 拍完 cap=837ms len=115200，已入队
+  13.05s [CAM] >> 开始发图（manual）…
+  13.05s [CAM] [T] t=44095 maxdt=849ms P=1 Q=0
+  13.57s [CAM] [T] t=44600 maxdt=21ms P=1 Q=0
+  13.77s [CAM] >> 照片已发完 len=115200 (manual)
+  13.91s [LCD] >> 收到照片，10秒内第 6 张
+  14.06s [CAM] [T] t=45103 maxdt=21ms P=0 Q=0
+  14.56s [CAM] [T] t=45605 maxdt=21ms P=0 Q=0
+  15.06s [CAM] [T] t=46106 maxdt=21ms P=0 Q=0
+  15.57s [CAM] [T] t=46608 maxdt=21ms P=0 Q=0
+  15.77s [CAM] >> 收到 F 开始拍（弱档）
+  16.32s [CAM] [CAP] discard 52ms
+  16.44s [CAM] [CAP] discard 79ms
+  16.57s [CAM] [CAP] final 80ms len=115200
+  16.57s [CAM] >> 拍完 cap=794ms len=115200，已入队
+  16.58s [CAM] >> 开始发图（manual）…
+  16.58s [CAM] [T] t=47617 maxdt=806ms P=1 Q=0
+  17.08s [CAM] [T] t=48124 maxdt=22ms P=1 Q=0
+  17.26s [CAM] >> 照片已发完 len=115200 (manual)
+  17.55s [LCD] >> 收到照片，10秒内第 7 张
+  17.59s [CAM] [T] t=48628 maxdt=21ms P=0 Q=0
+  18.08s [CAM] [T] t=49128 maxdt=20ms P=0 Q=0
+  18.59s [CAM] [T] t=49630 maxdt=21ms P=0 Q=0
+  19.08s [CAM] [T] t=50130 maxdt=20ms P=0 Q=0
+  19.59s [CAM] [T] t=50631 maxdt=21ms P=0 Q=0
+  20.09s [CAM] [T] t=51133 maxdt=21ms P=0 Q=0
+  20.37s [CAM] >> 收到 F 开始拍（弱档）
+  20.92s [CAM] [CAP] discard 50ms
+  21.04s [CAM] [CAP] discard 79ms
+  21.18s [CAM] [CAP] final 80ms len=115200
+  21.18s [CAM] >> 拍完 cap=792ms len=115200，已入队
+  21.18s [CAM] >> 开始发图（manual）…
+  21.18s [CAM] [T] t=52218 maxdt=805ms P=1 Q=0
+  21.69s [CAM] [T] t=52724 maxdt=21ms P=1 Q=0
+  21.89s [CAM] >> 照片已发完 len=115200 (manual)
+  22.06s [LCD] >> 收到照片，10秒内第 8 张
+  22.17s [CAM] [T] t=53226 maxdt=21ms P=0 Q=0
+  22.69s [CAM] [T] t=53729 maxdt=21ms P=0 Q=0
+  23.19s [CAM] [T] t=54232 maxdt=21ms P=0 Q=0
+  23.69s [CAM] [T] t=54734 maxdt=21ms P=0 Q=0
+  24.19s [CAM] [T] t=55235 maxdt=21ms P=0 Q=0
+  24.68s [CAM] [T] t=55735 maxdt=20ms P=0 Q=0
+  24.92s [CAM] >> 收到 F 开始拍（弱档）
+  25.49s [CAM] [CAP] discard 69ms
+  25.60s [CAM] [CAP] discard 79ms
+  25.78s [CAM] [CAP] final 119ms len=115200
+  25.78s [CAM] >> 拍完 cap=851ms len=115200，已入队
+  25.78s [CAM] >> 开始发图（manual）…
+  25.78s [CAM] [T] t=56819 maxdt=864ms P=1 Q=0
+  26.28s [CAM] [T] t=57320 maxdt=21ms P=1 Q=0
+  26.56s [CAM] >> 照片已发完 len=115200 (manual)
+  26.75s [LCD] >> 收到照片，10秒内第 9 张
+  26.78s [CAM] [T] t=57821 maxdt=21ms P=0 Q=0
+  27.28s [CAM] [T] t=58323 maxdt=21ms P=0 Q=0
+  27.78s [CAM] [T] t=58824 maxdt=21ms P=0 Q=0
+  28.28s [CAM] [T] t=59328 maxdt=21ms P=0 Q=0
+  28.79s [CAM] [T] t=59829 maxdt=21ms P=0 Q=0
+  29.05s [CAM] >> 收到 F 开始拍（弱档）
+  29.61s [CAM] [CAP] discard 56ms
+  29.76s [CAM] [CAP] discard 119ms
+  29.90s [CAM] [CAP] final 80ms len=115200
+  29.90s [CAM] >> 拍完 cap=838ms len=115200，已入队
+  29.90s [CAM] >> 开始发图（manual）…
+  29.90s [CAM] [T] t=60941 maxdt=851ms P=1 Q=0
+  30.40s [CAM] [T] t=61445 maxdt=22ms P=1 Q=0
+  30.59s [CAM] >> 照片已发完 len=115200 (manual)
+  30.85s [LCD] >> 收到照片，10秒内第 10 张
+  30.90s [CAM] [T] t=61948 maxdt=21ms P=0 Q=0
+  31.41s [CAM] [T] t=62449 maxdt=21ms P=0 Q=0
+  31.91s [CAM] [T] t=62952 maxdt=21ms P=0 Q=0
+  32.40s [CAM] [T] t=63456 maxdt=21ms P=0 Q=0
+  32.92s [CAM] [T] t=63957 maxdt=21ms P=0 Q=0
+  33.42s [CAM] [T] t=64459 maxdt=21ms P=0 Q=0
+  33.91s [CAM] [T] t=64964 maxdt=21ms P=0 Q=0
+  34.43s [CAM] [T] t=65465 maxdt=21ms P=0 Q=0
+  34.92s [CAM] [T] t=65966 maxdt=21ms P=0 Q=0
+  35.42s [CAM] [T] t=66466 maxdt=20ms P=0 Q=0
+  35.92s [CAM] [T] t=66967 maxdt=21ms P=0 Q=0
+  36.43s [CAM] [T] t=67468 maxdt=21ms P=0 Q=0
+  36.94s [CAM] [T] t=67968 maxdt=20ms P=0 Q=0
+  36.94s [CAM] [LDR] DO=0 → 亮
+  37.43s [CAM] [T] t=68469 maxdt=21ms P=0 Q=0
+  37.93s [CAM] [T] t=68971 maxdt=21ms P=0 Q=0
+  38.42s [CAM] [T] t=69473 maxdt=21ms P=0 Q=0
+  38.93s [CAM] [T] t=69975 maxdt=21ms P=0 Q=0
+  39.43s [CAM] [T] t=70475 maxdt=20ms P=0 Q=0
+  39.61s [CAM] [SM] 环境变暗 → 开始等摇晃停止
+  39.61s [CAM] [LDR] DO=1 → 暗（盅扣下）
+  39.80s [CAM] [SM] 暗已确认 → 安定计时（2000ms 内不许震动）
+  39.80s [CAM] [ST] -> SETTLE  模式=AUTO 亮度=弱
+  40.03s [CAM] [T] t=71005 maxdt=75ms P=0 Q=0
+  40.54s [CAM] [T] t=71511 maxdt=76ms P=0 Q=0
+  41.04s [CAM] W�����j����75ms P=0 Q=0
+  41.55s [CAM] +U��72522 maxdt=75ms P=0 Q=0
+  44.65s [CAM] ��停止 连续满 2000ms �still ok between #1 and #2
+  45.20s [CAM] [CAP] discard 52ms
+  45.33s [CAM] [CAP] discard 79ms
+  45.45s [CAM] [CAP] final 80ms len=115200
+  45.45s [CAM] SHOT #2 captured (亮度=弱)
+  46.50s [CAM] still ok between #2 and #3
+  47.04s [CAM] [CAP] discard 50ms
+  47.17s [CAM] [CAP] discard 79ms
+  47.30s [CAM] [CAP] final 80ms len=115200
+  47.30s [CAM] SHOT #3 captured (亮度=弱)
+  47.30s [CAM] [SM] 3 张拍完 → SEND
+  47.30s [CAM] [SM] 3 张入队 → SEND
+  47.30s [CAM] >> 开始发图（burst）…
+  47.30s [CAM] [ST] -> SEND  模式=AUTO 亮度=弱
+  47.30s [CAM] client lost: TypeError 'NoneType' object isn't iterable
+  47.74s [LCD] stream error: OSError connection closed
+  47.74s [LCD] [net] stream lost OSError connection closed
+  49.18s [LCD] [net] wifi ok ip=192.168.4.2
+  49.58s [LCD] [net] tcp ok 79ms
+  49.78s [LCD] connected to 192.168.4.1 8888
+  49.98s [LCD] 同步板上设置给相机: 方式=自动 亮度=弱
+  50.57s [CAM] c[T] t=81607 maxdt=21ms P=0 Q=0
+  51.07s [CAM] [T] t=82110 maxdt=21ms P=0 Q=0
+  51.56s [CAM] [T] t=82611 maxdt=21ms P=0 Q=0
+  52.06s [CAM] [T] t=83111 maxdt=20ms P=0 Q=0
+  52.57s [CAM] [T] t=83614 maxdt=21ms P=0 Q=0
+  53.07s [CAM] HW¢���j���5
+  54.08s [CAM] [T] t�O�j́P�RE���85120 maxdt=21ms P=0 Q=0
+  54.36s [CAM] >> 收到 F 开始拍（弱档）
+  54.93s [CAM] [CAP] discard 74ms
+  55.04s [CAM] [CAP] discard 80ms
+  55.19s [CAM] [CAP] final 80ms len=115200
+  55.19s [CAM] >> 拍完 cap=816ms len=115200，已入队
+  55.19s [CAM] >> 开始发图（manual）…
+  55.19s [CAM] [T] t=86228 maxdt=828ms P=1 Q=0
+  55.68s [CAM] [T] t=86729 maxdt=21ms P=1 Q=0
+  56.19s [CAM] >> 照片已发完 len=115200 (manual)
+  56.19s [CAM] [T] t=87234 maxdt=21ms P=0 Q=0
+  56.32s [LCD] >> 收到照片，10秒内第 1 张
+  56.69s [CAM] [T] t=87736 maxdt=21ms P=0 Q=0
+  60.97s [CAM] Z��ɑ�85ms
+  62.60s [LCD] >> 收到照片，10秒内第 2 张
+  68.52s [LCD] >> 收到照片，10秒内第 3 张
+  73.77s [LCD] >> 收到照片，10秒内第 4 张
+  75.08s [CAM] [T] t=106129 maxdt=21ms P=0 Q=0
+  75.59s [CAM] [T] t=106629 maxdt=20ms P=0 Q=0
+  76.09s [CAM] [T] t=107133 maxdt=21ms P=0 Q=0
+  76.59s [CAM] [T] t=107634 maxdt=21ms P=0 Q=0
+  77.08s [CAM] [T] t=108135 maxdt=21ms P=0 Q=0
+  77.60s [CAM] [T] t=108639 maxdt=21ms P=0 Q=0
+  78.09s [CAM] [T] t=109141 maxdt=21ms P=0 Q=0
+  78.60s [CAM] [T] t=109643 maxdt=21ms P=0 Q=0
+  79.10s [CAM] [T] t=110143 maxdt=20ms P=0 Q=0
+  79.60s [CAM] [T] t=110646 maxdt=21ms P=0 Q=0
+  90.07s [CAM] �
