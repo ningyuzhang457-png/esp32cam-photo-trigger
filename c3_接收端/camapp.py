@@ -40,6 +40,10 @@ import os
 import time
 import gc
 import json
+try:
+    import ubinascii as _ubinascii
+except ImportError:
+    import binascii as _ubinascii
 import socket
 import select
 import errno
@@ -114,6 +118,14 @@ TX_PRI_MAX = 8           # 指令队列上限（不丢指令，满了丢最旧�
 TX_STUCK_MS = 12000      # 队列有货但连续这么久一个字节都发不出去 → 判死线
 PHOTO_RECV_MAX_MS = 25000  # 整张照片接收的总上限（只防真断链，正常约 4.3s）
 HB_DIAG = True           # 验收打点：[T] 每 500ms 写 diag.log，验收后关
+IMG_EXPORT = True        # 手机网页看照片：照片降采样后经 USB 串口吐出（仅 DEBUG 时生效，独立运行零开销）
+# ★ 2026-12-25：显示端自带网页（脱离电脑也能在手机上看全彩原图）
+#   手机连上相机热点 BaconESP32-CAM 后访问 http://192.168.4.2:8080。
+#   不缓存整帧（板上空闲堆仅 ~127KB，缓存 115KB 会把 WiFi 重连挤死），
+#   改为「流式转发」：手机打开页面等下一张照片，照片一边写屏一边把
+#   240×240 RGB565 原图块直接推给手机，手机用 Canvas 还原全彩。
+WEB_PORT = 8080
+WEB_ON = True
 
 # 一次握手最多等多久。健康的关联实测都是 1.1~1.4 秒，超过 8 秒就是卡住了，
 # 等下去没意义 —— 交给下面的射频重启去救（重启后 1 秒就连上）。
@@ -1390,6 +1402,7 @@ def pump_offline(scanner, ms):
     while True:
         pump_buttons(None, scanner)
         redraw_if_dirty()
+        _web_pump()
         if time.ticks_diff(time.ticks_ms(), t) >= ms:
             return
         time.sleep_ms(30)
@@ -1611,6 +1624,63 @@ def _run_stream_old(s, buf, mv, scanner):
         s.settimeout(IDLE_TIMEOUT_MS / 1000.0)
 
 
+_BAYER4 = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+
+
+def _emit_photo_chunk(buf, idx):
+    """手机网页看照片用：把这一块（16 行×240 RGB565）转成 **240×120 1 位黑白**
+    （4×4 有序抖动保住灰度层次；隔行取 8 行，水平保持全 240 像素），
+    每行 30 字节、每块 8×30=240 字节；base64 后按 `@@IMG:<块号>:<b64>` 打到 USB 串口，
+    电脑网页收齐 15 块（120 行）竖直拉回 240×240 显示。
+    只读 buf，不碰屏幕、不碰网络；只在 DEBUG（板上 debug.on）时生效。
+
+    ★ 量必须小：这块板的 USB 串口实测只有约 11.5KB/s（2026-12-25 量过，改波特率没用），
+      16 位彩色全码要 3.3s/张会把主循环钉死 → 相机 8s 对端超时 → 断连；120×120 灰度
+      看清骰子又不够。240×120 1 位黑白每张约 4.8KB ≈ 0.42s 串口 + 0.3s 转码。"""
+    if not (DEBUG and IMG_EXPORT):
+        return
+    try:
+        out = bytearray(8 * 30)      # 隔行取 8 行 × 240px/8
+        o = 0
+        for r in range(0, ROWS_PER_CHUNK, 2):
+            base = r * W * 2
+            brow = (r & 3) << 2
+            t0 = _BAYER4[brow]; t1 = _BAYER4[brow | 1]
+            t2 = _BAYER4[brow | 2]; t3 = _BAYER4[brow | 3]
+            for bx in range(0, W, 8):
+                p = base + bx * 2
+                bits = 0
+                y = ((buf[p] & 7) << 1) | (buf[p + 1] >> 7)
+                bits |= 1 if y > t0 else 0
+                p += 2
+                y = ((buf[p] & 7) << 1) | (buf[p + 1] >> 7)
+                bits |= 2 if y > t1 else 0
+                p += 2
+                y = ((buf[p] & 7) << 1) | (buf[p + 1] >> 7)
+                bits |= 4 if y > t2 else 0
+                p += 2
+                y = ((buf[p] & 7) << 1) | (buf[p + 1] >> 7)
+                bits |= 8 if y > t3 else 0
+                p += 2
+                y = ((buf[p] & 7) << 1) | (buf[p + 1] >> 7)
+                bits |= 16 if y > t0 else 0
+                p += 2
+                y = ((buf[p] & 7) << 1) | (buf[p + 1] >> 7)
+                bits |= 32 if y > t1 else 0
+                p += 2
+                y = ((buf[p] & 7) << 1) | (buf[p + 1] >> 7)
+                bits |= 64 if y > t2 else 0
+                p += 2
+                y = ((buf[p] & 7) << 1) | (buf[p + 1] >> 7)
+                bits |= 128 if y > t3 else 0
+                out[o] = bits
+                o += 1
+        b64 = _ubinascii.b2a_base64(out).decode().strip()
+        print('@@IMG:%d:%s' % (idx, b64))
+    except Exception:
+        pass
+
+
 def _draw_photo_block(buf, row):
     """局部重画一块照片（只写照片区，不动顶栏与底部键位提示）。"""
     if not (PHOTO_Y0 <= row < BOT_Y):
@@ -1618,6 +1688,179 @@ def _draw_photo_block(buf, row):
     lcd.window(0, row, W - 1, row + ROWS_PER_CHUNK - 1)
     lcd.spi.write(buf)
     lcd.cs.value(1)
+
+
+# ============================================================
+#  显示端自带网页（2026-12-25）：手机脱离电脑看 240×240 全彩原图
+# ============================================================
+# 设计红线：
+#   1) 绝不缓存整帧 115200B —— 板上空闲堆约 127KB，缓存会把 WiFi 重连挤死；
+#   2) 绝不阻塞 —— 全部非阻塞 + 状态机，每轮主循环只推进一小段；
+#   3) 不碰拍照端、不改协议，只在照片块到达时旁路转发一份给手机。
+WEB_HTML = (
+    "<!doctype html><meta charset=utf-8>"
+    "<meta name=viewport content='width=device-width,initial-scale=1'>"
+    "<title>色盅拍照 · 全彩</title>"
+    "<style>body{margin:0;background:#111;color:#eee;font:16px sans-serif;text-align:center}"
+    "canvas{width:min(92vw,480px);height:auto;background:#000;image-rendering:pixelated;border:1px solid #444}"
+    "#st{margin:10px;color:#9cf}</style>"
+    "<h3>色盅拍照 · 全彩原图</h3><canvas id=c width=240 height=240></canvas><div id=st>连接中…</div>"
+    "<script>"
+    "const W=240,H=240,N=W*H*2,c=document.getElementById('c'),x=c.getContext('2d'),st=document.getElementById('st');"
+    "async function run(){"
+    "st.textContent='等下一张照片（按 A 或扣盅）';"
+    "let r;try{r=await fetch('/photo')}catch(e){st.textContent='重连中';setTimeout(run,800);return}"
+    "let buf=new Uint8Array(0);"
+    "try{const rd=r.body.getReader();for(;;){const v=await rd.read();if(v.done)break;"
+    "const n=new Uint8Array(buf.length+v.value.length);n.set(buf);n.set(v.value,buf.length);buf=n;"
+    "if(buf.length>=N)break}}catch(e){st.textContent='照片中断，重试';setTimeout(run,500);return}"
+    "if(buf.length<N){st.textContent='照片不完整，重试';setTimeout(run,500);return}"
+    "const im=x.createImageData(W,H);"
+    "for(let i=0,j=0;i<W*H;i++,j+=2){const p=(buf[j]<<8)|buf[j+1];"
+    "im.data[i*4]=((p>>11)&31)*255/31;im.data[i*4+1]=((p>>5)&63)*255/63;im.data[i*4+2]=(p&31)*255/31;im.data[i*4+3]=255}"
+    "x.putImageData(im,0,0);st.textContent='已收到全彩原图';setTimeout(run,300)}"
+    "run();</script>"
+)
+_PHOTO_HEAD = (b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n"
+               b"Content-Length: 115200\r\nCache-Control: no-store\r\n"
+               b"Connection: keep-alive\r\n\r\n")
+_HTML_HEAD = (b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
+              b"Cache-Control: no-store\r\nConnection: close\r\n\r\n")
+
+_web_srv = None
+_web_cli = None
+_web_state = 0       # 0=空闲 1=读请求 2=等照片 3=正在发 _web_tx_buf
+_web_after = 0       # 发完后转到的状态（2=照片流 / 0=关闭）
+_web_tx_buf = None
+_web_tx_off = 0
+_web_req = b""
+
+
+def _web_close():
+    global _web_cli, _web_state, _web_tx_buf, _web_tx_off, _web_req
+    if _web_cli is not None:
+        try:
+            _web_cli.close()
+        except Exception:
+            pass
+    _web_cli = None
+    _web_state = 0
+    _web_tx_buf = None
+    _web_tx_off = 0
+    _web_req = b""
+
+
+def _web_pump():
+    """每轮主循环调一次，非阻塞。负责监听、收请求、推进待发数据。"""
+    global _web_srv, _web_cli, _web_state, _web_after
+    global _web_tx_buf, _web_tx_off, _web_req
+    if not WEB_ON:
+        return
+    try:
+        if _web_srv is None:
+            _web_srv = socket.socket()
+            _web_srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            _web_srv.bind(("0.0.0.0", WEB_PORT))
+            _web_srv.listen(1)
+            _web_srv.setblocking(False)
+            _net("web listen %d" % WEB_PORT)
+    except Exception as e:
+        _net("web listen err %s" % e)
+        try:
+            if _web_srv is not None:
+                _web_srv.close()
+        except Exception:
+            pass
+        _web_srv = None
+        return
+
+    # 先推进待发（每次最多 4096B，绝不阻塞）
+    if _web_state == 3 and _web_tx_buf is not None:
+        try:
+            n = _web_cli.send(_web_tx_buf[_web_tx_off:_web_tx_off + 4096])
+            if n > 0:
+                _web_tx_off += n
+                if _web_tx_off >= len(_web_tx_buf):
+                    _web_tx_buf = None
+                    _web_tx_off = 0
+                    _web_state = _web_after
+                    if _web_state == 0:
+                        _web_close()
+                        return
+        except OSError as e:
+            if not (e.args and e.args[0] in EAGAIN_CODES):
+                _web_close()
+                return
+        except Exception:
+            _web_close()
+            return
+
+    # 接新手机连接（只留一个订阅者，多了会抢照片流）
+    if _web_cli is None:
+        try:
+            c, a = _web_srv.accept()
+            c.setblocking(False)
+            try:
+                c.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            except Exception:
+                pass
+            _web_cli = c
+            _web_req = b""
+            _web_state = 1
+            _net("web client %s" % (a,))
+        except OSError:
+            pass
+        except Exception:
+            pass
+        return
+
+    # 读 HTTP 请求行
+    if _web_state == 1:
+        try:
+            r = _web_cli.recv(512)
+            if not r:
+                _web_close()
+                return
+            _web_req += r
+            if b"\r\n\r\n" in _web_req:
+                line = _web_req.split(b"\r\n", 1)[0]
+                _web_req = b""
+                if b"/photo" in line:
+                    _web_tx_buf = _PHOTO_HEAD
+                    _web_tx_off = 0
+                    _web_after = 2      # 头发完 → 等下一张照片
+                    _web_state = 3
+                else:
+                    _web_tx_buf = _HTML_HEAD + WEB_HTML.encode()
+                    _web_tx_off = 0
+                    _web_after = 0      # 页面发完 → 关闭
+                    _web_state = 3
+        except OSError as e:
+            if not (e.args and e.args[0] in EAGAIN_CODES):
+                _web_close()
+        except Exception:
+            _web_close()
+
+
+def _web_feed(buf):
+    """照片块到达时旁路转发一份给订阅中的手机（复制，避免 buf 被下一块复用）。"""
+    global _web_tx_buf, _web_tx_off, _web_state, _web_after
+    if _web_cli is None:
+        return
+    if _web_state == 3:
+        # 上一块还没发完就来了新块：手机跟不上，断开让它重连等下一张，
+        # 绝不覆盖缓冲（否则会把两块拼成半张错图）
+        _web_close()
+        return
+    if _web_state != 2:
+        return
+    try:
+        _web_tx_buf = bytes(buf)
+        _web_tx_off = 0
+        _web_after = 2
+        _web_state = 3
+    except Exception:
+        _web_close()
 
 
 def run_stream(s, buf, mv, scanner):
@@ -1662,6 +1905,9 @@ def run_stream(s, buf, mv, scanner):
             prev_t = t_loop
             if dt > max_dt:
                 max_dt = dt
+
+            # 0) 手机自带网页：非阻塞推进（不碰相机链路）
+            _web_pump()
 
             # 1) 扫键 + 按需重画
             _in_photo = (rx_state == "PHOTO")
@@ -1776,6 +2022,9 @@ def run_stream(s, buf, mv, scanner):
                         raise OSError("photo recv timeout")
                     if photo_got >= CHUNK_BYTES:
                         _draw_photo_block(buf, photo_row)
+                        if is_photo:
+                            _emit_photo_chunk(buf, photo_row // ROWS_PER_CHUNK)
+                            _web_feed(buf)
                         photo_row += ROWS_PER_CHUNK
                         photo_got = 0
                         if photo_row >= H:
@@ -1807,7 +2056,8 @@ def run_stream(s, buf, mv, scanner):
                 max_dt = 0
             time.sleep_ms(POLL_SLOT_MS)
     except Exception:
-        # 失败绝不留半张照片在屏上
+        # 失败绝不留半张照片在屏上；手机订阅也一并断开，让它自动重连等下一张
+        _web_close()
         if photo_started:
             ONLINE = False
             draw_main_hint(force=True)
